@@ -179,3 +179,14 @@ A pesquisa inteligente do acervo seleciona materiais relevantes a partir da perg
 - A leitura comparada apresenta os textos em linhas compartilhadas, mantendo cada versículo alinhado mesmo quando as traduções têm comprimentos diferentes. A área de leitura possui rolagem única e adaptação para telas menores.
 - O mapa de conexões relaciona materiais do acervo por vínculos registrados (anotações, estudos, sermões e citações), referências bíblicas idênticas e temas detectados no conteúdo.
 - As conexões são transparentes quanto ao critério e não são apresentadas como referências cruzadas canônicas. O recurso deriva as relações no navegador e não cria tabelas nem grava dados novos no Supabase.
+
+
+## Lote 1 — Pesquisa bíblica integrada
+
+- A pesquisa global abre uma janela de pesquisa unificada para estudos, dossiês exegéticos, sermões, notas, marcadores, fontes e citações.
+- A busca percorre também o conteúdo integral dos dossiês exegéticos salvos, além de títulos, referências e resumos.
+- Os resultados apresentam trechos de contexto e referências bíblicas mencionadas no material, com acesso direto ao leitor bíblico.
+- A Biblioteca oferece acesso direto aos dossiês exegéticos salvos.
+- O mapa de conhecimento considera o conteúdo dos dossiês para detectar temas em comum e exibe referências bíblicas encontradas no material de partida.
+- As referências extraídas do conteúdo são identificadas como menções textuais; não são classificadas automaticamente como referências cruzadas canônicas.
+- A implementação utiliza as tabelas e registros já existentes, sem adicionar tabelas ao Supabase.
