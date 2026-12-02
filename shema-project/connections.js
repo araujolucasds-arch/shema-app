@@ -67,9 +67,11 @@
  function inject(){
   const panel=document.querySelector('#view .library-panel');if(!panel)return;
   let area=panel.querySelector('#connectionsArea');
+  if(mountedPanel===panel&&area)return;
   if(!area){area=document.createElement('section');area.className='connections-area';area.id='connectionsArea';area.innerHTML='<div class="connections-area-head"><div><span class="eyebrow">MAPA DE CONHECIMENTO</span><h2>Conexões bíblicas</h2><p>Passagens, pesquisas, sermões e fontes em uma rede navegável.</p></div><span class="connections-mark">↗</span></div><div id="connectionsWorkspace"></div>';
    const ask=panel.querySelector('.knowledge-ask'),theme=panel.querySelector('.knowledge-theme-area'),toolbar=panel.querySelector('.library-toolbar');(ask||theme||toolbar)?.after(area);
   }else{const ask=panel.querySelector('.knowledge-ask');if(ask&&area.previousElementSibling!==ask)ask.after(area);}
+  mountedPanel=panel;
   render();
  }
  document.addEventListener('input',e=>{if(e.target.id==='connectionsSearch'){searchTerm=e.target.value;const select=document.getElementById('connectionsNode');if(select){const current=selectedKey;select.innerHTML=optionsMarkup(rows());select.value=current;}}});
@@ -79,7 +81,7 @@
   const open=e.target.closest('[data-connection-open]');if(open){const r=rows().find(x=>key(x)===open.dataset.connectionOpen);if(!r)return;if(r.kind==='studies')window.openStudyDetail?.(r.id);else if(r.kind==='sermons')window.openSermonModal?.(r.id);else if(r.kind==='notes')window.openLibraryRecord?.(r.label?.startsWith('NOTA BÍBLICA')?'bible-note':'study-note',r.id);else if(r.kind==='sources')window.openLibraryRecord?.('source',r.id);else if(r.kind==='bookmarks')window.openLibraryReference?.(r.reference);}
  });
  const observer=new MutationObserver(inject);
- function init(){const root=document.getElementById('view');if(root){observer.observe(root,{childList:true,subtree:true});inject();}}
+ function init(){const root=document.getElementById('view');if(root){observer.observe(root,{childList:true,subtree:false});inject();}}
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
  window.SHEMA_CONNECTIONS={refresh:render};
 })();
