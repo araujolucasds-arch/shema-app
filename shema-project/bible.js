@@ -165,6 +165,10 @@
     const book = selectedBook();
     if (!book) throw new Error('Não foi possível localizar o livro selecionado.');
     const key = chapterCacheKey();
+    try {
+      localStorage.setItem('shema-bible-version', state.version);
+      localStorage.setItem('shema-bible-location', JSON.stringify({ book: book.slug.en, chapter: state.chapter }));
+    } catch (_) { /* preferências locais opcionais */ }
     state.loading = true;
     state.error = '';
     state.notice = '';
@@ -212,6 +216,18 @@
     state.initPromise = (async function () {
       try {
         await loadCatalog();
+        try {
+          const preferredVersion = localStorage.getItem('shema-bible-version');
+          if (preferredVersion && state.versions.some(function (item) { return item.slug === preferredVersion; })) state.version = preferredVersion;
+          const lastLocation = JSON.parse(localStorage.getItem('shema-bible-location') || 'null');
+          if (lastLocation && Number.isInteger(lastLocation.chapter) && lastLocation.chapter > 0) {
+            const rememberedBook = state.books.find(function (item) { return item.slug.en === lastLocation.book; });
+            if (rememberedBook && lastLocation.chapter <= rememberedBook.chapters) {
+              state.book = rememberedBook.slug.en;
+              state.chapter = lastLocation.chapter;
+            }
+          }
+        } catch (_) { /* preferências locais opcionais */ }
         state.initialized = true;
         await loadChapter();
       } catch (error) {
@@ -240,7 +256,7 @@
   }
 
   function render() {
-    return '<div class="page-heading"><div><h1>Bíblia</h1><p>Leia, navegue e compare traduções bíblicas com acesso ao texto por capítulo e versículo.</p></div><span class="status-badge">Leitor conectado</span></div>' +
+    return '<div class="page-heading"><div><h1>Bíblia</h1><p>Leia e navegue por traduções bíblicas com acesso ao texto por capítulo e versículo.</p></div><span class="status-badge">Leitor conectado</span></div>' +
       '<section class="panel bible-reader-panel"><div id="bibleReader"><div class="bible-state"><span class="loading-dots"><i></i><i></i><i></i></span> Conectando ao catálogo de traduções...</div></div></section>';
   }
 
