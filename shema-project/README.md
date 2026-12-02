@@ -143,3 +143,8 @@ O importador também reconhece o esquema de Bíblia completa do repositório Mid
 ## Caderno bíblico e leitura comparada
 
 O leitor permite registrar observações e marcar versículos diretamente na leitura. Esses registros são armazenados localmente no navegador (localStorage) e permanecem neste dispositivo; nesta etapa, ainda não são sincronizados com a nuvem. A seção de leitura comparada permite escolher outra tradução instalada e visualizar os textos versículo a versículo. A comparação depende de as duas versões conterem o livro e capítulo selecionados. Traduções importadas continuam sujeitas às licenças informadas por quem as disponibilizou.
+
+
+### Sincronização do caderno bíblico
+
+Anotações e marcações do leitor são armazenadas nas tabelas `bible_notes` e `bible_bookmarks` do Supabase, com políticas RLS que restringem cada registro ao proprietário autenticado. Registros antigos do armazenamento local são migrados automaticamente, com controle de progresso para evitar duplicação em caso de interrupção. Sem sessão ou conexão, o leitor mantém acesso aos registros locais existentes.
