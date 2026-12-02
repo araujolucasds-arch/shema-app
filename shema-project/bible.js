@@ -233,6 +233,7 @@
       } catch (error) {
         state.error = error && error.message ? error.message : 'Não foi possível iniciar o leitor bíblico.';
         state.loading = false;
+        state.initPromise = null;
         renderReader();
       }
     })();
@@ -326,7 +327,7 @@
     const command = action.dataset.bibleAction;
     if (command === 'previous') moveChapter(-1);
     else if (command === 'next') moveChapter(1);
-    else if (command === 'retry') loadChapter();
+    else if (command === 'retry') { if (state.initialized) loadChapter(); else initialize(); }
     else if (command === 'copy') {
       const text = state.selectedVerse && state.verses[state.selectedVerse - 1];
       if (!text) return;
