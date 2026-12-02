@@ -1,7 +1,7 @@
-const CACHE='shema-static-v18';
+const CACHE='shema-static-v19';
 const ASSETS=[
  './','./index.html','./styles.css','./app.js','./bible.js','./auth-ui.js','./backend.js',
- './supabase-config.js','./manifest.json','./exegesis.js','./exegesis.css','./knowledge.js','./knowledge.css','./assets/shema-logo.svg','./assets/shema-icon.svg'
+ './supabase-config.js','./manifest.json','./exegesis.js','./exegesis.css','./knowledge.js','./knowledge.css','./connections.js','./connections.css','./assets/shema-logo.svg','./assets/shema-icon.svg'
 ];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('shema-static-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
