@@ -190,14 +190,22 @@
       state.personalBookmarks = (bookmarks || []).map(function(n){return {id:n.id,reference:n.passage_reference,label:n.label,color:n.color,createdAt:n.created_at};});
       const local = personalData();
       const migrationKey = 'shema-bible-personal-migrated-v1';
-      if (!localStorage.getItem(migrationKey) && ((local.notes && local.notes.length) || (local.bookmarks && local.bookmarks.length))) {
+      const migrated = JSON.parse(localStorage.getItem(migrationKey) || '{"notes":[],"bookmarks":[]}');
+      if (!migrated.complete && ((local.notes && local.notes.length) || (local.bookmarks && local.bookmarks.length))) {
         for (const note of (local.notes || [])) {
+          if (migrated.notes.indexOf(note.id) !== -1) continue;
           await db.createBibleNote({passageReference:note.reference,content:note.content,translationCode:state.version});
+          migrated.notes.push(note.id);
+          localStorage.setItem(migrationKey,JSON.stringify(migrated));
         }
         for (const bookmark of (local.bookmarks || [])) {
+          if (migrated.bookmarks.indexOf(bookmark.id) !== -1) continue;
           await db.createBibleBookmark({passageReference:bookmark.reference,label:bookmark.label || 'Passagem importante'});
+          migrated.bookmarks.push(bookmark.id);
+          localStorage.setItem(migrationKey,JSON.stringify(migrated));
         }
-        localStorage.setItem(migrationKey,'1');
+        migrated.complete = true;
+        localStorage.setItem(migrationKey,JSON.stringify(migrated));
         localStorage.removeItem(PERSONAL_KEY);
         const [freshNotes, freshBookmarks] = await Promise.all([db.loadBibleNotes(), db.loadBibleBookmarks()]);
         state.personalNotes = (freshNotes || []).map(function(n){return {id:n.id,reference:n.passage_reference,content:n.content,title:n.title,translationCode:n.translation_code,createdAt:n.created_at};});
