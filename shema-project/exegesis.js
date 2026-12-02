@@ -42,7 +42,7 @@
   return '<section class="exegesis-citations"><h3>Fontes consultadas pela pesquisa</h3>'+items.map(x=>'<a href="'+esc(x.url)+'" target="_blank" rel="noopener noreferrer"><span>'+esc(x.title||x.url)+'</span><small>'+esc(x.url)+'</small> ↗</a>').join('')+'</section>';
  }
  function startNew(study){
-  draft=null;targetStudyId=study?.id||null;$('#exegesisTitle').textContent=study?'Ampliar pesquisa':'Novo dossiê exegético';
+  modal();draft=null;targetStudyId=study?.id||null;$('#exegesisTitle').textContent=study?'Ampliar pesquisa':'Novo dossiê exegético';
   $('#exegesisStudyTitle').value=study?.title||'';$('#exegesisReference').value=study?.passage_reference||'';
   $('#exegesisFocus').value='';$('#exegesisApproach').value='completa';
   $('#exegesisResult').hidden=true;$('#exegesisResult').innerHTML='';$('#exegesisLab').hidden=true;$('#exegesisToolResults').innerHTML='';$('#exegesisToolStatus').textContent='';
