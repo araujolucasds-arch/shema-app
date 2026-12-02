@@ -1,6 +1,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const DEFAULT_ALLOWED_ORIGINS = ['http://127.0.0.1:8765', 'http://localhost:8765'];
+const VERCEL_APP_ORIGIN = 'https://shema-app-shema-project.vercel.app';
 const TASK_TYPES = new Set(['assist', 'research', 'develop', 'generate', 'review']);
 const MAX_PROMPT_CHARS = 6000;
 const MAX_HISTORY_MESSAGES = 8;
@@ -16,6 +17,10 @@ const TASK_INSTRUCTIONS: Record<string, string> = {
   review: 'Faça revisão crítica e construtiva do material. Avalie fidelidade ao contexto, relação entre pontos e texto-base, clareza da proposição, coerência do desenvolvimento, referências, distinção entre explicação e aplicação e afirmações que precisam de comprovação. Apresente pontos fortes, problemas concretos e sugestões de revisão. Não declare que um sermão está teologicamente correto de forma absoluta.',
 };
 
+function isAllowedOrigin(origin: string): boolean {
+  return getAllowedOrigins().has(origin) || origin === VERCEL_APP_ORIGIN || origin === 'http://localhost' || origin.startsWith('http://localhost:') || origin === 'http://127.0.0.1' || origin.startsWith('http://127.0.0.1:');
+}
+
 function getAllowedOrigins(): Set<string> {
   const configured = Deno.env.get('SHEMA_ALLOWED_ORIGINS');
   return new Set(configured ? configured.split(',').map((x) => x.trim()).filter(Boolean) : DEFAULT_ALLOWED_ORIGINS);
@@ -26,7 +31,7 @@ function corsHeaders(origin: string | null): Headers {
     'Access-Control-Allow-Methods': 'POST, OPTIONS',
     'Vary': 'Origin',
   });
-  if (origin && (getAllowedOrigins().has(origin) || origin === 'null' || /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin))) headers.set('Access-Control-Allow-Origin', origin);
+  if (origin && (isAllowedOrigin(origin) || origin === 'null')) headers.set('Access-Control-Allow-Origin', origin);
   return headers;
 }
 function jsonResponse(status: number, body: Record<string, unknown>, origin: string | null): Response {
@@ -169,7 +174,7 @@ async function runGeminiFallback(
 }
 Deno.serve(async (request: Request) => {
   const origin = request.headers.get('Origin');
-  if (origin && origin !== 'null' && !getAllowedOrigins().has(origin) && !/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) return jsonResponse(403, { error: 'Origem não autorizada.', code: 'ORIGIN_NOT_ALLOWED' }, null);
+  if (origin && origin !== 'null' && !isAllowedOrigin(origin)) return jsonResponse(403, { error: 'Origem não autorizada.', code: 'ORIGIN_NOT_ALLOWED' }, null);
   if (request.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders(origin) });
   if (request.method !== 'POST') return jsonResponse(405, { error: 'Método não permitido.', code: 'METHOD_NOT_ALLOWED' }, origin);
 
