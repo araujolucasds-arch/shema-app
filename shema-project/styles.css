@@ -103,3 +103,8 @@
 .bible-empty{padding:22px;text-align:center;color:#849087;font-size:11px}
 @media(max-width:900px){.bible-reading-layout{grid-template-columns:1fr}.bible-side-panel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:650px){.bible-reader-panel{padding:12px}.bible-reader-toolbar{grid-template-columns:1fr 1fr}.bible-reference-form{grid-column:1/-1}.bible-reading-layout{gap:10px}.bible-side-panel{grid-template-columns:1fr}.bible-chapter-heading{align-items:flex-start;flex-direction:column}.bible-chapter-actions{width:100%;justify-content:flex-start}.bible-text-toolbar input{flex:1;min-width:120px}.bible-verse{font-size:14px;padding:8px 6px}.bible-chapter-grid{grid-template-columns:repeat(6,1fr)}}
+
+/* Importação de versões bíblicas locais */
+.bible-import-control{display:flex;align-items:center;gap:8px;flex-wrap:wrap;grid-column:1/-1;padding-top:1px}
+.bible-import-control small{font-size:9px;color:#8a978c}
+@media(max-width:650px){.bible-import-control{grid-column:1/-1}}
