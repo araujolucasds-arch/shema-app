@@ -357,3 +357,22 @@
 .library-entry-actions .text-link.danger{color:#a36c5f}
 .library-entry-actions .text-link.danger:hover{color:#8b4135}
 @media(max-width:700px){.library-heading-actions{width:100%;justify-content:flex-start}.library-heading-actions .btn{flex:1;justify-content:center;font-size:10px;padding:10px 9px}.library-record-modal .form-grid{grid-template-columns:1fr}.library-record-modal{max-height:92vh;padding:18px}}
+
+/* Shema — comparação bíblica em linhas alinhadas */
+.bible-comparison-shell{margin-top:12px;border:1px solid #e4eadf;border-radius:15px;background:#fff;overflow:hidden}
+.bible-comparison-head{display:grid;grid-template-columns:1fr 1fr;background:#f4f7ef;border-bottom:1px solid #e5ecdf}
+.bible-comparison-head>div{display:flex;flex-direction:column;gap:5px;padding:12px 15px;min-width:0}
+.bible-comparison-head>div+div{border-left:1px solid #e1e9da}
+.bible-comparison-head span{font-size:8px;letter-spacing:.1em;font-weight:850;color:#84917e}
+.bible-comparison-head strong{font-size:11px;color:#31543b}
+.bible-comparison-scroll{max-height:68vh;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+.bible-comparison-row{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid #edf1e9;align-items:stretch}
+.bible-comparison-row:last-child{border-bottom:0}
+.bible-comparison-verse{display:flex;align-items:flex-start;gap:10px;width:100%;min-width:0;padding:13px 14px;border:0;background:#fff;text-align:left;color:#34483b;font:14px/1.75 Georgia,"Times New Roman",serif;cursor:pointer;transition:background .16s}
+.bible-comparison-verse+.bible-comparison-verse{border-left:1px solid #e8eee3}
+.bible-comparison-verse:hover{background:#f6f9f1}
+.bible-comparison-verse.selected{background:#edf4e3;box-shadow:inset 3px 0 #c9f34a}
+.bible-comparison-verse b{flex:0 0 20px;padding-top:3px;color:#78916a;font:800 9px/1.5 Inter,ui-sans-serif,sans-serif;text-align:right}
+.bible-comparison-verse span{min-width:0;overflow-wrap:anywhere}
+.bible-comparison-note{margin:0;padding:9px 13px;border-top:1px solid #edf1e9;background:#fbfcf8;color:#8b9688;font-size:8px;line-height:1.5}
+@media(max-width:650px){.bible-comparison-head>div{padding:10px}.bible-comparison-verse{gap:7px;padding:11px 8px;font-size:12px;line-height:1.65}.bible-comparison-verse b{flex-basis:16px;font-size:8px}}
