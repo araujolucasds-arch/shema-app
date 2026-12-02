@@ -140,9 +140,13 @@ Exemplo mínimo de estrutura:
 O importador também reconhece o esquema de Bíblia completa do repositório Midvash (campos `version`, `name`, `language`, `license`, `books`, `chapters` e `verses`). Para testar com a tradução portuguesa aberta, baixe o arquivo [Bíblia Livre — JSON completo](https://raw.githubusercontent.com/midvash/bible-data/main/versions/pt/almeida-livre/almeida-livre.json). O repositório informa licença CC BY para essa versão; preserve a atribuição e confira os termos no [README de dados](https://github.com/midvash/bible-data#available-versions) antes de usar ou compartilhar o conteúdo. O catálogo atualmente lista essa como sua versão em português; não inclui NVI, ARA, NAA ou NVT.
 
 
-## Caderno bíblico e leitura comparada
+## Caderno bíblico, leitura comparada e biblioteca
 
-O leitor permite registrar observações e marcar versículos diretamente na leitura. Esses registros são armazenados localmente no navegador (localStorage) e permanecem neste dispositivo; nesta etapa, ainda não são sincronizados com a nuvem. A seção de leitura comparada permite escolher outra tradução instalada e visualizar os textos versículo a versículo. A comparação depende de as duas versões conterem o livro e capítulo selecionados. Traduções importadas continuam sujeitas às licenças informadas por quem as disponibilizou.
+O leitor permite registrar observações e marcar versículos diretamente na leitura. Com uma sessão autenticada, as anotações e marcações são armazenadas nas tabelas `bible_notes` e `bible_bookmarks` do Supabase, protegidas por RLS; registros locais antigos são migrados automaticamente. Sem sessão, os registros permanecem no armazenamento local do navegador.
+
+A leitura comparada apresenta as duas traduções em colunas paralelas, com versículos numerados e alinhados. As áreas de leitura possuem rolagem própria e sincronizada, permitindo acompanhar a mesma passagem nas duas versões. A comparação depende de ambas conterem o livro e capítulo selecionados; em telas menores, as colunas são empilhadas para preservar a legibilidade. Traduções importadas continuam sujeitas às licenças informadas por quem as disponibilizou.
+
+A **Biblioteca** reúne em uma área pesquisável os estudos bíblicos salvos, notas de pesquisa, anotações e marcações do leitor, fontes bibliográficas cadastradas e sermões. Os filtros permitem visualizar cada tipo de material, abrir estudos e sermões existentes e retornar às passagens bíblicas relacionadas. Fontes bibliográficas podem ser cadastradas e ficam armazenadas na tabela `sources`, sob as políticas RLS do usuário autenticado.
 
 
 ### Sincronização do caderno bíblico
