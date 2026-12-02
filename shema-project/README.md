@@ -88,3 +88,22 @@ A Edge Function `shema-assistant` já está ativa, com JWT obrigatório. A secre
 - Detecta caracteres Unicode/controle que não podem ser enviados em cabeçalhos HTTP e retorna `OPENAI_KEY_FORMAT_INVALID`.
 - Erros OpenAI 401, 403, 404 e 429 agora possuem mensagens específicas.
 - Nenhuma chave privada é distribuída no ZIP.
+
+
+## Leitor bíblico conectado
+
+A área **Bíblia** utiliza a API pública [Midvash Bible API](https://api.midvash.com/docs), que disponibiliza versões em domínio público ou sob licenças abertas. O catálogo em português é carregado dinamicamente por GET /v1/versions?language=pt-br; livros, capítulos e referências são consultados em JSON, sem chave de API.
+
+- O leitor permite selecionar tradução, livro e capítulo, navegar entre capítulos, localizar uma referência (por exemplo, João 3:16), pesquisar palavras no capítulo e copiar um versículo selecionado.
+- A tradução, o último livro e o capítulo são lembrados neste navegador.
+- Os últimos oito capítulos consultados ficam em cache local para leitura offline neste dispositivo.
+- O crédito de direitos autorais/licença retornado em meta.copyright é exibido junto ao texto bíblico.
+- O catálogo contém somente versões que a API pode redistribuir. Traduções protegidas como NVI, ARA, NAA e NVT não são disponibilizadas sem autorização dos respectivos detentores.
+
+### Fonte e atribuição dos textos
+
+- API: https://api.midvash.com
+- Código e catálogo aberto: https://github.com/midvash/bible-data e https://github.com/midvash/bible-api
+- A licença do código da API não substitui a licença de cada tradução. O Shema exibe a atribuição fornecida pela API para cada capítulo e respeita os termos específicos da versão utilizada.
+
+**Limitação atual:** a leitura depende de conexão para carregar capítulos ainda não consultados. A cache local guarda apenas os oito capítulos mais recentes; o download integral de uma tradução para uso offline será uma etapa posterior.
