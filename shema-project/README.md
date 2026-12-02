@@ -133,3 +133,8 @@ Exemplo mínimo de estrutura:
   ]
 }
 ```
+
+
+### Arquivo bíblico JSON de referência
+
+O importador também reconhece o esquema de Bíblia completa do repositório Midvash (campos `version`, `name`, `language`, `license`, `books`, `chapters` e `verses`). Para testar com a tradução portuguesa aberta, baixe o arquivo [Bíblia Livre — JSON completo](https://raw.githubusercontent.com/midvash/bible-data/main/versions/pt/almeida-livre/almeida-livre.json). O repositório informa licença CC BY para essa versão; preserve a atribuição e confira os termos no [README de dados](https://github.com/midvash/bible-data#available-versions) antes de usar ou compartilhar o conteúdo. O catálogo atualmente lista essa como sua versão em português; não inclui NVI, ARA, NAA ou NVT.
