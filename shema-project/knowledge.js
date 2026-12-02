@@ -71,7 +71,7 @@
   const items=chosen.length?chosen:ranked.slice(0,5);
   let corpus='';
   for(const x of items){
-   const source='[MATERIAL: '+x.row.kind+' | '+x.row.title+' | '+(x.row.reference||'sem referência')+' | ID '+x.row.id+']\n'+x.content.slice(0,Math.max(500,Math.floor(4800/Math.max(1,items.length))))+'\n\n';
+   const source='[MATERIAL: '+x.row.kind+' | '+x.row.title+' | '+(x.row.reference||'sem referência')+' | ID '+x.row.id+']\n'+x.content.slice(0,Math.max(500,Math.floor(3000/Math.max(1,items.length))))+'\n\n';
    if(corpus.length+source.length>3600)break;corpus+=source;
   }
   return {corpus,items,hasMatches:chosen.length>0,total:(libraryEntries()||[]).length};
