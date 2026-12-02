@@ -1170,6 +1170,70 @@
     },
 
     // -------------------------------------------------------
+    // CADERNO BÍBLICO
+    // -------------------------------------------------------
+
+    async loadBibleNotes() {
+      const supabase = requireClient();
+      await getUserId();
+      return runQuery(
+        supabase.from('bible_notes').select('*').order('updated_at', { ascending: false })
+      );
+    },
+
+    async createBibleNote(note) {
+      const supabase = requireClient();
+      await getUserId();
+      const payload = omitUndefined({
+        passage_reference: firstDefined(note.passageReference, note.passage_reference),
+        translation_code: firstDefined(note.translationCode, note.translation_code),
+        title: note.title,
+        content: note.content,
+        color: note.color
+      });
+      const { data, error } = await supabase.from('bible_notes').insert(payload).select().single();
+      if (error) throw error;
+      return data;
+    },
+
+    async deleteBibleNote(id) {
+      const supabase = requireClient();
+      await getUserId();
+      const { error } = await supabase.from('bible_notes').delete().eq('id', id);
+      if (error) throw error;
+      return true;
+    },
+
+    async loadBibleBookmarks() {
+      const supabase = requireClient();
+      await getUserId();
+      return runQuery(
+        supabase.from('bible_bookmarks').select('*').order('created_at', { ascending: false })
+      );
+    },
+
+    async createBibleBookmark(bookmark) {
+      const supabase = requireClient();
+      await getUserId();
+      const payload = omitUndefined({
+        passage_reference: firstDefined(bookmark.passageReference, bookmark.passage_reference),
+        label: bookmark.label,
+        color: bookmark.color
+      });
+      const { data, error } = await supabase.from('bible_bookmarks').insert(payload).select().single();
+      if (error) throw error;
+      return data;
+    },
+
+    async deleteBibleBookmark(id) {
+      const supabase = requireClient();
+      await getUserId();
+      const { error } = await supabase.from('bible_bookmarks').delete().eq('id', id);
+      if (error) throw error;
+      return true;
+    },
+
+    // -------------------------------------------------------
     // PERFIL
     // -------------------------------------------------------
 
