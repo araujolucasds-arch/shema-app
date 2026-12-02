@@ -17,14 +17,14 @@
  const rows=()=>typeof libraryEntries==='function'?(libraryEntries()||[]):[];
  const key=row=>String(row.kind)+':'+String(row.id);
  function raw(row){
-  const data=window.libraryData||{};
-  const groups={studies:window.cloudStudies||[],sermons:window.sermons||[],notes:[...(data.studyNotes||[]),...(data.bibleNotes||[])],bookmarks:data.bookmarks||[],sources:data.sources||[],citations:data.citations||[]};
+  const data=typeof libraryData!=='undefined'?libraryData:{};
+  const groups={studies:typeof cloudStudies!=='undefined'?cloudStudies:[],sermons:typeof sermons!=='undefined'?sermons:[],notes:[...(data.studyNotes||[]),...(data.bibleNotes||[])],bookmarks:data.bookmarks||[],sources:data.sources||[],citations:data.citations||[]};
   return (groups[row.kind]||[]).find(x=>String(x.id)===String(row.id))||{};
  }
  function passage(row){
   if(['studies','sermons','notes','bookmarks'].includes(row.kind)){
-   const r=raw(row),value=r.passage_reference||r.base_reference||r.reference||row.reference||'';
-   return norm(value);
+   const r=raw(row),value=r.passage_reference||r.base_reference||r.reference||'';
+   const normalized=norm(value);return normalized==='passagem nao definida'?'':normalized;
   }
   return '';
  }
@@ -43,7 +43,7 @@
   }
   all.forEach(row=>{
    const r=raw(row);
-   if(row.kind==='citations'&&(String(r.study_id||'')===String(target.id)||String(r.sermon_id||'')===String(target.id)))add(row,'registro','Citação bibliográfica vinculada a este material',105);
+   if(row.kind==='citations'&&(String(r.study_id||'')===String(target.id)||String(r.sermon_id||'')===String(target.id)||String(r.source_id||'')===String(target.id)))add(row,'registro','Citação bibliográfica vinculada a este material ou fonte',105);
    if(row.kind==='notes'&&r.study_id&&target.kind==='studies'&&String(r.study_id)===String(target.id))add(row,'registro','Anotação vinculada a este estudo',100);
    const p=passage(row);
    if(targetPassage&&p&&p===targetPassage)add(row,'passagem','Mesma referência bíblica registrada',80);
