@@ -218,7 +218,7 @@
           status +
           '<div class="bible-verses" id="bibleVerses">' + (state.loading || state.error ? '' : renderVerseList()) + '</div>' +
           (state.copyright ? '<div class="bible-copyright">' + escape(state.copyright) + '</div>' : '') +
-          '<div class="bible-reader-footnote">Os textos são fornecidos por uma fonte bíblica aberta. A atribuição de cada tradução é exibida junto ao capítulo, conforme sua licença.</div>' +
+          '<div class="bible-reader-footnote">As versões online exibem os créditos fornecidos pela fonte. Versões importadas ficam armazenadas somente neste navegador; confira e preserve a licença indicada pelo arquivo de origem.</div>' +
         '</section>' +
         '<aside class="bible-side-panel">' +
           '<div class="bible-side-card"><span class="eyebrow">VERSÍCULO SELECIONADO</span>' +
@@ -230,24 +230,30 @@
   }
 
   async function loadCatalog() {
-    const results = await Promise.all([
-      getJSON(API + '/versions?language=pt-br'),
-      getJSON(API + '/books')
-    ]);
-    state.versions = (results[0].data || []).filter(function (item) {
-      return item.language === 'pt-br' && item.hasOldTestament && item.hasNewTestament && !item.restricted;
-    });
-    state.books = (results[1].data || []).filter(function (item) {
-      return item.slug && item.slug.en && item.chapters > 0;
-    });
-    state.remoteBooks = state.books;
     const localVersions = await localVersionList();
-    state.versions = state.versions.concat(localVersions);
-    if (!state.versions.length) throw new Error('A fonte não retornou traduções em português disponíveis para leitura.');
+    let remoteVersions = [];
+    try {
+      const results = await Promise.all([
+        getJSON(API + '/versions?language=pt-br'),
+        getJSON(API + '/books')
+      ]);
+      remoteVersions = (results[0].data || []).filter(function (item) {
+        return item.language === 'pt-br' && item.hasOldTestament && item.hasNewTestament && !item.restricted;
+      });
+      state.remoteBooks = (results[1].data || []).filter(function (item) {
+        return item.slug && item.slug.en && item.chapters > 0;
+      });
+    } catch (error) {
+      state.remoteBooks = [];
+      if (!localVersions.length) throw error;
+      state.notice = 'Catálogo online indisponível. Suas versões importadas continuam disponíveis localmente.';
+    }
+    state.versions = remoteVersions.concat(localVersions);
+    state.books = state.remoteBooks;
+    if (!state.versions.length) throw new Error('Não há versões disponíveis. Importe um arquivo JSON para começar.');
     if (!state.versions.some(function (item) { return item.slug === state.version; })) {
       state.version = state.versions[0].slug;
     }
-    if (!selectedBook()) state.book = 'luke';
     setBooksForVersion(state.versions.find(function(v){return v.slug===state.version;}));
   }
 
@@ -255,6 +261,7 @@
     const book = selectedBook();
     if (!book) throw new Error('Não foi possível localizar o livro selecionado.');
     const version = state.versions.find(function(v){return v.slug===state.version;});
+    try { localStorage.setItem('shema-bible-version', state.version); localStorage.setItem('shema-bible-location', JSON.stringify({book:book.slug.en,chapter:state.chapter})); } catch (_) {}
     if (version && version.local) {
       const localBook = version.books.find(function(b){return b.slug.en===state.book;});
       const verses = localBook && localBook.localChapters[state.chapter-1];
@@ -388,11 +395,25 @@
     const query = input && input.value.trim();
     if (!query) return;
     try {
-      const result = await getJSON(API + '/parse?q=' + encodeURIComponent(query) + '&version=' + encodeURIComponent(state.version) + '&locale=pt-br');
-      const parsed = result.data;
-      const book = state.books.find(function (item) { return item.id === parsed.bookId; });
-      if (!book) throw new Error('O livro desta referência não está disponível.');
-      state.book = book.slug.en;
+      const activeVersion = state.versions.find(function(v){return v.slug===state.version;});
+      let parsed = null;
+      if (activeVersion && activeVersion.local) {
+        const match = query.match(/^(.+?)\\s+(\\d+)(?::(\\d+))?$/);
+        if (!match) throw new Error('Use uma referência como João 3 ou João 3:16.');
+        const wanted = match[1].trim().toLocaleLowerCase('pt-BR');
+        const book = state.books.find(function(item){
+          const name = item.name && (item.name['pt-br'] || item.name.pt || item.name.en) || item.slug.en;
+          return name.toLocaleLowerCase('pt-BR')===wanted || item.slug.en.toLocaleLowerCase('pt-BR')===wanted;
+        });
+        if (!book) throw new Error('Não encontrei esse livro na versão importada.');
+        parsed = { book:book, chapter:Number(match[2]), verse_start:match[3]?Number(match[3]):null };
+      } else {
+        const result = await getJSON(API + '/parse?q=' + encodeURIComponent(query) + '&version=' + encodeURIComponent(state.version) + '&locale=pt-br');
+        const data = result.data;
+        parsed = { book:state.books.find(function(item){return item.id===data.bookId;}), chapter:data.chapter, verse_start:data.verse_start };
+      }
+      if (!parsed.book) throw new Error('O livro desta referência não está disponível.');
+      state.book = parsed.book.slug.en;
       state.chapter = parsed.chapter;
       state.search = '';
       await loadChapter();
