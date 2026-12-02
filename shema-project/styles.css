@@ -378,3 +378,7 @@
 @media(max-width:650px){.bible-comparison-head>div{padding:10px}.bible-comparison-verse{gap:7px;padding:11px 8px;font-size:12px;line-height:1.65}.bible-comparison-verse b{flex-basis:16px;font-size:8px}}
 
 @media(max-width:650px){.bible-comparison-row{grid-template-columns:1fr}.bible-comparison-verse+.bible-comparison-verse{border-left:0;border-top:1px dashed #e4eadf}}
+
+
+/* Salvamento de respostas do Assistente Shema na Biblioteca */
+.ai-save-modal{width:min(760px,calc(100vw - 28px));max-height:92vh;overflow:auto}.ai-save-modal #aiSaveForm{display:grid;gap:13px}.ai-save-modal .field-label{display:grid;gap:6px}.ai-save-modal .field{width:100%;min-width:0}.ai-save-modal textarea{resize:vertical;min-height:220px;line-height:1.6}.ai-save-hint{padding:11px 13px;border-radius:10px;background:#f3f7ee;color:#64765e;font-size:11px;line-height:1.5}.ai-save-modal .modal-actions{position:sticky;bottom:-20px;background:rgba(255,255,255,.97);padding:13px 0 2px;border-top:1px solid #edf0e9;margin-top:4px}@media(max-width:650px){.ai-save-modal{padding:18px}.ai-save-modal .form-grid{grid-template-columns:1fr}}
