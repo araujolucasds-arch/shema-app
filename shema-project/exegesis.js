@@ -6,7 +6,7 @@
  let draft=null,busy=false,targetStudyId=null;
  function modal(){
   let el=$('#exegesisModal');if(el)return el;
-  document.body.insertAdjacentHTML('beforeend',\`
+  document.body.insertAdjacentHTML('beforeend',`
    <div class="exegesis-backdrop" id="exegesisModal" hidden>
     <section class="exegesis-modal" role="dialog" aria-modal="true" aria-labelledby="exegesisTitle">
      <header class="exegesis-modal-head"><div><span class="eyebrow">SHEMA · LABORATÓRIO BÍBLICO</span><h2 id="exegesisTitle">Dossiê exegético</h2><p>Pesquisa aprofundada para compreender o texto antes de transformá-lo em mensagem.</p></div><button type="button" class="exegesis-close" data-exegesis-close aria-label="Fechar">×</button></header>
@@ -23,7 +23,7 @@
       <footer class="exegesis-actions"><button type="button" class="btn btn-ghost" data-exegesis-close>Fechar</button><button type="submit" class="btn btn-primary" id="exegesisGenerate">Gerar dossiê <span>↗</span></button><button type="button" class="btn btn-primary" id="exegesisSave" hidden>Salvar no acervo <span>✓</span></button></footer>
      </form>
     </section>
-   </div>\`);
+   </div>`);
   return $('#exegesisModal');
  }
  function markdown(raw){return typeof window.renderAssistantMarkdown==='function'?window.renderAssistantMarkdown(raw):'<p>'+esc(raw).replace(/\n/g,'<br>')+'</p>';}
