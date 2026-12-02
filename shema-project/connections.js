@@ -1,7 +1,7 @@
 /* Shema — conexões navegáveis do acervo */
 (function(){
  'use strict';
- let selectedKey='',searchTerm='';
+ let selectedKey='',searchTerm='',mountedPanel=null;
  const norm=s=>String(s||'').toLocaleLowerCase('pt-BR').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
  const esc=s=>typeof escapeHTML==='function'?escapeHTML(String(s??'')):String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const themeTerms=[
