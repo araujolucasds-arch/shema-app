@@ -32,7 +32,7 @@
  function themeLabel(id){return themes.find(t=>t.id===id)?.label||'';}
  function currentRows(){
   const q=norm(document.getElementById('librarySearch')?.value||'');
-  return (libraryEntries()||[]).filter(row=>(libraryCategory==='all'||row.kind===libraryCategory)&&(!q||norm([row.title,row.reference,row.summary,row.label].join(' ')).includes(q))&&(selectedTheme==='all'||themesFor(row).includes(selectedTheme)));
+  return (libraryEntries()||[]).filter(row=>(libraryCategory==='all'||row.kind===libraryCategory)&&(!q||norm([row.title,row.reference,row.summary,row.label,textOf(row)].join(' ')).includes(q))&&(selectedTheme==='all'||themesFor(row).includes(selectedTheme)));
  }
  function renderKnowledgeItems(){
   const root=document.getElementById('libraryResults');if(!root)return;
