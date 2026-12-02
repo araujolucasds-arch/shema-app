@@ -20,6 +20,13 @@
       <div class="exegesis-method"><strong>Critérios de pesquisa</strong><span>Contexto histórico-literário · intenção do autor · estrutura · idiomas originais · conexões canônicas · teologia cristocêntrica · aplicação pastoral</span></div>
       <div class="exegesis-status" id="exegesisStatus" aria-live="polite"></div>
       <div class="exegesis-result" id="exegesisResult" hidden></div>
+      <section class="exegesis-lab" id="exegesisLab" hidden>
+       <div class="exegesis-lab-head"><div><strong>Ferramentas de aprofundamento</strong><small>Investigue dimensões específicas da passagem e registre os resultados no mesmo estudo.</small></div></div>
+       <div class="exegesis-lab-controls"><label for="exegesisTool">Área de investigação</label>
+        <select class="field" id="exegesisTool"><option value="historical">Contexto histórico, cultural e geográfico</option><option value="languages">Hebraico e grego — análise lexical e sintática</option><option value="connections">Conexões bíblicas e intertextualidade</option><option value="review">Revisor exegético — testar a interpretação</option><option value="sources">Fontes, evidências e bibliografia</option></select>
+        <button type="button" class="btn btn-primary" id="exegesisToolRun">Investigar esta área ↗</button>
+       </div><div class="exegesis-tool-status" id="exegesisToolStatus" aria-live="polite"></div><div class="exegesis-tool-results" id="exegesisToolResults"></div>
+      </section>
       <footer class="exegesis-actions"><button type="button" class="btn btn-ghost" data-exegesis-close>Fechar</button><button type="submit" class="btn btn-primary" id="exegesisGenerate">Gerar dossiê <span>↗</span></button><button type="button" class="btn btn-primary" id="exegesisSave" hidden>Salvar no acervo <span>✓</span></button><button type="button" class="btn btn-primary" id="exegesisToSermon" hidden>Preparar sermão <span>↗</span></button></footer>
      </form>
     </section>
@@ -45,11 +52,11 @@
  function viewSaved(id){
   const study=(cloudStudies||[]).find(x=>String(x.id)===String(id)),data=study?.research_data||study?.researchData||{};
   if(!study||!data.dossier)return;
-  targetStudyId=study.id;draft={studyId:study.id,title:study.title,reference:study.passage_reference,answer:data.dossier,citations:data.citations||[],generatedAt:data.generatedAt||null};
+  targetStudyId=study.id;draft={studyId:study.id,title:study.title,reference:study.passage_reference,answer:data.dossier,citations:data.citations||[],deepResearch:Array.isArray(data.deepResearch)?data.deepResearch:[],generatedAt:data.generatedAt||null};
   modal();$('#exegesisTitle').textContent=study.title;
   $('#exegesisStudyTitle').value=study.title||'';$('#exegesisReference').value=study.passage_reference||'';
   $('#exegesisResult').innerHTML='<div class="exegesis-rendered">'+markdown(data.dossier)+'</div>'+citationMarkup(data.citations||[]);
-  $('#exegesisResult').hidden=false;$('#exegesisGenerate').hidden=false;$('#exegesisSave').hidden=true;$('#exegesisToSermon').hidden=false;
+  $('#exegesisResult').hidden=false;renderDeepResearch(draft.deepResearch);$('#exegesisLab').hidden=false;$('#exegesisGenerate').hidden=false;$('#exegesisSave').hidden=true;$('#exegesisToSermon').hidden=false;
   $('#exegesisGenerate').textContent='Gerar novamente';
   status(data.generatedAt?'Dossiê salvo · '+new Date(data.generatedAt).toLocaleString('pt-BR'):'Dossiê salvo no acervo.');show();
  }
@@ -67,7 +74,7 @@
   status('Analisando a passagem, verificando o contexto e reunindo fontes. Isso pode levar alguns instantes.','loading');
   try{
    const result=await window.SHEMA_DB.askAssistant({prompt:promptFor(title,reference,$('#exegesisApproach').value,$('#exegesisFocus').value.trim()),taskType:'research',history:[],context:{passageReference:reference,studyTitle:title}});
-   draft={studyId:targetStudyId||null,title,reference,answer:result.answer||'',citations:Array.isArray(result.citations)?result.citations:[],generatedAt:new Date().toISOString()};
+   draft={studyId:targetStudyId||null,title,reference,answer:result.answer||'',citations:Array.isArray(result.citations)?result.citations:[],deepResearch:draft?.deepResearch||[],generatedAt:new Date().toISOString()};$('#exegesisLab').hidden=false;renderDeepResearch(draft.deepResearch);
    if(!draft.answer)throw new Error('A pesquisa não retornou conteúdo.');
    $('#exegesisResult').innerHTML='<div class="exegesis-rendered">'+markdown(draft.answer)+'</div>'+citationMarkup(draft.citations);
    $('#exegesisResult').hidden=false;$('#exegesisSave').hidden=false;
@@ -80,7 +87,7 @@
   try{
    const existing=draft.studyId?(cloudStudies||[]).find(x=>String(x.id)===String(draft.studyId)):null;
    const old=existing?.research_data||existing?.researchData||{};
-   const payload={title:draft.title,passageReference:draft.reference,studyType:'exegetical',summary:draft.answer.slice(0,1800),researchData:{...old,dossier:draft.answer,citations:draft.citations,generatedAt:draft.generatedAt,formatVersion:1}};
+   const payload={title:draft.title,passageReference:draft.reference,studyType:'exegetical',summary:draft.answer.slice(0,1800),researchData:{...old,dossier:draft.answer,citations:draft.citations,deepResearch:draft.deepResearch||[],generatedAt:draft.generatedAt,formatVersion:2}};
    const saved=existing?await window.SHEMA_DB.updateStudy(existing.id,payload):await window.SHEMA_DB.createStudy(payload);
    cloudStudies=cloudStudies||[];cloudStudies=cloudStudies.filter(x=>String(x.id)!==String(saved.id));cloudStudies.unshift(saved);
    draft.studyId=saved.id;status('Dossiê salvo e sincronizado na sua biblioteca. Agora você pode transformá-lo em uma mensagem.','success');btn.hidden=true;$('#exegesisGenerate').hidden=true;$('#exegesisToSermon').hidden=false;
@@ -88,6 +95,37 @@
   }catch(err){status('Não foi possível salvar: '+(err?.message||'erro de conexão'),'error');btn.disabled=false;btn.textContent='Tentar salvar novamente';}
  }
 
+ const toolTitles={historical:'Contexto histórico, cultural e geográfico',languages:'Hebraico e grego',connections:'Conexões bíblicas e intertextualidade',review:'Revisão crítica da exegese',sources:'Fontes, evidências e bibliografia'};
+ function renderDeepResearch(items){
+  const root=$('#exegesisToolResults');if(!root)return;
+  root.innerHTML=(Array.isArray(items)?items:[]).map((item,index)=>'<details class="exegesis-tool-card" '+(index===0?'open':'')+'><summary><span>'+esc(toolTitles[item.type]||item.title||'Investigação complementar')+'</span><small>'+(item.generatedAt?new Date(item.generatedAt).toLocaleDateString('pt-BR'):'')+'</small></summary><div class="exegesis-rendered">'+markdown(item.answer||'')+'</div>'+citationMarkup(item.citations||[])+'</details>').join('');
+ }
+ function toolPrompt(type){
+  const common='Passagem: '+draft.reference+'. Título: '+draft.title+'.\n\nDossiê exegético de base:\n'+draft.answer.slice(0,3800);
+  const prompts={
+   historical:'Investigue contexto histórico, cultural, social, político, religioso e geográfico. Separe fatos estabelecidos, hipóteses e debates. Explique como cada dado ilumina o sentido original. Não invente dados arqueológicos, datas ou costumes. Inclua fontes consultadas com URL.\n\n'+common,
+   languages:'Analise os idiomas originais somente onde contribuam para interpretar a passagem. Informe forma original, transliteração, lema, morfologia, sintaxe e faixa semântica contextual. Compare usos relevantes no livro e no corpus bíblico. Não invente parsing, raízes ou significados. Diferencie dado lexical de interpretação; declare limites de verificação. Inclua fontes consultadas com URL.\n\n'+common,
+   connections:'Mapeie citações, alusões, ecos, paralelos e temas canônicos. Para cada conexão indique referência, tipo de relação, evidência textual e contribuição interpretativa. Distinga citação explícita, alusão provável e associação temática. Evite listas de versículos sem explicar a relação e não force tipologia. Inclua fontes verificáveis.\n\n'+common,
+   review:'Atue como revisor exegético rigoroso. Teste a interpretação à luz do texto, contexto imediato, estrutura, gênero, intenção autoral, dados históricos e idiomas originais. Identifique afirmações sem evidência, saltos lógicos, anacronismos, alegorias/tipologias forçadas, aplicações desconectadas, pontos fortes, divergências legítimas e perguntas abertas. Para cada problema, cite a afirmação, explique o problema e proponha revisão. Não trate tradição denominacional como consenso universal.\n\n'+common,
+   sources:'Audite as fontes e evidências necessárias para sustentar o dossiê. Pesquise fontes primárias, instituições acadêmicas, editoras reconhecidas, léxicos e comentários especializados. Organize bibliografia comentada com autor/instituição, título, tipo de fonte, URL e afirmação que pode sustentar. Separe fontes efetivamente consultadas de recomendações para consulta posterior. Nunca invente livros, autores, páginas, URLs ou citações. Aponte afirmações sem sustentação.\n\n'+common
+  };return prompts[type]||prompts.historical;
+ }
+ async function runTool(){
+  if(!draft?.answer||busy)return;
+  if(!window.SHEMA_DB?.configured||!activeUser){status('Entre na sua conta para investigar e salvar.','error');window.SHEMA_AUTH_OPEN?.();return;}
+  const type=$('#exegesisTool').value,btn=$('#exegesisToolRun'),label=toolTitles[type]||type;
+  busy=true;btn.disabled=true;btn.textContent='Investigando…';$('#exegesisToolStatus').textContent='Analisando '+label.toLowerCase()+' em relação ao dossiê atual…';
+  try{
+   const result=await window.SHEMA_DB.askAssistant({prompt:toolPrompt(type),taskType:type==='review'?'review':'research',history:[],context:{passageReference:draft.reference,studyTitle:draft.title,materialText:draft.answer.slice(0,3900)}});
+   if(!result.answer)throw new Error('A investigação não retornou conteúdo.');
+   const item={id:type+'-'+Date.now(),type,title:label,answer:result.answer,citations:Array.isArray(result.citations)?result.citations:[],generatedAt:new Date().toISOString()};
+   draft.deepResearch=[...(draft.deepResearch||[]).filter(x=>x.type!==type),item];
+   draft.citations=[...new Map([...(draft.citations||[]),...item.citations].map(x=>[x.url,x])).values()];
+   renderDeepResearch(draft.deepResearch);$('#exegesisToolStatus').textContent='Investigação concluída. Salve o dossiê para registrar esta seção e as fontes na Biblioteca.';$('#exegesisSave').hidden=false;
+   if(typeof window.toast==='function')window.toast(label+' concluído.');
+  }catch(err){$('#exegesisToolStatus').textContent='Não foi possível concluir: '+(err?.message||'erro inesperado');}
+  finally{busy=false;btn.disabled=false;btn.textContent='Investigar esta área ↗';}
+ }
  async function prepareSermon(){
   if(!draft?.answer||busy)return;
   if(!window.SHEMA_DB?.configured||!activeUser){status('Entre na sua conta para criar e salvar o sermão.','error');return;}
@@ -125,6 +163,7 @@
   if(e.target.closest('[data-exegesis-close]')||e.target.id==='exegesisModal'){close();return;}
   if(e.target.closest('[data-exegesis-open]')){startNew(null);return;}
   const b=e.target.closest('[data-exegesis-study]');if(b){const s=(cloudStudies||[]).find(x=>String(x.id)===String(b.dataset.exegesisStudy));const d=s?.research_data||s?.researchData||{};d.dossier?viewSaved(s.id):startNew(s);}
+  if(e.target.closest('#exegesisToolRun'))runTool();
   if(e.target.closest('#exegesisSave'))save();
   if(e.target.closest('#exegesisToSermon'))prepareSermon();
  });
