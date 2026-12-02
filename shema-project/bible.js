@@ -110,7 +110,10 @@
     initialized: false,
     initPromise: null,
     compareVerses: null,
-    compareVersion: ''
+    compareVersion: '',
+    personalNotes: [],
+    personalBookmarks: [],
+    personalSyncError: ''
   };
 
   function escape(value) {
@@ -173,32 +176,111 @@
     const name = book && book.name && (book.name['pt-br'] || book.name.pt || book.name.en) || state.book;
     return name + ' ' + state.chapter + (verseNo ? ':' + verseNo : '');
   }
-  function renderPersonalPanel() {
-    const data = personalData();
-    const prefix = currentReference().split(':')[0];
-    const notes = data.notes.filter(function(n){return n.reference.indexOf(prefix)===0;});
-    const marks = data.bookmarks.filter(function(n){return n.reference.indexOf(prefix)===0;});
-    return '<div class="bible-personal-panel"><div class="bible-personal-heading"><div><span class="eyebrow">SEU CADERNO BÍBLICO</span><h3>Anotações e marcações</h3></div><span class="bible-personal-count">' + (notes.length + marks.length) + ' registros</span></div>' +
-      (notes.length ? '<div class="bible-personal-list">' + notes.map(function(n){return '<article class="bible-personal-item"><span class="bible-personal-kind">NOTA · ' + escape(n.reference) + '</span><p>' + escape(n.content) + '</p><button type="button" data-personal-delete="note" data-personal-id="' + n.id + '">Excluir</button></article>';}).join('') + '</div>' : '<p class="bible-side-muted">Suas observações sobre este capítulo aparecerão aqui.</p>') +
-      (marks.length ? '<div class="bible-personal-list">' + marks.map(function(n){return '<article class="bible-personal-item bookmark"><span class="bible-personal-kind">MARCADO · ' + escape(n.reference) + '</span><p>' + escape(n.label || 'Passagem importante') + '</p><button type="button" data-personal-delete="bookmark" data-personal-id="' + n.id + '">Remover</button></article>';}).join('') + '</div>' : '') + '</div>';
+  async function loadPersonalData() {
+    const db = window.SHEMA_DB;
+    if (!db || !db.configured) {
+      const local = personalData();
+      state.personalNotes = local.notes || [];
+      state.personalBookmarks = local.bookmarks || [];
+      return;
+    }
+    try {
+      const [notes, bookmarks] = await Promise.all([db.loadBibleNotes(), db.loadBibleBookmarks()]);
+      state.personalNotes = (notes || []).map(function(n){return {id:n.id,reference:n.passage_reference,content:n.content,title:n.title,translationCode:n.translation_code,createdAt:n.created_at};});
+      state.personalBookmarks = (bookmarks || []).map(function(n){return {id:n.id,reference:n.passage_reference,label:n.label,color:n.color,createdAt:n.created_at};});
+      const local = personalData();
+      const migrationKey = 'shema-bible-personal-migrated-v1';
+      if (!localStorage.getItem(migrationKey) && ((local.notes && local.notes.length) || (local.bookmarks && local.bookmarks.length))) {
+        for (const note of (local.notes || [])) {
+          await db.createBibleNote({passageReference:note.reference,content:note.content,translationCode:state.version});
+        }
+        for (const bookmark of (local.bookmarks || [])) {
+          await db.createBibleBookmark({passageReference:bookmark.reference,label:bookmark.label || 'Passagem importante'});
+        }
+        localStorage.setItem(migrationKey,'1');
+        localStorage.removeItem(PERSONAL_KEY);
+        const [freshNotes, freshBookmarks] = await Promise.all([db.loadBibleNotes(), db.loadBibleBookmarks()]);
+        state.personalNotes = (freshNotes || []).map(function(n){return {id:n.id,reference:n.passage_reference,content:n.content,title:n.title,translationCode:n.translation_code,createdAt:n.created_at};});
+        state.personalBookmarks = (freshBookmarks || []).map(function(n){return {id:n.id,reference:n.passage_reference,label:n.label,color:n.color,createdAt:n.created_at};});
+        if (typeof toast === 'function') toast('Suas anotações anteriores foram migradas para a nuvem.');
+      }
+      state.personalSyncError = '';
+    } catch (error) {
+      state.personalSyncError = error && error.message ? error.message : 'Não foi possível sincronizar o caderno.';
+      const local = personalData();
+      if (!state.personalNotes.length) state.personalNotes = local.notes || [];
+      if (!state.personalBookmarks.length) state.personalBookmarks = local.bookmarks || [];
+    }
   }
-  function addPersonalRecord(type) {
+  function renderPersonalPanel() {
+    const prefix = currentReference().split(':')[0];
+    const notes = state.personalNotes.filter(function(n){return n.reference && n.reference.indexOf(prefix)===0;});
+    const marks = state.personalBookmarks.filter(function(n){return n.reference && n.reference.indexOf(prefix)===0;});
+    return '<div class="bible-personal-panel"><div class="bible-personal-heading"><div><span class="eyebrow">SEU CADERNO BÍBLICO</span><h3>Anotações e marcações</h3></div><span class="bible-personal-count">' + (notes.length + marks.length) + ' registros · sincronizados</span></div>' +
+      (state.personalSyncError ? '<p class="bible-personal-warning">Sincronização indisponível: ' + escape(state.personalSyncError) + '</p>' : '') +
+      (notes.length ? '<div class="bible-personal-list">' + notes.map(function(n){return '<article class="bible-personal-item"><span class="bible-personal-kind">NOTA · ' + escape(n.reference) + '</span><p>' + escape(n.content) + '</p><button type="button" data-personal-delete="note" data-personal-id="' + escape(n.id) + '">Excluir</button></article>';}).join('') + '</div>' : '<p class="bible-side-muted">Suas observações sobre este capítulo aparecerão aqui.</p>') +
+      (marks.length ? '<div class="bible-personal-list">' + marks.map(function(n){return '<article class="bible-personal-item bookmark"><span class="bible-personal-kind">MARCADO · ' + escape(n.reference) + '</span><p>' + escape(n.label || 'Passagem importante') + '</p><button type="button" data-personal-delete="bookmark" data-personal-id="' + escape(n.id) + '">Remover</button></article>';}).join('') + '</div>' : '') + '</div>';
+  }
+  async function addPersonalRecord(type) {
     if (!state.selectedVerse) return;
     const reference = currentReference(state.selectedVerse);
-    const data = personalData();
-    if (type === 'note') {
-      const content = window.prompt('Anotação para ' + reference + ':');
-      if (!content || !content.trim()) return;
-      data.notes.unshift({id:Date.now().toString(36),reference:reference,content:content.trim(),createdAt:new Date().toISOString()});
-    } else {
-      if (data.bookmarks.some(function(item){return item.reference===reference;})) { if (typeof toast === 'function') toast('Esta passagem já está marcada.'); return; }
-      const label = window.prompt('Nome ou assunto desta marcação:', 'Passagem importante');
-      if (label === null) return;
-      data.bookmarks.unshift({id:Date.now().toString(36),reference:reference,label:label.trim(),createdAt:new Date().toISOString()});
+    const db = window.SHEMA_DB;
+    const localMode = !db || !db.configured;
+    try {
+      if (type === 'note') {
+        const content = window.prompt('Anotação para ' + reference + ':');
+        if (!content || !content.trim()) return;
+        if (localMode) {
+          const data = personalData();
+          data.notes.unshift({id:Date.now().toString(36),reference:reference,content:content.trim(),createdAt:new Date().toISOString()});
+          if (!savePersonalData(data)) throw new Error('O navegador não conseguiu salvar a anotação.');
+          state.personalNotes = data.notes;
+        } else {
+          const saved = await db.createBibleNote({passageReference:reference,translationCode:state.version,content:content.trim()});
+          state.personalNotes.unshift({id:saved.id,reference:saved.passage_reference,content:saved.content,createdAt:saved.created_at});
+        }
+      } else {
+        if (state.personalBookmarks.some(function(item){return item.reference===reference;})) {
+          if (typeof toast === 'function') toast('Esta passagem já está marcada.');
+          return;
+        }
+        const label = window.prompt('Nome ou assunto desta marcação:', 'Passagem importante');
+        if (label === null) return;
+        if (localMode) {
+          const data = personalData();
+          data.bookmarks.unshift({id:Date.now().toString(36),reference:reference,label:label.trim(),createdAt:new Date().toISOString()});
+          if (!savePersonalData(data)) throw new Error('O navegador não conseguiu salvar a marcação.');
+          state.personalBookmarks = data.bookmarks;
+        } else {
+          const saved = await db.createBibleBookmark({passageReference:reference,label:label.trim()});
+          state.personalBookmarks.unshift({id:saved.id,reference:saved.passage_reference,label:saved.label,createdAt:saved.created_at});
+        }
+      }
+      renderReader();
+      if (typeof toast === 'function') toast(type === 'note' ? 'Anotação salva e sincronizada.' : 'Passagem marcada e sincronizada.');
+    } catch (error) {
+      if (typeof toast === 'function') toast('Não foi possível salvar: ' + error.message);
     }
-    if (!savePersonalData(data)) { if (typeof toast === 'function') toast('O navegador não conseguiu salvar este registro.'); return; }
-    renderReader();
-    if (typeof toast === 'function') toast(type === 'note' ? 'Anotação salva neste navegador.' : 'Passagem marcada.');
+  }
+  async function deletePersonalRecord(type, id) {
+    const db = window.SHEMA_DB;
+    try {
+      if (db && db.configured && /^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(id)) {
+        if (type === 'note') await db.deleteBibleNote(id);
+        else await db.deleteBibleBookmark(id);
+      } else {
+        const data = personalData();
+        const key = type === 'note' ? 'notes' : 'bookmarks';
+        data[key] = data[key].filter(function(item){return item.id !== id;});
+        savePersonalData(data);
+      }
+      if (type === 'note') state.personalNotes = state.personalNotes.filter(function(item){return item.id !== id;});
+      else state.personalBookmarks = state.personalBookmarks.filter(function(item){return item.id !== id;});
+      renderReader();
+      if (typeof toast === 'function') toast('Registro removido.');
+    } catch (error) {
+      if (typeof toast === 'function') toast('Não foi possível remover: ' + error.message);
+    }
   }
   async function compareCurrentChapter() {
     const select = document.getElementById('bibleCompareVersion');
@@ -394,6 +476,7 @@
     state.initPromise = (async function () {
       try {
         await loadCatalog();
+        await loadPersonalData();
         try {
           const preferredVersion = localStorage.getItem('shema-bible-version');
           if (preferredVersion && state.versions.some(function (item) { return item.slug === preferredVersion; })) state.version = preferredVersion;
@@ -539,9 +622,8 @@
     }
     const personalDelete = event.target.closest('[data-personal-delete]');
     if (personalDelete) {
-      const data = personalData(), key = personalDelete.dataset.personalDelete === 'note' ? 'notes' : 'bookmarks';
-      data[key] = data[key].filter(function(item){return item.id !== personalDelete.dataset.personalId;});
-      savePersonalData(data); renderReader(); if (typeof toast === 'function') toast('Registro removido.'); return;
+      deletePersonalRecord(personalDelete.dataset.personalDelete, personalDelete.dataset.personalId);
+      return;
     }
     const action = event.target.closest('[data-bible-action]');
     if (!action) return;
