@@ -1,6 +1,6 @@
-const CACHE='shema-static-v5';
+const CACHE='shema-static-v6';
 const ASSETS=[
- './','./index.html','./styles.css','./app.js','./auth-ui.js','./backend.js',
+ './','./index.html','./styles.css','./app.js','./bible.js','./auth-ui.js','./backend.js',
  './supabase-config.js','./manifest.json','./assets/shema-logo.svg','./assets/shema-icon.svg'
 ];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS)).then(()=>self.skipWaiting())));
