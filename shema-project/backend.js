@@ -96,19 +96,70 @@
     return types[value] || value;
   }
 
+  function normalizeSermonStatus(status) {
+    const value = String(status || 'draft').toLowerCase().trim();
+    const statuses = {
+      'rascunho': 'draft',
+      'draft': 'draft',
+      'em construção': 'in_progress',
+      'em construcao': 'in_progress',
+      'in_progress': 'in_progress',
+      'em andamento': 'in_progress',
+      'concluído': 'ready',
+      'concluido': 'ready',
+      'ready': 'ready',
+      'pregado': 'preached',
+      'preached': 'preached',
+      'arquivado': 'archived',
+      'archived': 'archived'
+    };
+    return statuses[value] || 'draft';
+  }
+
+  function displaySermonStatus(status) {
+    return ({
+      draft: 'Rascunho',
+      in_progress: 'Em construção',
+      ready: 'Concluído',
+      preached: 'Pregado',
+      archived: 'Arquivado'
+    })[status] || 'Rascunho';
+  }
+
+  function displaySermonType(type) {
+    return ({
+      expository: 'Expositiva',
+      textual: 'Textual',
+      topical: 'Temática',
+      narrative: 'Narrativa',
+      devotional: 'Devocional',
+      evangelistic: 'Evangelística',
+      teaching: 'Ensino',
+      other: 'Outro'
+    })[type] || type || 'Expositiva';
+  }
+
   function mapSermon(row) {
     if (!row) return null;
+    const createdAt = firstDefined(row.created_at, row.createdAt, null);
+    const sermonType = firstDefined(row.sermon_type, row.sermonType, 'expository');
 
     return {
       ...row,
+      reference: firstDefined(row.base_reference, row.baseReference, ''),
       baseReference: firstDefined(row.base_reference, row.baseReference, ''),
-      sermonType: firstDefined(row.sermon_type, row.sermonType, 'expository'),
+      type: displaySermonType(sermonType),
+      sermonType,
+      status: displaySermonStatus(row.status),
+      proposition: firstDefined(row.central_proposition, row.centralProposition, ''),
       centralProposition: firstDefined(row.central_proposition, row.centralProposition, ''),
+      note: firstDefined(row.objective, ''),
       objective: row.objective || '',
       privateNotes: firstDefined(row.private_notes, row.privateNotes, ''),
       preachedAt: firstDefined(row.preached_at, row.preachedAt, null),
       seriesId: firstDefined(row.series_id, row.seriesId, null),
-      createdAt: firstDefined(row.created_at, row.createdAt, null),
+      createdAt,
+      date: createdAt ? new Date(createdAt).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' }) : '',
       updatedAt: firstDefined(row.updated_at, row.updatedAt, null)
     };
   }
@@ -151,17 +202,18 @@
     return omitUndefined({
       title: sermon.title,
       subtitle: sermon.subtitle,
-      base_reference: firstDefined(sermon.baseReference, sermon.base_reference),
+      base_reference: firstDefined(sermon.baseReference, sermon.base_reference, sermon.reference),
       sermon_type: normalizeSermonType(
-        firstDefined(sermon.sermonType, sermon.sermon_type)
+        firstDefined(sermon.sermonType, sermon.sermon_type, sermon.type)
       ),
-      status: sermon.status,
+      status: normalizeSermonStatus(sermon.status),
       theme: sermon.theme,
       central_proposition: firstDefined(
         sermon.centralProposition,
-        sermon.central_proposition
+        sermon.central_proposition,
+        sermon.proposition
       ),
-      objective: sermon.objective,
+      objective: firstDefined(sermon.objective, sermon.note),
       introduction: sermon.introduction,
       development: sermon.development,
       conclusion: sermon.conclusion,
