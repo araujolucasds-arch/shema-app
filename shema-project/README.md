@@ -107,3 +107,29 @@ A área **Bíblia** utiliza a API pública [Midvash Bible API](https://api.midva
 - A licença do código da API não substitui a licença de cada tradução. O Shema exibe a atribuição fornecida pela API para cada capítulo e respeita os termos específicos da versão utilizada.
 
 **Limitação atual:** a leitura depende de conexão para carregar capítulos ainda não consultados. A cache local guarda apenas os oito capítulos mais recentes; o download integral de uma tradução para uso offline será uma etapa posterior.
+
+
+### Importar uma tradução JSON local
+
+Na área **Bíblia**, use **Importar versão JSON** para carregar um arquivo de versão. O conteúdo é guardado no IndexedDB do navegador e não é enviado ao Supabase. O arquivo deve conter um objeto JSON com `name` (ou `title`), `language` opcional, `license`/`copyright` opcionais e `books`. Cada livro deve conter `name`, `slug`, `testament` (`old` ou `new`) e `chapters`; cada capítulo deve conter `verses` como uma lista de textos (ou uma lista direta de textos). O importador também aceita livros em formato de objeto indexado por nome. Arquivos até 40 MB são aceitos. O texto importado permanece neste navegador e não é sincronizado com outros dispositivos. Inclua no arquivo a atribuição e os dados de licença fornecidos pela fonte de origem.
+
+Exemplo mínimo de estrutura:
+
+```json
+{
+  "name": "Minha tradução",
+  "slug": "minha-traducao",
+  "language": "pt-br",
+  "license": "Indique aqui a licença/autorização",
+  "books": [
+    {
+      "slug": "john",
+      "name": "João",
+      "testament": "new",
+      "chapters": [
+        { "verses": ["No princípio era o Verbo.", "Ele estava com Deus."] }
+      ]
+    }
+  ]
+}
+```
