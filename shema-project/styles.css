@@ -263,3 +263,64 @@
 .bible-comparison-verse p:last-child{padding-left:12px;border-left:1px solid var(--line);color:#53675a}
 @media(max-width:700px){.bible-personal-heading,.bible-compare-tools{align-items:flex-start;flex-direction:column}.bible-compare-controls{width:100%}.bible-compare-controls select{flex:1;min-width:0}.bible-comparison-verse{grid-template-columns:22px 1fr;gap:8px}.bible-comparison-verse p:last-child{grid-column:2;border-left:0;padding:8px 0 0;border-top:1px dashed var(--line)}}
 @media(prefers-reduced-motion:reduce){.bible-personal-panel,.bible-personal-item{animation:none;transition:none}}
+
+
+/* Shema library — searchable personal knowledge base */
+.library-overview{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 16px}
+.library-overview>div{display:grid;gap:5px;padding:17px 19px;background:linear-gradient(145deg,#fff,#f6f8f1);border:1px solid #e7ecdf;border-radius:16px;box-shadow:0 5px 18px rgba(25,56,38,.035)}
+.library-overview .eyebrow{font-size:8px;letter-spacing:.13em;color:#7c8d7e;font-weight:800}
+.library-overview strong{font-size:25px;line-height:1;color:#173f30;letter-spacing:-.05em}
+.library-overview small{font-size:10px;color:#87948a}
+.library-panel{padding:22px}
+.library-toolbar{display:flex;align-items:center;justify-content:space-between;gap:20px}
+.library-toolbar h2{margin:0;font-size:18px;letter-spacing:-.035em}
+.library-toolbar .panel-sub{margin:5px 0 0}
+.library-search{width:min(440px,52%)}
+.library-search input{min-width:0}
+.library-filters{display:flex;gap:7px;flex-wrap:wrap;margin:19px 0 15px;padding-bottom:14px;border-bottom:1px solid #edf0e9}
+.library-filters button{display:flex;align-items:center;gap:8px;border:1px solid transparent;background:#f5f7f1;color:#637267;border-radius:999px;padding:8px 12px;font-size:10px;font-weight:700;transition:all .2s ease}
+.library-filters button span{display:grid;place-items:center;min-width:18px;height:18px;padding:0 4px;border-radius:99px;background:#e7ece2;color:#7b897d;font-size:9px}
+.library-filters button:hover{transform:translateY(-2px);border-color:#dce6d3}
+.library-filters button.active{background:#eaf3df;border-color:#d8e7c9;color:#244b36}
+.library-filters button.active span{background:#d7e8c4;color:#31583e}
+.library-results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+.library-entry{display:flex;gap:13px;min-width:0;padding:17px;background:#fff;border:1px solid #e8ede3;border-radius:16px;transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease;animation:libraryEntryIn .35s ease both}
+.library-entry:hover{transform:translateY(-3px);border-color:#d2dfc7;box-shadow:0 13px 28px rgba(27,58,39,.075)}
+.library-entry-icon{flex:0 0 38px;width:38px;height:38px;display:grid;place-items:center;border-radius:12px;background:#edf4e6;color:#426849}
+.library-entry-icon svg{width:18px;height:18px}
+.library-entry-content{min-width:0;flex:1}
+.library-entry-meta{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:8px;letter-spacing:.1em;color:#78907d;font-weight:800}
+.library-entry-meta time{font-size:9px;letter-spacing:0;color:#a0aaa0;font-weight:500;white-space:nowrap}
+.library-entry h3{font-size:14px;line-height:1.35;margin:8px 0 4px;color:#233b2d;letter-spacing:-.02em}
+.library-entry-reference{display:block;font-size:10px;color:#66806c;font-weight:650}
+.library-entry p{font-size:11px;line-height:1.55;color:#7b887e;margin:8px 0 10px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.library-entry-actions{min-height:15px}
+.library-entry-actions .text-link{font-size:10px}
+.library-empty{grid-column:1/-1;display:grid;justify-items:center;text-align:center;padding:42px 15px;color:#829084}
+.library-empty>span{display:grid;place-items:center;width:46px;height:46px;border-radius:15px;background:#f0f4eb;color:#6d886e;margin-bottom:12px}
+.library-empty svg{width:21px}
+.library-empty strong{font-size:13px;color:#455b4b}
+.library-empty p{font-size:11px;margin:6px 0}
+@keyframes libraryEntryIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+/* Bible comparison — parallel YouVersion-style reading */
+.bible-compare-tools{margin:20px 0 13px}
+.bible-compare-tools>div:first-child{display:grid;gap:4px}
+.bible-compare-tools>div:first-child small{font-size:10px;color:#87948a}
+.bible-comparison-shell{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin:0 0 20px;align-items:stretch}
+.bible-comparison-column{min-width:0;border:1px solid #e3eadd;border-radius:16px;overflow:hidden;background:#fff;box-shadow:0 5px 16px rgba(25,55,37,.035)}
+.bible-comparison-heading{position:sticky;top:0;z-index:2;display:grid;gap:4px;padding:13px 15px;background:linear-gradient(135deg,#f1f6eb,#e9f0e2);border-bottom:1px solid #dfe8d7}
+.bible-comparison-heading span{font-size:8px;letter-spacing:.13em;color:#7b8e7d;font-weight:800}
+.bible-comparison-heading strong{font-size:12px;color:#294c35}
+.bible-comparison-scroll{height:min(66vh,720px);min-height:350px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#b5c99f #f0f4eb}
+.bible-comparison-scroll::-webkit-scrollbar{width:8px}
+.bible-comparison-scroll::-webkit-scrollbar-track{background:#f0f4eb}
+.bible-comparison-scroll::-webkit-scrollbar-thumb{background:#b5c99f;border:2px solid #f0f4eb;border-radius:20px}
+.bible-comparison-verse{width:100%;display:flex;align-items:flex-start;gap:10px;padding:14px 13px;text-align:left;border:0;border-bottom:1px solid #edf0e9;background:#fff;color:#34483a;cursor:pointer;transition:background .18s ease}
+.bible-comparison-verse:hover{background:#f8faf5}
+.bible-comparison-verse.selected{background:#eef5e6;box-shadow:inset 3px 0 #a5c66d}
+.bible-comparison-verse b{flex:0 0 20px;color:#8ba080;font-size:10px;padding-top:2px}
+.bible-comparison-verse span{font-size:13px;line-height:1.72;font-weight:400}
+@media(max-width:900px){.library-overview{grid-template-columns:repeat(2,minmax(0,1fr))}.library-results{grid-template-columns:1fr}}
+@media(max-width:700px){.library-toolbar{align-items:stretch;flex-direction:column}.library-search{width:100%}.library-overview{gap:8px}.library-overview>div{padding:13px}.library-overview strong{font-size:22px}.library-panel{padding:15px}.library-filters{flex-wrap:nowrap;overflow-x:auto;padding-bottom:12px}.library-filters button{white-space:nowrap}.bible-comparison-shell{grid-template-columns:1fr;gap:10px}.bible-comparison-scroll{height:42vh;min-height:250px}.bible-compare-tools{align-items:stretch}.bible-compare-controls{flex-wrap:wrap}.bible-compare-controls select{min-width:0;flex:1}}
+@media(prefers-reduced-motion:reduce){.library-entry,.library-filters button{animation:none;transition:none}}
