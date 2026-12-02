@@ -43,7 +43,7 @@
   $('#exegesisGenerate').textContent='Gerar dossiê';status(study?'A pesquisa será anexada ao estudo existente.':'A pesquisa será salva como um novo estudo na sua biblioteca.');show();
  }
  function viewSaved(id){
-  const study=(window.cloudStudies||[]).find(x=>String(x.id)===String(id)),data=study?.research_data||study?.researchData||{};
+  const study=(cloudStudies||[]).find(x=>String(x.id)===String(id)),data=study?.research_data||study?.researchData||{};
   if(!study||!data.dossier)return;
   draft={studyId:study.id,title:study.title,reference:study.passage_reference,answer:data.dossier,citations:data.citations||[],generatedAt:data.generatedAt||null};
   modal();$('#exegesisTitle').textContent=study.title;
@@ -78,11 +78,11 @@
  async function save(){
   if(!draft?.answer)return;const btn=$('#exegesisSave');btn.disabled=true;btn.textContent='Salvando…';
   try{
-   const existing=draft.studyId?(window.cloudStudies||[]).find(x=>String(x.id)===String(draft.studyId)):null;
+   const existing=draft.studyId?(cloudStudies||[]).find(x=>String(x.id)===String(draft.studyId)):null;
    const old=existing?.research_data||existing?.researchData||{};
    const payload={title:draft.title,passageReference:draft.reference,studyType:'exegetical',status:'in_progress',summary:draft.answer.slice(0,1800),researchData:{...old,dossier:draft.answer,citations:draft.citations,generatedAt:draft.generatedAt,formatVersion:1}};
    const saved=existing?await window.SHEMA_DB.updateStudy(existing.id,payload):await window.SHEMA_DB.createStudy(payload);
-   window.cloudStudies=window.cloudStudies||[];window.cloudStudies=window.cloudStudies.filter(x=>String(x.id)!==String(saved.id));window.cloudStudies.unshift(saved);
+   cloudStudies=cloudStudies||[];cloudStudies=cloudStudies.filter(x=>String(x.id)!==String(saved.id));cloudStudies.unshift(saved);
    status('Dossiê salvo e sincronizado na sua biblioteca.','success');btn.hidden=true;$('#exegesisGenerate').hidden=true;
    if(typeof window.toast==='function')window.toast('Dossiê exegético salvo no acervo.');
    setTimeout(()=>{close();if(typeof window.renderPage==='function')window.renderPage('estudo');},850);
@@ -95,7 +95,7 @@
   }
   document.querySelectorAll('#view .sermon-card').forEach(card=>{
    const open=card.querySelector('[data-action="open-study"]');if(!open||card.querySelector('[data-exegesis-study]'))return;
-   const study=(window.cloudStudies||[]).find(x=>String(x.id)===String(open.dataset.id));if(!study)return;
+   const study=(cloudStudies||[]).find(x=>String(x.id)===String(open.dataset.id));if(!study)return;
    const data=study.research_data||study.researchData||{},b=document.createElement('button');
    b.type='button';b.className='text-link';b.dataset.exegesisStudy=study.id;b.textContent=data.dossier?'Ver dossiê exegético →':'Gerar dossiê exegético →';
    card.querySelector('.sermon-meta')?.appendChild(b);
@@ -104,7 +104,7 @@
  document.addEventListener('click',e=>{
   if(e.target.closest('[data-exegesis-close]')||e.target.id==='exegesisModal'){close();return;}
   if(e.target.closest('[data-exegesis-open]')){startNew(null);return;}
-  const b=e.target.closest('[data-exegesis-study]');if(b){const s=(window.cloudStudies||[]).find(x=>String(x.id)===String(b.dataset.exegesisStudy));const d=s?.research_data||s?.researchData||{};d.dossier?viewSaved(s.id):startNew(s);}
+  const b=e.target.closest('[data-exegesis-study]');if(b){const s=(cloudStudies||[]).find(x=>String(x.id)===String(b.dataset.exegesisStudy));const d=s?.research_data||s?.researchData||{};d.dossier?viewSaved(s.id):startNew(s);}
   if(e.target.closest('#exegesisSave'))save();
  });
  document.addEventListener('submit',e=>{if(e.target.id==='exegesisForm')generate(e);});
