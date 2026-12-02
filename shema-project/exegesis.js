@@ -3,7 +3,7 @@
  'use strict';
  const $=(s,r=document)=>r.querySelector(s);
  const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- let draft=null,busy=false;
+ let draft=null,busy=false,targetStudyId=null;
  function modal(){
   let el=$('#exegesisModal');if(el)return el;
   document.body.insertAdjacentHTML('beforeend',\`
@@ -35,7 +35,7 @@
   return '<section class="exegesis-citations"><h3>Fontes consultadas pela pesquisa</h3>'+items.map(x=>'<a href="'+esc(x.url)+'" target="_blank" rel="noopener noreferrer"><span>'+esc(x.title||x.url)+'</span><small>'+esc(x.url)+'</small> ↗</a>').join('')+'</section>';
  }
  function startNew(study){
-  draft=null;$('#exegesisTitle').textContent=study?'Ampliar pesquisa':'Novo dossiê exegético';
+  draft=null;targetStudyId=study?.id||null;$('#exegesisTitle').textContent=study?'Ampliar pesquisa':'Novo dossiê exegético';
   $('#exegesisStudyTitle').value=study?.title||'';$('#exegesisReference').value=study?.passage_reference||'';
   $('#exegesisFocus').value='';$('#exegesisApproach').value='completa';
   $('#exegesisResult').hidden=true;$('#exegesisResult').innerHTML='';
@@ -45,7 +45,7 @@
  function viewSaved(id){
   const study=(cloudStudies||[]).find(x=>String(x.id)===String(id)),data=study?.research_data||study?.researchData||{};
   if(!study||!data.dossier)return;
-  draft={studyId:study.id,title:study.title,reference:study.passage_reference,answer:data.dossier,citations:data.citations||[],generatedAt:data.generatedAt||null};
+  targetStudyId=study.id;draft={studyId:study.id,title:study.title,reference:study.passage_reference,answer:data.dossier,citations:data.citations||[],generatedAt:data.generatedAt||null};
   modal();$('#exegesisTitle').textContent=study.title;
   $('#exegesisStudyTitle').value=study.title||'';$('#exegesisReference').value=study.passage_reference||'';
   $('#exegesisResult').innerHTML='<div class="exegesis-rendered">'+markdown(data.dossier)+'</div>'+citationMarkup(data.citations||[]);
@@ -67,7 +67,7 @@
   status('Analisando a passagem, verificando o contexto e reunindo fontes. Isso pode levar alguns instantes.','loading');
   try{
    const result=await window.SHEMA_DB.askAssistant({prompt:promptFor(title,reference,$('#exegesisApproach').value,$('#exegesisFocus').value.trim()),taskType:'research',history:[],context:{passageReference:reference,studyTitle:title}});
-   draft={studyId:draft?.studyId||null,title,reference,answer:result.answer||'',citations:Array.isArray(result.citations)?result.citations:[],generatedAt:new Date().toISOString()};
+   draft={studyId:targetStudyId||null,title,reference,answer:result.answer||'',citations:Array.isArray(result.citations)?result.citations:[],generatedAt:new Date().toISOString()};
    if(!draft.answer)throw new Error('A pesquisa não retornou conteúdo.');
    $('#exegesisResult').innerHTML='<div class="exegesis-rendered">'+markdown(draft.answer)+'</div>'+citationMarkup(draft.citations);
    $('#exegesisResult').hidden=false;$('#exegesisSave').hidden=false;
@@ -80,7 +80,7 @@
   try{
    const existing=draft.studyId?(cloudStudies||[]).find(x=>String(x.id)===String(draft.studyId)):null;
    const old=existing?.research_data||existing?.researchData||{};
-   const payload={title:draft.title,passageReference:draft.reference,studyType:'exegetical',status:'in_progress',summary:draft.answer.slice(0,1800),researchData:{...old,dossier:draft.answer,citations:draft.citations,generatedAt:draft.generatedAt,formatVersion:1}};
+   const payload={title:draft.title,passageReference:draft.reference,studyType:'exegetical',summary:draft.answer.slice(0,1800),researchData:{...old,dossier:draft.answer,citations:draft.citations,generatedAt:draft.generatedAt,formatVersion:1}};
    const saved=existing?await window.SHEMA_DB.updateStudy(existing.id,payload):await window.SHEMA_DB.createStudy(payload);
    cloudStudies=cloudStudies||[];cloudStudies=cloudStudies.filter(x=>String(x.id)!==String(saved.id));cloudStudies.unshift(saved);
    status('Dossiê salvo e sincronizado na sua biblioteca.','success');btn.hidden=true;$('#exegesisGenerate').hidden=true;
