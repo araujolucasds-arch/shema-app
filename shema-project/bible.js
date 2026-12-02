@@ -309,6 +309,7 @@
         const result = await getJSON(API + '/' + encodeURIComponent(target.slug) + '/' + encodeURIComponent(book.slug.en) + '/' + state.chapter + '?locale=pt-br');
         verses = result.data && result.data.verses || [];
       }
+      if (!verses.length) throw new Error('Esta tradução não possui o capítulo selecionado ou não disponibilizou seus versículos.');
       state.compareVersion = targetSlug; state.compareVerses = verses; renderReader();
     } catch (error) { if (typeof toast === 'function') toast('Falha na comparação: ' + error.message); }
   }
