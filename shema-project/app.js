@@ -245,7 +245,38 @@ async function applyAuthUser(user){
   try{
    await window.SHEMA_DB.ensureProfile(user);
    const [remoteSermons,remoteStudies,remoteEvents]=await Promise.all([window.SHEMA_DB.loadSermons(),window.SHEMA_DB.loadStudies(),window.SHEMA_DB.loadEvents()]);
-   sermons=remoteSermons;cloudStudies=remoteStudies;cloudEvents=remoteEvents;
+   sermons=remoteSermons;
+   const localSermonsRaw=localStorage.getItem('shema-sermons');
+   if(localSermonsRaw){
+    try{
+     const localSermons=JSON.parse(localSermonsRaw);
+     if(Array.isArray(localSermons)&&localSermons.length){
+      const backupKey='shema-sermons-backup-before-cloud-migration';
+      if(!localStorage.getItem(backupKey))localStorage.setItem(backupKey,localSermonsRaw);
+      const migrationKey='shema-sermon-cloud-migration';
+      const migrated=JSON.parse(localStorage.getItem(migrationKey)||'{}');
+      for(const localSermon of localSermons){
+       const localId=String(localSermon.id);
+       if(migrated[localId])continue;
+       const reference=localSermon.reference||localSermon.baseReference||'';
+       const duplicate=sermons.find(item=>item.title?.trim().toLowerCase()===String(localSermon.title||'').trim().toLowerCase()&&(item.reference||item.baseReference||'').trim().toLowerCase()===reference.trim().toLowerCase());
+       if(duplicate){migrated[localId]=duplicate.id;localStorage.setItem(migrationKey,JSON.stringify(migrated));continue;}
+       const imported=await window.SHEMA_DB.createSermon(localSermon);
+       sermons.unshift(imported);
+       migrated[localId]=imported.id;
+       localStorage.setItem(migrationKey,JSON.stringify(migrated));
+      }
+      localStorage.removeItem('shema-sermons');
+      localStorage.removeItem(migrationKey);
+      sermons=await window.SHEMA_DB.loadSermons();
+      toast('Seus sermões locais foram preservados e migrados para sua conta.');
+     }
+    }catch(migrationError){
+     console.error('Shema local sermon migration failed',migrationError);
+     toast('A sincronização ocorreu, mas alguns sermões locais ainda precisam ser importados. Uma cópia de segurança foi preservada neste navegador.');
+    }
+   }
+   cloudStudies=remoteStudies;cloudEvents=remoteEvents;
    updateConnectionStatus('','Sincronizado');
   }catch(err){updateConnectionStatus('offline','Conexão instável');toast(`Conta conectada, mas não foi possível carregar os dados: ${err.message||'erro'}`)}
  }else{
