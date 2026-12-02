@@ -5,9 +5,94 @@
   const API = 'https://api.midvash.com/v1';
   const CACHE_KEY = 'shema-bible-chapters-v1';
   const DEFAULT_VERSION = 'almeida-livre';
+  const LOCAL_DB = 'shema-bible-local-v1';
+  const LOCAL_STORE = 'versions';
+  function openLocalDB() {
+    return new Promise(function (resolve, reject) {
+      if (!window.indexedDB) return reject(new Error('Este navegador não oferece armazenamento local compatível.'));
+      const request = indexedDB.open(LOCAL_DB, 1);
+      request.onupgradeneeded = function () {
+        if (!request.result.objectStoreNames.contains(LOCAL_STORE)) request.result.createObjectStore(LOCAL_STORE, { keyPath: 'slug' });
+      };
+      request.onsuccess = function () { resolve(request.result); };
+      request.onerror = function () { reject(request.error || new Error('Não foi possível abrir o armazenamento local.')); };
+    });
+  }
+  async function localVersionList() {
+    const db = await openLocalDB();
+    return new Promise(function (resolve, reject) {
+      const request = db.transaction(LOCAL_STORE, 'readonly').objectStore(LOCAL_STORE).getAll();
+      request.onsuccess = function () { db.close(); resolve(request.result || []); };
+      request.onerror = function () { db.close(); reject(request.error); };
+    });
+  }
+  async function saveLocalVersion(version) {
+    const db = await openLocalDB();
+    return new Promise(function (resolve, reject) {
+      const tx = db.transaction(LOCAL_STORE, 'readwrite');
+      tx.objectStore(LOCAL_STORE).put(version);
+      tx.oncomplete = function () { db.close(); resolve(); };
+      tx.onerror = function () { db.close(); reject(tx.error || new Error('Falha ao salvar a versão.')); };
+      tx.onabort = function () { db.close(); reject(tx.error || new Error('Importação cancelada pelo navegador.')); };
+    });
+  }
+  function asArray(value) {
+    if (Array.isArray(value)) return value;
+    if (value && typeof value === 'object') return Object.keys(value).sort(function(a,b){return Number(a)-Number(b);}).map(function(key){return value[key];});
+    return [];
+  }
+  function verseText(verse) {
+    if (typeof verse === 'string' || typeof verse === 'number') return String(verse);
+    if (!verse || typeof verse !== 'object') return '';
+    return String(verse.text || verse.content || verse.verse || verse.value || verse.texto || '');
+  }
+  function normalizeImportedVersion(raw, fileName) {
+    const source = raw && raw.data && !raw.books ? raw.data : raw;
+    if (!source || typeof source !== 'object') throw new Error('O JSON não contém um objeto de versão bíblica.');
+    const rawBooks = source.books || source.book || source;
+    const bookEntries = Array.isArray(rawBooks) ? rawBooks : Object.keys(rawBooks).filter(function(k){return !['meta','metadata','version','name','slug','language','license'].includes(k);}).map(function(k){const v=rawBooks[k];return Object.assign({slug:{en:k},name:{en:k}},v);});
+    const books = bookEntries.map(function(book, bookIndex) {
+      if (!book || typeof book !== 'object') return null;
+      const rawChapters = book.chapters || book.chapter || [];
+      let chapters = asArray(rawChapters).map(function(chapter, index) {
+        const rawVerses = Array.isArray(chapter) ? chapter : (chapter && (chapter.verses || chapter.text || chapter.content)) || [];
+        const verses = asArray(rawVerses).map(verseText).filter(Boolean);
+        return verses;
+      });
+      if (!chapters.length && Array.isArray(book.verses)) {
+        const grouped = {};
+        book.verses.forEach(function(v) {
+          const chapterNo = Number(v.chapter || v.chapter_number || 1);
+          (grouped[chapterNo] ||= []).push({ n:Number(v.verse || v.verse_number || 0), text:verseText(v) });
+        });
+        chapters = Object.keys(grouped).sort(function(a,b){return Number(a)-Number(b);}).map(function(n){return grouped[n].sort(function(a,b){return a.n-b.n;}).map(function(v){return v.text;});});
+      }
+      const slugValue = typeof book.slug === 'string' ? book.slug : (book.slug && (book.slug.en || book.slug['pt-br'])) || book.id || book.abbreviation || ('book-' + (bookIndex+1));
+      const displayName = typeof book.name === 'string' ? book.name : (book.name && (book.name['pt-br'] || book.name.pt || book.name.en)) || book.title || slugValue;
+      if (!chapters.length || !chapters.some(function(ch){return ch.length;})) return null;
+      return { id: book.id || slugValue, slug: { en: String(slugValue), 'pt-br': String(slugValue) }, name: { en: String(displayName), 'pt-br': String(displayName) }, testament: book.testament === 'old' || book.testament === 'ot' ? 'old' : (book.testament === 'new' || book.testament === 'nt' ? 'new' : (bookIndex < 39 ? 'old' : 'new')), chapters: chapters.length, localChapters: chapters };
+    }).filter(Boolean);
+    if (!books.length) throw new Error('Não encontrei livros e capítulos válidos. Use o modelo JSON de versão do Shema.');
+    const meta = source.meta || source.metadata || {};
+    const rawName = source.name || source.title || meta.name || fileName.replace(/\.json$/i, '');
+    const slug = 'local-' + String(source.slug || rawName).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+    return { slug: slug, name: String(rawName), shortName: String(source.shortName || source.abbreviation || rawName), language: source.language || 'pt-br', hasOldTestament: books.some(function(b){return b.testament==='old';}), hasNewTestament: books.some(function(b){return b.testament==='new';}), restricted: false, local: true, license: source.license || meta.license || 'Informação de licença não fornecida no arquivo', copyright: source.copyright || meta.copyright || '', books: books, importedAt: new Date().toISOString() };
+  }
+  function setBooksForVersion(version) {
+    if (version && version.local) {
+      state.books = version.books.map(function(book){return Object.assign({},book,{slug:book.slug || {en:book.id}});});
+      if (!state.books.some(function(book){return book.slug.en===state.book;})) state.book=state.books[0].slug.en;
+      state.chapter=Math.min(state.chapter, selectedBook() ? selectedBook().chapters : 1);
+    } else {
+      state.books = state.remoteBooks || state.books;
+      if (!state.books.some(function(book){return book.slug.en===state.book;})) state.book='luke';
+    }
+  }
+
   const state = {
     versions: [],
     books: [],
+    remoteBooks: [],
     version: DEFAULT_VERSION,
     book: 'luke',
     chapter: 24,
@@ -120,6 +205,7 @@
               (item.testament === 'old' ? 'AT · ' : 'NT · ') + escape(name) + '</option>';
           }).join('') +
         '</select></label>' +
+        '<div class="bible-import-control"><button type="button" class="btn btn-ghost btn-small" data-bible-action="import">＋ Importar versão JSON</button><input id="bibleImportFile" type="file" accept=".json,application/json" hidden><small>Arquivo salvo somente neste navegador</small></div>' +
         '<form id="bibleReferenceForm" class="bible-reference-form"><label class="bible-control"><span>Ir para referência</span><div class="bible-reference-input"><input id="bibleReference" placeholder="Ex.: João 3:16" autocomplete="off"><button type="submit" aria-label="Abrir referência">Ir</button></div></label></form>' +
       '</div>' +
       '<div class="bible-reading-layout">' +
@@ -154,16 +240,27 @@
     state.books = (results[1].data || []).filter(function (item) {
       return item.slug && item.slug.en && item.chapters > 0;
     });
+    state.remoteBooks = state.books;
+    const localVersions = await localVersionList();
+    state.versions = state.versions.concat(localVersions);
     if (!state.versions.length) throw new Error('A fonte não retornou traduções em português disponíveis para leitura.');
     if (!state.versions.some(function (item) { return item.slug === state.version; })) {
       state.version = state.versions[0].slug;
     }
     if (!selectedBook()) state.book = 'luke';
+    setBooksForVersion(state.versions.find(function(v){return v.slug===state.version;}));
   }
 
   async function loadChapter() {
     const book = selectedBook();
     if (!book) throw new Error('Não foi possível localizar o livro selecionado.');
+    const version = state.versions.find(function(v){return v.slug===state.version;});
+    if (version && version.local) {
+      const localBook = version.books.find(function(b){return b.slug.en===state.book;});
+      const verses = localBook && localBook.localChapters[state.chapter-1];
+      if (!verses) { state.verses=[]; state.error='Este capítulo não existe no arquivo importado.'; state.loading=false; renderReader(); return; }
+      state.verses=verses; state.copyright=version.copyright || version.license || 'Versão importada localmente'; state.loading=false; state.error=''; state.notice='Versão importada e armazenada localmente neste navegador.'; renderReader(); return;
+    }
     const key = chapterCacheKey();
     try {
       localStorage.setItem('shema-bible-version', state.version);
@@ -219,6 +316,7 @@
         try {
           const preferredVersion = localStorage.getItem('shema-bible-version');
           if (preferredVersion && state.versions.some(function (item) { return item.slug === preferredVersion; })) state.version = preferredVersion;
+          setBooksForVersion(state.versions.find(function(v){return v.slug===state.version;}));
           const lastLocation = JSON.parse(localStorage.getItem('shema-bible-location') || 'null');
           if (lastLocation && Number.isInteger(lastLocation.chapter) && lastLocation.chapter > 0) {
             const rememberedBook = state.books.find(function (item) { return item.slug.en === lastLocation.book; });
@@ -264,6 +362,8 @@
   document.addEventListener('change', function (event) {
     if (event.target.id === 'bibleVersion') {
       state.version = event.target.value;
+      setBooksForVersion(state.versions.find(function(v){return v.slug===state.version;}));
+      state.chapter = 1;
       loadChapter();
     } else if (event.target.id === 'bibleBook') {
       state.book = event.target.value;
@@ -308,6 +408,26 @@
     }
   });
 
+  document.addEventListener('change', async function(event) {
+    if(event.target.id!=='bibleImportFile') return;
+    const file=event.target.files && event.target.files[0]; if(!file) return;
+    try {
+      if(file.size>40*1024*1024) throw new Error('O arquivo ultrapassa o limite de 40 MB.');
+      const raw=JSON.parse(await file.text());
+      const version=normalizeImportedVersion(raw,file.name);
+      await saveLocalVersion(version);
+      const existing=state.versions.findIndex(function(v){return v.slug===version.slug;});
+      if(existing>=0) state.versions[existing]=version; else state.versions.push(version);
+      state.version=version.slug; state.books=version.books; state.book=version.books[0].slug.en; state.chapter=1; state.initialized=true;
+      try{localStorage.setItem('shema-bible-version',state.version);}catch(_){}
+      state.notice='Versão "'+version.name+'" importada com sucesso. Ela ficará disponível neste navegador.';
+      state.error=''; await loadChapter();
+      if(typeof toast==='function') toast('Versão bíblica importada localmente.');
+    } catch(error) {
+      state.error=error && error.message ? error.message : 'Não foi possível importar este JSON.'; renderReader();
+    } finally { event.target.value=''; }
+  });
+
   document.addEventListener('click', function (event) {
     const verseButton = event.target.closest('[data-bible-verse]');
     if (verseButton) {
@@ -328,7 +448,9 @@
     if (command === 'previous') moveChapter(-1);
     else if (command === 'next') moveChapter(1);
     else if (command === 'retry') { if (state.initialized) loadChapter(); else initialize(); }
-    else if (command === 'copy') {
+    else if (command === 'import') {
+      const picker=document.getElementById('bibleImportFile'); if(picker) picker.click();
+    } else if (command === 'copy') {
       const text = state.selectedVerse && state.verses[state.selectedVerse - 1];
       if (!text) return;
       const book = selectedBook();
