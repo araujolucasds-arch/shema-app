@@ -26,7 +26,7 @@ function corsHeaders(origin: string | null): Headers {
     'Access-Control-Allow-Methods': 'POST, OPTIONS',
     'Vary': 'Origin',
   });
-  if (origin && getAllowedOrigins().has(origin)) headers.set('Access-Control-Allow-Origin', origin);
+  if (origin && (getAllowedOrigins().has(origin) || origin === 'null' || /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin))) headers.set('Access-Control-Allow-Origin', origin);
   return headers;
 }
 function jsonResponse(status: number, body: Record<string, unknown>, origin: string | null): Response {
@@ -84,18 +84,92 @@ function extractResponse(response: Record<string, unknown>): { answer: string; c
   }
   return { answer: texts.join('\n\n').trim(), citations: [...new Map(citations.map((x) => [x.url, x])).values()].slice(0, 12) };
 }
-function mapProviderError(status: number): { status: number; code: string; message: string } {
+function mapProviderError(status: number, providerCode: string | null, providerType: string | null): { status: number; code: string; message: string } {
   if (status === 401) return { status: 503, code: 'OPENAI_KEY_INVALID', message: 'A OpenAI rejeitou a chave. Confira se copiou uma chave API ativa do projeto correto.' };
   if (status === 403) return { status: 503, code: 'OPENAI_ACCESS_DENIED', message: 'A chave foi reconhecida, mas o projeto não tem permissão para usar este recurso ou modelo.' };
   if (status === 404) return { status: 503, code: 'OPENAI_MODEL_NOT_FOUND', message: 'O modelo configurado não foi encontrado ou não está disponível para este projeto.' };
-  if (status === 429) return { status: 429, code: 'OPENAI_RATE_LIMIT', message: 'O limite de uso ou crédito da OpenAI foi atingido. Verifique faturamento e limites do projeto API.' };
+  if (status === 429) {
+    if (providerCode === 'credit_balance_exhausted' || providerCode === 'insufficient_quota' || providerType === 'insufficient_quota') {
+      return { status: 429, code: 'OPENAI_CREDIT_BALANCE_EXHAUSTED', message: 'A chave chegou à OpenAI, mas a organização da API está sem créditos disponíveis. Confira o saldo pré-pago ou adicione créditos no faturamento da API.' };
+    }
+    if (providerCode === 'organization_spend_limit_exceeded' || providerCode === 'project_spend_limit_exceeded' || providerCode === 'organization_usage_limit_exceeded') {
+      return { status: 429, code: 'OPENAI_SPEND_LIMIT_REACHED', message: 'A organização ou o projeto da API atingiu um limite de uso ou gastos. Confira os limites de faturamento da plataforma API.' };
+    }
+    if (providerCode === 'rate_limit_exceeded' || providerCode === 'rate_limit_reached' || providerType === 'rate_limit_error') {
+      return { status: 429, code: 'OPENAI_TEMPORARY_RATE_LIMIT', message: 'A OpenAI limitou temporariamente a frequência de solicitações. Aguarde um pouco e tente novamente.' };
+    }
+    return { status: 429, code: 'OPENAI_429_UNCLASSIFIED', message: 'A OpenAI respondeu com HTTP 429. Pode ser saldo, limite de gastos ou limite temporário de requisições. Confira o código de erro nos detalhes da resposta.' };
+  }
   if (status === 400) return { status: 502, code: 'OPENAI_BAD_REQUEST', message: 'A OpenAI recusou os parâmetros. Revise a solicitação e a configuração do modelo.' };
   return { status: 502, code: 'OPENAI_UPSTREAM_ERROR', message: 'A OpenAI retornou um erro de serviço. Tente novamente em instantes.' };
 }
 
+
+function normalizeProviderKey(raw: string): string {
+  return raw.normalize('NFKC').replace(/^Bearer\s+/i, '').replace(/^["'“”‘’]|["'“”‘’]$/g, '')
+    .replace(/[\p{White_Space}\p{Cf}\u0000-\u001F\u007F-\u009F]/gu, '').trim();
+}
+function extractGeminiResponse(data: Record<string, unknown>): { answer: string; citations: Array<{title:string;url:string}> } {
+ const texts:string[]=[]; const citations:Array<{title:string;url:string}>=[];
+ if(typeof data.output_text==='string'&&data.output_text.trim())texts.push(data.output_text);
+ const steps=Array.isArray(data.steps)?data.steps:[];
+ for(const step of steps){
+  if(!step||typeof step!=='object')continue;
+  const s=step as Record<string,unknown>;
+  if(s.type!=='model_output')continue;
+  const content=Array.isArray(s.content)?s.content:[];
+  for(const block of content){
+   if(!block||typeof block!=='object')continue;
+   const item=block as Record<string,unknown>;
+   if(item.type==='text'&&typeof item.text==='string'&&!texts.includes(item.text))texts.push(item.text);
+   const annotations=Array.isArray(item.annotations)?item.annotations:[];
+   for(const ann of annotations){
+    if(!ann||typeof ann!=='object')continue;
+    const x=ann as Record<string,unknown>;
+    if(x.type!=='url_citation'||typeof x.url!=='string')continue;
+    try{const u=new URL(x.url);if(u.protocol==='https:')citations.push({title:typeof x.title==='string'?x.title.slice(0,180):u.hostname,url:u.toString()});}catch{/* ignore */}
+   }
+  }
+ }
+ return {answer:texts.join('\\n\\n').trim(),citations:[...new Map(citations.map(x=>[x.url,x])).values()].slice(0,12)};
+}
+function mapGeminiError(status: number): { status: number; code: string; message: string } {
+  if (status === 400) return { status: 502, code: 'GEMINI_BAD_REQUEST', message: 'O Gemini recusou os parâmetros da solicitação. Confira o modelo configurado.' };
+  if (status === 401 || status === 403) return { status: 503, code: 'GEMINI_KEY_OR_ACCESS_INVALID', message: 'O Gemini não aceitou a chave ou o projeto não tem permissão para utilizar a API.' };
+  if (status === 404) return { status: 503, code: 'GEMINI_MODEL_NOT_FOUND', message: 'O modelo Gemini configurado não está disponível para este projeto.' };
+  if (status === 429) return { status: 429, code: 'GEMINI_QUOTA_OR_RATE_LIMIT', message: 'O Gemini também atingiu seu limite de uso ou cota. Verifique o painel do Google AI Studio.' };
+  return { status: 502, code: 'GEMINI_UPSTREAM_ERROR', message: 'O serviço Gemini não conseguiu concluir a solicitação.' };
+}
+
+async function runGeminiFallback(
+ supabase:any,userId:string,origin:string|null,taskType:string,prompt:string,
+ history:Array<{role:'user'|'assistant';content:string}>,context:Record<string,string>,
+ contextBlock:string,quotaData:Record<string,unknown>,primaryError:string
+):Promise<Response>{
+ const rawGeminiKey=Deno.env.get('GEMINI_API_KEY');
+ const key=normalizeProviderKey(rawGeminiKey??'');
+ const keyDiagnostics={secretPresent:typeof rawGeminiKey==='string'&&rawGeminiKey.length>0,rawLength:rawGeminiKey?.length??0,normalizedLength:key.length,printableAscii:[...key].every(ch=>ch.charCodeAt(0)>=33&&ch.charCodeAt(0)<=126),expectedPrefix:key.startsWith('AQ.')||key.startsWith('AIza')};
+ if(key.length<20||!keyDiagnostics.printableAscii){console.error('Gemini secret unavailable or invalid format',keyDiagnostics);return jsonResponse(503,{error:'A função não conseguiu ler uma GEMINI_API_KEY válida.',code:'GEMINI_SECRET_NOT_READABLE',diagnostics:keyDiagnostics,primaryError},origin);}
+ const model=Deno.env.get('GEMINI_MODEL')||'gemini-3.5-flash-lite';
+ const research=taskType==='research';
+ const instructions='Você é o Assistente Shema, copiloto de pesquisa bíblica, preparação de sermões e ensino cristão. Auxilie sem substituir a responsabilidade interpretativa, pastoral e espiritual do usuário.\\n\\n'+TASK_INSTRUCTIONS[taskType]+'\\n\\nResponda em português brasileiro. Não invente dados, citações, fontes ou consensos. Diferencie observação textual, interpretação, inferência e aplicação pastoral. Considere gênero literário, contexto imediato, contexto histórico-literário, intenção do autor e lugar da passagem no cânon. Quando houver divergências relevantes, explique-as com justiça e sinalize o que não foi possível verificar. '+(research?'A modalidade gratuita desta configuração não usa Google Search grounding. Não alegue ter feito pesquisa na internet nem invente URLs ou citações; informe quando uma fonte externa precisar ser verificada.':'');
+ const historyText=history.map(m=>(m.role==='assistant'?'ASSISTENTE':'USUÁRIO')+': '+m.content).join('\\n\\n');
+ const input=(historyText?('HISTÓRICO DA CONVERSA:\\n'+historyText+'\\n\\n'):'')+'SOLICITAÇÃO ATUAL:\\n'+prompt+contextBlock;
+ const payload:Record<string,unknown>={model,input,system_instruction:instructions,store:false,generation_config:{max_output_tokens:research?4500:3500,temperature:0.7}};
+ let response:Response;
+ try{response=await fetch('https://generativelanguage.googleapis.com/v1beta/interactions',{method:'POST',headers:{'x-goog-api-key':key,'Content-Type':'application/json','Api-Revision':'2026-05-20'},body:JSON.stringify(payload),signal:AbortSignal.timeout(90000)});}
+ catch(e){console.error('Gemini fallback network error',e instanceof Error?e.message:'unknown');return jsonResponse(502,{error:'Não foi possível conectar ao Gemini.',code:'GEMINI_NETWORK_ERROR',primaryError},origin);}
+ let data:Record<string,unknown>={};try{data=await response.json() as Record<string,unknown>;}catch{data={};}
+ if(!response.ok){const err=data.error&&typeof data.error==='object'?data.error as Record<string,unknown>:{};const providerStatus=typeof err.status==='string'?err.status:'';const providerMessage=typeof err.message==='string'?err.message:'';const mapped=mapGeminiError(response.status);console.error('Gemini fallback failed',{status:response.status,code:mapped.code,providerStatus,providerMessage:providerMessage.slice(0,500)});return jsonResponse(mapped.status,{error:mapped.message,code:mapped.code,providerStatus,providerMessage:providerMessage.slice(0,500),primaryError},origin);}
+ const parsed=extractGeminiResponse(data);if(!parsed.answer)return jsonResponse(502,{error:'O Gemini não retornou um texto utilizável.',code:'GEMINI_EMPTY_RESPONSE',primaryError},origin);
+ const usage=data.usage&&typeof data.usage==='object'?data.usage as Record<string,unknown>:{};
+ const {data:historyRow,error:historyError}=await supabase.from('ai_generations').insert({owner_id:userId,task_type:taskType==='assist'?'other':taskType,model_provider:'gemini',model_name:model,prompt_summary:prompt.slice(0,300),input_context:{task_type:taskType,context_keys:Object.keys(context),fallback_used:true,primary_error:primaryError},output_content:parsed.answer,source_references:parsed.citations,status:'completed'}).select('id').single();
+ if(historyError)console.error('Gemini history could not be saved',historyError.message);
+ return jsonResponse(200,{answer:parsed.answer,citations:parsed.citations,provider:'gemini',model,fallbackUsed:true,fallbackReason:primaryError,requestId:typeof data.id==='string'?data.id:null,usage:{inputTokens:typeof usage.input_tokens==='number'?usage.input_tokens:null,outputTokens:typeof usage.output_tokens==='number'?usage.output_tokens:null,totalTokens:typeof usage.total_tokens==='number'?usage.total_tokens:null},historySaved:!historyError,generationId:historyRow?.id??null,quota:quotaData},origin);
+}
 Deno.serve(async (request: Request) => {
   const origin = request.headers.get('Origin');
-  if (origin && !getAllowedOrigins().has(origin)) return jsonResponse(403, { error: 'Origem não autorizada.', code: 'ORIGIN_NOT_ALLOWED' }, null);
+  if (origin && origin !== 'null' && !getAllowedOrigins().has(origin) && !/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) return jsonResponse(403, { error: 'Origem não autorizada.', code: 'ORIGIN_NOT_ALLOWED' }, null);
   if (request.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders(origin) });
   if (request.method !== 'POST') return jsonResponse(405, { error: 'Método não permitido.', code: 'METHOD_NOT_ALLOWED' }, origin);
 
@@ -123,23 +197,9 @@ Deno.serve(async (request: Request) => {
   const { data: userData, error: userError } = await supabase.auth.getUser(token);
   if (userError || !userData.user) return jsonResponse(401, { error: 'Sua sessão não é válida. Entre novamente.', code: 'INVALID_SESSION' }, origin);
 
-  const rawOpenAiKey = Deno.env.get('OPENAI_API_KEY') ?? '';
-  let openAiKey = rawOpenAiKey.trim();
-  // Accept common copy/paste wrappers, but send only the raw credential upstream.
-  if (/^Bearer\s+/i.test(openAiKey)) openAiKey = openAiKey.replace(/^Bearer\s+/i, '').trim();
-  if ((openAiKey.startsWith('\"') && openAiKey.endsWith('\"')) ||
-      (openAiKey.startsWith(\"'\") && openAiKey.endsWith(\"'\"))) {
-    openAiKey = openAiKey.slice(1, -1).trim();
-  }
-  if (!openAiKey) return jsonResponse(503, { error: 'A integração está preparada, mas falta cadastrar OPENAI_API_KEY nas secrets do Supabase.', code: 'OPENAI_NOT_CONFIGURED' }, origin);
-  // HTTP header values must be printable ASCII. Catch hidden Unicode/line breaks here.
-  if (!/^[\x21-\x7E]+$/.test(openAiKey)) {
-    console.error('OPENAI_API_KEY format check failed: non-printable or non-ASCII characters', { length: openAiKey.length });
-    return jsonResponse(503, {
-      error: "O secret OPENAI_API_KEY contém caracteres extras ou invisíveis. No Supabase, substitua o valor pela chave original copiada da OpenAI, sem aspas, sem o prefixo 'Bearer ' e sem espaços ou quebras de linha.",
-      code: 'OPENAI_KEY_FORMAT_INVALID'
-    }, origin);
-  }
+  const rawOpenAiKey=Deno.env.get('OPENAI_API_KEY')??'';
+  const openAiKey=normalizeProviderKey(rawOpenAiKey);
+  const openAiKeyUsable=openAiKey.startsWith('sk-')&&/^[\x21-\x7E]+$/.test(openAiKey);
 
   let body: Record<string, unknown>;
   try { body = await request.json() as Record<string, unknown>; }
@@ -163,6 +223,8 @@ Deno.serve(async (request: Request) => {
     return jsonResponse(503, { error: 'Não foi possível validar o limite de uso da IA. Tente novamente.', code: 'QUOTA_CHECK_FAILED' }, origin);
   }
   if (!quotaData?.allowed) return jsonResponse(429, { error: 'Você atingiu o limite diário do assistente: 25 solicitações e 50.000 caracteres de entrada por dia (UTC).', code: 'DAILY_QUOTA_REACHED' }, origin);
+
+  if (!openAiKeyUsable) return await runGeminiFallback(supabase,userData.user.id,origin,taskType,prompt,history,context,contextBlock,quotaData,rawOpenAiKey.trim()?'OPENAI_KEY_FORMAT_INVALID':'OPENAI_KEY_NOT_CONFIGURED');
 
   const isResearch = taskType === 'research';
   const model = isResearch
@@ -190,28 +252,24 @@ Deno.serve(async (request: Request) => {
       signal: AbortSignal.timeout(90000),
     });
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'unknown';
-    console.error('OpenAI request construction/network error', { message, keyLength: openAiKey.length });
-    if (/ByteString|RequestInit|headers.*valid/i.test(message)) {
-      return jsonResponse(503, {
-        error: "A chave salva no secret OPENAI_API_KEY não está em um formato válido para cabeçalho HTTP. Copie novamente a chave original da OpenAI e salve somente o texto da chave, sem aspas ou 'Bearer '.",
-        code: 'OPENAI_KEY_FORMAT_INVALID'
-      }, origin);
-    }
-    return jsonResponse(502, { error: 'A conexão com a OpenAI falhou ou excedeu o tempo limite. Tente novamente.', code: 'OPENAI_NETWORK_ERROR' }, origin);
+    console.warn('OpenAI failed; trying Gemini fallback.',error instanceof Error?error.message:'unknown');
+    return await runGeminiFallback(supabase,userData.user.id,origin,taskType,prompt,history,context,contextBlock,quotaData,'OPENAI_NETWORK_ERROR');
   }
 
   let providerData: Record<string, unknown>;
   try { providerData = await upstream.json() as Record<string, unknown>; }
   catch { providerData = {}; }
   if (!upstream.ok) {
-    const mapped = mapProviderError(upstream.status);
-    console.error('OpenAI request failed', { status: upstream.status, requestId: upstream.headers.get('x-request-id') });
-    return jsonResponse(mapped.status, { error: mapped.message, code: mapped.code }, origin);
+    const providerError=providerData.error&&typeof providerData.error==='object'?providerData.error as Record<string,unknown>:{};
+    const providerCode=typeof providerError.code==='string'?providerError.code:null;
+    const providerType=typeof providerError.type==='string'?providerError.type:null;
+    const mapped=mapProviderError(upstream.status,providerCode,providerType);
+    console.warn('OpenAI returned an error; trying Gemini fallback.',{status:upstream.status,code:mapped.code,requestId:upstream.headers.get('x-request-id')});
+    return await runGeminiFallback(supabase,userData.user.id,origin,taskType,prompt,history,context,contextBlock,quotaData,mapped.code);
   }
 
   const extracted = extractResponse(providerData);
-  if (!extracted.answer) return jsonResponse(502, { error: 'A OpenAI não retornou um texto utilizável. Tente reformular a solicitação.', code: 'EMPTY_MODEL_RESPONSE' }, origin);
+  if (!extracted.answer) return await runGeminiFallback(supabase,userData.user.id,origin,taskType,prompt,history,context,contextBlock,quotaData,'OPENAI_EMPTY_RESPONSE');
 
   const usage = providerData.usage && typeof providerData.usage === 'object' ? providerData.usage as Record<string, unknown> : {};
   const { data: historyRow, error: historyError } = await supabase.from('ai_generations').insert({
