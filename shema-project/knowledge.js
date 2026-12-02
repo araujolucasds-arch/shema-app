@@ -45,7 +45,7 @@
  }
  function inject(){
   const panel=document.querySelector('#view .library-panel');if(!panel||panel.dataset.knowledgeReady)return;
-  panel.dataset.knowledgeReady='1';
+  panel.dataset.knowledgeReady='1';selectedTheme='all';
   const toolbar=panel.querySelector('.library-toolbar');
   const themeBar=document.createElement('div');themeBar.className='knowledge-theme-area';
   themeBar.innerHTML='<div class="knowledge-theme-heading"><div><span class="eyebrow">MAPA TEMÁTICO</span><strong>Explore seu conhecimento por assunto</strong></div><small>Temas identificados automaticamente a partir dos seus materiais</small></div><div class="knowledge-theme-chips" id="knowledgeThemeChips"><button type="button" class="active" data-knowledge-theme="all">Todos os temas</button>'+themes.map(t=>'<button type="button" data-knowledge-theme="'+t.id+'">'+t.label+'</button>').join('')+'</div>';
