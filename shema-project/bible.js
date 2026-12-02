@@ -113,7 +113,8 @@
     compareVersion: '',
     personalNotes: [],
     personalBookmarks: [],
-    personalSyncError: ''
+    personalSyncError: '',
+    personalCloud: false
   };
 
   function escape(value) {
@@ -186,6 +187,7 @@
     }
     try {
       const [notes, bookmarks] = await Promise.all([db.loadBibleNotes(), db.loadBibleBookmarks()]);
+      state.personalCloud = true;
       state.personalNotes = (notes || []).map(function(n){return {id:n.id,reference:n.passage_reference,content:n.content,title:n.title,translationCode:n.translation_code,createdAt:n.created_at};});
       state.personalBookmarks = (bookmarks || []).map(function(n){return {id:n.id,reference:n.passage_reference,label:n.label,color:n.color,createdAt:n.created_at};});
       const local = personalData();
@@ -214,6 +216,7 @@
       }
       state.personalSyncError = '';
     } catch (error) {
+      state.personalCloud = false;
       state.personalSyncError = error && error.message ? error.message : 'Não foi possível sincronizar o caderno.';
       const local = personalData();
       if (!state.personalNotes.length) state.personalNotes = local.notes || [];
@@ -224,7 +227,7 @@
     const prefix = currentReference().split(':')[0];
     const notes = state.personalNotes.filter(function(n){return n.reference && n.reference.indexOf(prefix)===0;});
     const marks = state.personalBookmarks.filter(function(n){return n.reference && n.reference.indexOf(prefix)===0;});
-    return '<div class="bible-personal-panel"><div class="bible-personal-heading"><div><span class="eyebrow">SEU CADERNO BÍBLICO</span><h3>Anotações e marcações</h3></div><span class="bible-personal-count">' + (notes.length + marks.length) + ' registros · sincronizados</span></div>' +
+    return '<div class="bible-personal-panel"><div class="bible-personal-heading"><div><span class="eyebrow">SEU CADERNO BÍBLICO</span><h3>Anotações e marcações</h3></div><span class="bible-personal-count">' + (notes.length + marks.length) + ' registros · ' + (state.personalCloud ? 'na nuvem' : 'neste navegador') + '</span></div>' +
       (state.personalSyncError ? '<p class="bible-personal-warning">Sincronização indisponível: ' + escape(state.personalSyncError) + '</p>' : '') +
       (notes.length ? '<div class="bible-personal-list">' + notes.map(function(n){return '<article class="bible-personal-item"><span class="bible-personal-kind">NOTA · ' + escape(n.reference) + '</span><p>' + escape(n.content) + '</p><button type="button" data-personal-delete="note" data-personal-id="' + escape(n.id) + '">Excluir</button></article>';}).join('') + '</div>' : '<p class="bible-side-muted">Suas observações sobre este capítulo aparecerão aqui.</p>') +
       (marks.length ? '<div class="bible-personal-list">' + marks.map(function(n){return '<article class="bible-personal-item bookmark"><span class="bible-personal-kind">MARCADO · ' + escape(n.reference) + '</span><p>' + escape(n.label || 'Passagem importante') + '</p><button type="button" data-personal-delete="bookmark" data-personal-id="' + escape(n.id) + '">Remover</button></article>';}).join('') + '</div>' : '') + '</div>';
