@@ -84,7 +84,7 @@
    const saved=existing?await window.SHEMA_DB.updateStudy(existing.id,payload):await window.SHEMA_DB.createStudy(payload);
    cloudStudies=cloudStudies||[];cloudStudies=cloudStudies.filter(x=>String(x.id)!==String(saved.id));cloudStudies.unshift(saved);
    draft.studyId=saved.id;status('Dossiê salvo e sincronizado na sua biblioteca. Agora você pode transformá-lo em uma mensagem.','success');btn.hidden=true;$('#exegesisGenerate').hidden=true;$('#exegesisToSermon').hidden=false;
-   if(typeof window.toast==='function')window.toast('Dossiê exegético salvo no acervo.');
+   if(typeof window.toast==='function')window.toast('Dossiê exegético salvo no acervo.');window.SHEMA_CONNECTIONS?.refresh?.();window.SHEMA_RESEARCH?.refresh?.();
   }catch(err){status('Não foi possível salvar: '+(err?.message||'erro de conexão'),'error');btn.disabled=false;btn.textContent='Tentar salvar novamente';}
  }
 
@@ -130,6 +130,7 @@
  });
  document.addEventListener('submit',e=>{if(e.target.id==='exegesisForm')generate(e);});
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#exegesisModal')?.hidden)close();});
+ window.SHEMA_EXEGESIS={viewSaved,startNew};
  function init(){const root=$('#view');if(!root)return;new MutationObserver(enhance).observe(root,{childList:true,subtree:true});enhance();}
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
