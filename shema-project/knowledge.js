@@ -103,6 +103,7 @@
   renderKnowledgeItems();
  });
  document.addEventListener('input',event=>{if(event.target.id==='librarySearch')renderKnowledgeItems();});
+ document.addEventListener('click',event=>{if(event.target.closest('[data-library-filter]'))setTimeout(renderKnowledgeItems,0);});
  document.addEventListener('click',event=>{if(event.target.closest('#knowledgeAskForm button')){}});
  document.addEventListener('submit',event=>{if(event.target.id==='knowledgeAskForm')ask(event);});
  const observer=new MutationObserver(inject);
