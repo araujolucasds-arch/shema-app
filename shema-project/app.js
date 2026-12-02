@@ -88,11 +88,20 @@ function studyContent(tab){let s=studySections[tab];return `<article class="anal
 function renderSermons(){return `${pageHeading('Meus sermões','Organize mensagens, séries e rascunhos em uma biblioteca pessoal.',button('Novo sermão','new-sermon','plus'))}<section class="panel"><div class="toolbar"><div class="input-search">${svg('search')}<input id="sermonFilter" placeholder="Buscar por título ou passagem..."></div><div class="segmented"><button class="active" data-filter="Todos">Todos</button><button data-filter="Em construção">Em construção</button><button data-filter="Concluído">Concluídos</button></div></div><div class="sermon-list" id="sermonList">${sermonCards()}</div></section>`}
 function renderLibrary(){let tiles=[['Estudos bíblicos','Pesquisas e dossiês por passagem','bookOpen'],['Ilustrações','Histórias e exemplos para mensagens','image'],['Citações','Trechos e referências bibliográficas','quote'],['Notas pessoais','Ideias e observações de estudo','pen'],['Séries de mensagens','Sequências e planejamento temático','layers'],['Documentos','Arquivos e materiais anexados','file']];return `${pageHeading('Biblioteca','Seu conhecimento organizado, conectado e fácil de reencontrar.',`<div class="input-search">${svg('search')}<input placeholder="Buscar na biblioteca..."></div>`)}<section class="panel"><div class="library-grid">${tiles.map(t=>`<button class="library-tile" data-action="toast" data-message="A área ${t[0]} será desenvolvida no próximo módulo." style="text-align:left;color:inherit"><span class="list-icon">${svg(t[2])}</span><strong>${t[0]}</strong><small>${t[1]}</small></button>`).join('')}</div></section>`}
 function renderAgenda(){const events=activeUser?cloudEvents:[];const list=events.length?events.map(ev=>{const p=eventDateParts(ev);return `<article class="event-card"><div class="event-date"><small>${p.month}</small><b>${p.day}</b></div><div class="event-info"><strong>${escapeHTML(ev.title)}</strong><small>${escapeHTML(ev.location||ev.description||'Compromisso ministerial')}</small><small>${new Date(ev.starts_at).toLocaleDateString('pt-BR',{weekday:'long',hour:'2-digit',minute:'2-digit'})}</small></div><span class="status-badge">${escapeHTML(({service:'Culto',preaching:'Pregação',teaching:'Ensino',meeting:'Reunião',prayer:'Oração',conference:'Conferência',other:'Outro'})[ev.event_type]||'Compromisso')}</span></article>`}).join(''):'<div class="empty-state">Nenhum compromisso futuro registrado. Adicione um evento para começar sua agenda.</div>';return `${pageHeading('Agenda ministerial','Compromissos, estudos e atividades em um só lugar.',`<button class="btn btn-primary" data-action="new-event">${svg('plus')} Novo compromisso</button>`)}<section class="panel"><div class="toolbar"><div><h3>Próximos compromissos</h3><p class="panel-sub">${activeUser?'Eventos sincronizados com sua conta.':'Entre para manter sua agenda sincronizada entre dispositivos.'}</p></div><span class="status-badge">${activeUser?'Nuvem':'Modo local'}</span></div><div class="event-list">${list}</div></section>`}
-function assistantBubble(message){
- const klass=message.role==='user'?'user':'assistant';
- const text=escapeHTML(message.content||'').replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/\n/g,'<br>');
- return `<div class="chat-bubble ${klass}">${text}</div>`;
+function formatAssistantInline(value){return value.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/\*(.+?)\*/g,'<em>$1</em>')}
+function renderAssistantMarkdown(raw){
+ const lines=String(raw||'').split(/\r?\n/),out=[];let paragraph=[],listType=null,inSection=false;
+ const closeP=()=>{if(paragraph.length){out.push('<p>'+formatAssistantInline(paragraph.join(' '))+'</p>');paragraph=[];}};
+ const closeL=()=>{if(listType){out.push('</'+listType+'>');listType=null;}};
+ for(const rawLine of lines){const line=rawLine.trim();if(!line){closeP();closeL();continue;}
+  const h=line.match(/^#{1,3}\s+(.+)$/);if(h){closeP();closeL();if(inSection)out.push('</div></details>');out.push('<details class="answer-section" open><summary>'+formatAssistantInline(h[1])+'</summary><div class="answer-section-body">');inSection=true;continue;}
+  if(/^---+$/.test(line)){closeP();closeL();out.push('<hr>');continue;}
+  if(line.startsWith('>')){closeP();closeL();out.push('<blockquote>'+formatAssistantInline(line.replace(/^>\s?/,''))+'</blockquote>');continue;}
+  const ol=line.match(/^\d+[.)]\s+(.+)$/),ul=line.match(/^[-•]\s+(.+)$/);if(ol||ul){closeP();const next=ol?'ol':'ul';if(listType!==next){closeL();out.push('<'+next+'>');listType=next;}out.push('<li>'+formatAssistantInline((ol||ul)[1])+'</li>');continue;}
+  closeL();paragraph.push(line);
+ }closeP();closeL();if(inSection)out.push('</div></details>');return out.join('');
 }
+function assistantBubble(message){const klass=message.role==='user'?'user':'assistant';if(klass==='user')return '<div class="chat-bubble user">'+escapeHTML(message.content||'').replace(/\n/g,'<br>')+'</div>';return '<article class="chat-bubble assistant answer"><div class="answer-content">'+renderAssistantMarkdown(message.content)+'</div></article>';}
 function renderAssistant(){
  const conversation=assistantHistory.length?assistantHistory.map(assistantBubble).join(''):'<div class="chat-bubble assistant">Olá! Sou o Assistente Shema. Posso pesquisar uma passagem, ajudar a desenvolver uma ideia de sermão, elaborar um material ou revisar um estudo. Por onde começamos?</div>';
  return `${pageHeading('Assistente Shema','Pesquisa, organização e desenvolvimento com inteligência artificial.')}
@@ -124,6 +133,7 @@ function bindViewEvents(){
  if(filter)filter.addEventListener('input',()=>{const q=filter.value.toLowerCase();document.querySelectorAll('#sermonList .sermon-card').forEach((card,i)=>{const s=sermons[i];card.style.display=s&&(s.title+' '+s.reference).toLowerCase().includes(q)?'':'none'})});
  view.querySelectorAll('[data-filter]').forEach(b=>b.addEventListener('click',()=>{view.querySelectorAll('[data-filter]').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('#sermonList .sermon-card').forEach((card,i)=>card.style.display=(b.dataset.filter==='Todos'||sermons[i]?.status===b.dataset.filter)?'':'none')}));
  view.querySelectorAll('[data-prompt]').forEach(b=>b.addEventListener('click',()=>{document.getElementById('chatPrompt').value=b.dataset.prompt;document.getElementById('chatPrompt').focus()}));
+ view.querySelectorAll('[data-copy-answer]').forEach(b=>b.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(b.dataset.copyAnswer||'');const old=b.innerHTML;b.textContent='Copiado';setTimeout(()=>b.innerHTML=old,1500)}catch(err){toast('Não foi possível copiar automaticamente.')}}));
  const chat=document.getElementById('chatForm');
  if(chat)chat.addEventListener('submit',sendAssistantMessage);
 }
@@ -152,7 +162,7 @@ async function sendAssistantMessage(e){
   const citations=Array.isArray(result.citations)?result.citations:[];
   const citationsHtml=citations.length?`<div class="assistant-citations"><strong>Fontes consultadas</strong>${citations.map(source=>`<a href="${escapeHTML(source.url)}" target="_blank" rel="noopener noreferrer">${escapeHTML(source.title||source.url)} ↗</a>`).join('')}</div>`:'';
   const usage=result.usage?.totalTokens?`<small class="assistant-meta">${escapeHTML(result.model||'OpenAI')} · ${result.usage.totalTokens} tokens${result.historySaved?' · salvo no histórico':''}</small>`:`<small class="assistant-meta">${escapeHTML(result.model||'OpenAI')}${result.historySaved?' · salvo no histórico':''}</small>`;
-  const bubble=`<div class="chat-bubble assistant answer">${escapeHTML(result.answer).replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/\n/g,'<br>')}${citationsHtml}${usage}</div>`;
+  const bubble='<article class="chat-bubble assistant answer"><div class="answer-toolbar"><span class="answer-label">SHEMA · ESTUDO</span><button type="button" class="answer-copy" data-copy-answer="'+escapeHTML(result.answer)+'">'+svg('copy')+' Copiar resposta</button></div><div class="answer-content">'+renderAssistantMarkdown(result.answer)+'</div>'+citationsHtml+'<div class="answer-footer">'+usage+'</div></article>';
   if(currentPage==='assistente'){
    const pending=document.getElementById('assistantPending');
    if(pending)pending.outerHTML=bubble;
