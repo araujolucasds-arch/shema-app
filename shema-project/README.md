@@ -152,3 +152,10 @@ A **Biblioteca** reúne em uma área pesquisável os estudos bíblicos salvos, n
 ### Sincronização do caderno bíblico
 
 Anotações e marcações do leitor são armazenadas nas tabelas `bible_notes` e `bible_bookmarks` do Supabase, com políticas RLS que restringem cada registro ao proprietário autenticado. Registros antigos do armazenamento local são migrados automaticamente, com controle de progresso para evitar duplicação em caso de interrupção. Sem sessão ou conexão, o leitor mantém acesso aos registros locais existentes.
+
+
+### Biblioteca de estudos — gestão do conhecimento
+
+A Biblioteca permite criar, editar e excluir anotações de estudo e anotações bíblicas; cadastrar e editar fontes bibliográficas; registrar citações e relacioná-las a estudos ou sermões; excluir marcadores e registros bibliográficos; filtrar o acervo por tipo e pesquisar por título, passagem, conteúdo ou referência. As relações entre fontes, estudos e sermões utilizam a tabela `source_citations`. As notas de pesquisa utilizam `study_notes`, com categoria e vínculo opcional a um estudo. Não foi criada tabela adicional nesta etapa: a implementação utiliza as tabelas existentes e suas políticas RLS.
+
+A exclusão de uma fonte remove suas citações vinculadas por meio das regras de integridade referencial já configuradas no banco. O acesso à Biblioteca na nuvem exige autenticação; o conteúdo permanece protegido pelas políticas de proprietário.
