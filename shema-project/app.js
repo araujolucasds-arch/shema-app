@@ -314,21 +314,20 @@ function parseAssistantStudyContent(content){
  for(const raw of source.split('\n')){
   const line=raw.trim();
   if(!line){buffer.push(raw);continue;}
-  const heading=headingLine(line);
-  const category=heading&&classify(heading);
-  if(category){flush();current=category;recognized++;continue;}
-  // Formato frequente: **Contexto histórico:** conteúdo na mesma linha.
-  const inline=line.match(/^\s*(?:#{1,6}\s*)?(?:\d+[.)]\s*)?(?:\*\*|__)(.{2,100}?)(?::(?:\*\*|__)|(?:\*\*|__))\s*:?\s*(.*)$/);
+  // Primeiro trata títulos com conteúdo na mesma linha, antes de testar títulos isolados.
+  const inline=line.match(/^\s*(?:#{1,6}\s*)?(?:\d+[.)]\s*)?(?:\*\*|__)(.{2,100}?)(?::(?:\*\*|__)|(?:\*\*|__))\s*:?[ \t]*(.*)$/);
   if(inline){
    const inlineCategory=classify(inline[1]);
-   if(inlineCategory){flush();current=inlineCategory;recognized++;buffer.push(inline[2]);continue;}
+   if(inlineCategory){flush();current=inlineCategory;recognized++;if(inline[2])buffer.push(inline[2]);continue;}
   }
-  // Rótulos simples, sem Markdown: Contexto histórico: ...
   const plain=line.match(/^\s*(?:\d+[.)]\s*)?([\p{L}][\p{L}\s,()/–—-]{2,75}):\s+(.+)$/u);
   if(plain){
    const plainCategory=classify(plain[1]);
    if(plainCategory){flush();current=plainCategory;recognized++;buffer.push(plain[2]);continue;}
   }
+  const heading=headingLine(line);
+  const category=heading&&classify(heading);
+  if(category){flush();current=category;recognized++;continue;}
   buffer.push(raw);
  }
  flush();
