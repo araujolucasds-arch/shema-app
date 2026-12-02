@@ -14,7 +14,7 @@
 .knowledge-ask-top h3{margin:4px 0 5px;color:#244932;font:600 17px/1.25 Georgia,serif;letter-spacing:-.025em}
 .knowledge-ask-top p{max-width:660px;margin:0;color:#718071;font-size:10px;line-height:1.6}
 #knowledgeAskForm{margin-top:14px}
-#knowledgeQuestion{display:block;width:100%;min-height:65px;resize:vertical;padding:12px 14px;border:1px solid #dfe8d8;border-radius:12px;background:rgba(255,255,255,.88);color:#2d4634;font:11px/1.6 inherit;outline:none;transition:border-color .2s,box-shadow .2s}
+#knowledgeQuestion{display:block;width:100%;min-height:65px;resize:vertical;padding:12px 14px;border:1px solid #dfe8d8;border-radius:12px;background:rgba(255,255,255,.88);color:#2d4634;font-size:11px;font-family:inherit;line-height:1.6;outline:none;transition:border-color .2s,box-shadow .2s}
 #knowledgeQuestion:focus{border-color:#a9c779;box-shadow:0 0 0 3px rgba(201,243,74,.16)}
 .knowledge-ask-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px}
 .knowledge-ask-footer>span{max-width:470px;color:#8b9888;font-size:9px;line-height:1.5}
