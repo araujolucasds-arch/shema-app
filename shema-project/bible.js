@@ -108,7 +108,9 @@
     notice: '',
     search: '',
     initialized: false,
-    initPromise: null
+    initPromise: null,
+    compareVerses: null,
+    compareVersion: ''
   };
 
   function escape(value) {
@@ -154,6 +156,68 @@
   function chapterCacheKey() {
     const book = selectedBook();
     return state.version + ':' + (book && book.slug ? book.slug.en : state.book) + ':' + state.chapter;
+  }
+
+
+  const PERSONAL_KEY = 'shema-bible-personal-v1';
+  function personalData() {
+    try { return JSON.parse(localStorage.getItem(PERSONAL_KEY) || '{"notes":[],"bookmarks":[]}'); }
+    catch (_) { return { notes: [], bookmarks: [] }; }
+  }
+  function savePersonalData(data) {
+    try { localStorage.setItem(PERSONAL_KEY, JSON.stringify(data)); return true; }
+    catch (_) { return false; }
+  }
+  function currentReference(verseNo) {
+    const book = selectedBook();
+    const name = book && book.name && (book.name['pt-br'] || book.name.pt || book.name.en) || state.book;
+    return name + ' ' + state.chapter + (verseNo ? ':' + verseNo : '');
+  }
+  function renderPersonalPanel() {
+    const data = personalData();
+    const prefix = currentReference().split(':')[0];
+    const notes = data.notes.filter(function(n){return n.reference.indexOf(prefix)===0;});
+    const marks = data.bookmarks.filter(function(n){return n.reference.indexOf(prefix)===0;});
+    return '<div class="bible-personal-panel"><div class="bible-personal-heading"><div><span class="eyebrow">SEU CADERNO BÍBLICO</span><h3>Anotações e marcações</h3></div><span class="bible-personal-count">' + (notes.length + marks.length) + ' registros</span></div>' +
+      (notes.length ? '<div class="bible-personal-list">' + notes.map(function(n){return '<article class="bible-personal-item"><span class="bible-personal-kind">NOTA · ' + escape(n.reference) + '</span><p>' + escape(n.content) + '</p><button type="button" data-personal-delete="note" data-personal-id="' + n.id + '">Excluir</button></article>';}).join('') + '</div>' : '<p class="bible-side-muted">Suas observações sobre este capítulo aparecerão aqui.</p>') +
+      (marks.length ? '<div class="bible-personal-list">' + marks.map(function(n){return '<article class="bible-personal-item bookmark"><span class="bible-personal-kind">MARCADO · ' + escape(n.reference) + '</span><p>' + escape(n.label || 'Passagem importante') + '</p><button type="button" data-personal-delete="bookmark" data-personal-id="' + n.id + '">Remover</button></article>';}).join('') + '</div>' : '') + '</div>';
+  }
+  function addPersonalRecord(type) {
+    if (!state.selectedVerse) return;
+    const reference = currentReference(state.selectedVerse);
+    const data = personalData();
+    if (type === 'note') {
+      const content = window.prompt('Anotação para ' + reference + ':');
+      if (!content || !content.trim()) return;
+      data.notes.unshift({id:Date.now().toString(36),reference:reference,content:content.trim(),createdAt:new Date().toISOString()});
+    } else {
+      if (data.bookmarks.some(function(item){return item.reference===reference;})) { if (typeof toast === 'function') toast('Esta passagem já está marcada.'); return; }
+      const label = window.prompt('Nome ou assunto desta marcação:', 'Passagem importante');
+      if (label === null) return;
+      data.bookmarks.unshift({id:Date.now().toString(36),reference:reference,label:label.trim(),createdAt:new Date().toISOString()});
+    }
+    if (!savePersonalData(data)) { if (typeof toast === 'function') toast('O navegador não conseguiu salvar este registro.'); return; }
+    renderReader();
+    if (typeof toast === 'function') toast(type === 'note' ? 'Anotação salva neste navegador.' : 'Passagem marcada.');
+  }
+  async function compareCurrentChapter() {
+    const select = document.getElementById('bibleCompareVersion');
+    const targetSlug = select && select.value;
+    if (!targetSlug || targetSlug === state.version) { state.compareVerses = null; renderReader(); return; }
+    const target = state.versions.find(function(v){return v.slug===targetSlug;});
+    const book = selectedBook();
+    if (!target || !book) return;
+    try {
+      let verses = [];
+      if (target.local) {
+        const targetBook = target.books.find(function(b){return b.slug.en===state.book;});
+        verses = targetBook && targetBook.localChapters[state.chapter-1] || [];
+      } else {
+        const result = await getJSON(API + '/' + encodeURIComponent(target.slug) + '/' + encodeURIComponent(book.slug.en) + '/' + state.chapter + '?locale=pt-br');
+        verses = result.data && result.data.verses || [];
+      }
+      state.compareVersion = targetSlug; state.compareVerses = verses; renderReader();
+    } catch (error) { if (typeof toast === 'function') toast('Falha na comparação: ' + error.message); }
   }
 
   function renderVerseList() {
@@ -221,16 +285,19 @@
           '<div class="bible-text-toolbar"><span>' + (state.verses.length ? state.verses.length + ' versículos' : '') + '</span><input id="bibleTextSearch" type="search" placeholder="Buscar neste capítulo..." value="' + escape(state.search) + '"><button type="button" class="btn btn-ghost btn-small" data-bible-action="copy" ' + (!selectedText ? 'disabled' : '') + '>Copiar versículo</button></div>' +
           status +
           '<div class="bible-verses" id="bibleVerses">' + (state.loading || state.error ? '' : renderVerseList()) + '</div>' +
+          '<div class="bible-compare-tools"><div><span class="eyebrow">LEITURA COMPARADA</span><strong>Compare outra tradução</strong></div><div class="bible-compare-controls"><select id="bibleCompareVersion" class="field"><option value="">Escolher tradução</option>' + state.versions.filter(function(v){return v.slug!==state.version;}).map(function(v){return '<option value="' + escape(v.slug) + '"' + (state.compareVersion===v.slug?' selected':'') + '>' + escape(v.shortName || versionName(v)) + '</option>';}).join('') + '</select><button type="button" class="btn btn-ghost btn-small" data-bible-action="compare">Comparar</button></div></div>' +
+          (state.compareVerses ? '<div class="bible-comparison"><div class="bible-comparison-title">Comparação · ' + escape(state.compareVersion) + '</div>' + state.verses.map(function(v,i){return '<article class="bible-comparison-verse"><b>' + (i+1) + '</b><p>' + escape(v) + '</p><p>' + escape(state.compareVerses[i] || '—') + '</p></article>';}).join('') + '</div>' : '') +
           (state.copyright ? '<div class="bible-copyright">' + escape(state.copyright) + '</div>' : '') +
           '<div class="bible-reader-footnote">As versões online exibem os créditos fornecidos pela fonte. Versões importadas ficam armazenadas somente neste navegador; confira e preserve a licença indicada pelo arquivo de origem.</div>' +
         '</section>' +
         '<aside class="bible-side-panel">' +
           '<div class="bible-side-card"><span class="eyebrow">VERSÍCULO SELECIONADO</span>' +
             (selectedText ? '<h3>' + escape(title) + ' ' + state.chapter + ':' + state.selectedVerse + '</h3><p>“' + escape(selectedText) + '”</p><button type="button" class="btn btn-primary btn-small" data-bible-action="copy">Copiar texto</button>' : '<p class="bible-side-muted">Selecione um versículo no texto para visualizá-lo aqui e copiá-lo.</p>') +
+            (selectedText ? '<div class="bible-selected-actions"><button type="button" class="btn btn-ghost btn-small" data-bible-action="note">＋ Anotar</button><button type="button" class="btn btn-ghost btn-small" data-bible-action="bookmark">☆ Marcar</button></div>' : '') +
           '</div>' +
           '<div class="bible-side-card"><span class="eyebrow">NAVEGAÇÃO</span><p class="bible-side-muted">Escolha qualquer livro e capítulo. A lista de capítulos acompanha automaticamente o livro selecionado.</p><div class="bible-testament-label">ANTIGO TESTAMENTO</div><div class="bible-book-count">' + state.books.filter(function (item) { return item.testament === 'old'; }).length + ' livros</div><div class="bible-testament-label">NOVO TESTAMENTO</div><div class="bible-book-count">' + state.books.filter(function (item) { return item.testament === 'new'; }).length + ' livros</div></div>' +
         '</aside>' +
-      '</div>';
+      '</div>' + renderPersonalPanel();
   }
 
   async function loadCatalog() {
@@ -266,6 +333,8 @@
     if (!book) throw new Error('Não foi possível localizar o livro selecionado.');
     const version = state.versions.find(function(v){return v.slug===state.version;});
     state.selectedVerse = null;
+    state.compareVerses = null;
+    state.compareVersion = '';
     try { localStorage.setItem('shema-bible-version', state.version); localStorage.setItem('shema-bible-location', JSON.stringify({book:book.slug.en,chapter:state.chapter})); } catch (_) {}
     if (version && version.local) {
       const localBook = version.books.find(function(b){return b.slug.en===state.book;});
@@ -468,10 +537,19 @@
       loadChapter();
       return;
     }
+    const personalDelete = event.target.closest('[data-personal-delete]');
+    if (personalDelete) {
+      const data = personalData(), key = personalDelete.dataset.personalDelete === 'note' ? 'notes' : 'bookmarks';
+      data[key] = data[key].filter(function(item){return item.id !== personalDelete.dataset.personalId;});
+      savePersonalData(data); renderReader(); if (typeof toast === 'function') toast('Registro removido.'); return;
+    }
     const action = event.target.closest('[data-bible-action]');
     if (!action) return;
     const command = action.dataset.bibleAction;
-    if (command === 'previous') moveChapter(-1);
+    if (command === 'note') addPersonalRecord('note');
+    else if (command === 'bookmark') addPersonalRecord('bookmark');
+    else if (command === 'compare') compareCurrentChapter();
+    else if (command === 'previous') moveChapter(-1);
     else if (command === 'next') moveChapter(1);
     else if (command === 'retry') { if (state.initialized) loadChapter(); else initialize(); }
     else if (command === 'import') {
