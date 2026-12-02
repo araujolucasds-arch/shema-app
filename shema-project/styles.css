@@ -324,3 +324,20 @@
 @media(max-width:900px){.library-overview{grid-template-columns:repeat(2,minmax(0,1fr))}.library-results{grid-template-columns:1fr}}
 @media(max-width:700px){.library-toolbar{align-items:stretch;flex-direction:column}.library-search{width:100%}.library-overview{gap:8px}.library-overview>div{padding:13px}.library-overview strong{font-size:22px}.library-panel{padding:15px}.library-filters{flex-wrap:nowrap;overflow-x:auto;padding-bottom:12px}.library-filters button{white-space:nowrap}.bible-comparison-shell{grid-template-columns:1fr;gap:10px}.bible-comparison-scroll{height:42vh;min-height:250px}.bible-compare-tools{align-items:stretch}.bible-compare-controls{flex-wrap:wrap}.bible-compare-controls select{min-width:0;flex:1}}
 @media(prefers-reduced-motion:reduce){.library-entry,.library-filters button{animation:none;transition:none}}
+
+/* Biblioteca — fluxo editorial, formulários e gestão do acervo */
+.library-heading-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.library-heading-actions .btn{white-space:nowrap}
+.library-record-modal{max-height:min(88vh,900px);overflow:auto}
+.library-record-modal #libraryModalFields{display:grid;gap:13px}
+.library-record-modal .field-label{display:grid;gap:6px}
+.library-record-modal .form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.library-record-modal .field{width:100%;min-width:0}
+.library-record-modal textarea{resize:vertical;min-height:76px}
+.library-record-modal .modal-actions{position:sticky;bottom:-22px;background:rgba(255,255,255,.96);backdrop-filter:blur(12px);padding:14px 0 2px;margin-top:16px;border-top:1px solid #edf0e9}
+.library-entry-actions{display:flex;gap:13px;align-items:center;flex-wrap:wrap}
+.library-entry-actions .text-link{border:0;background:transparent;padding:0;color:#52735a;font-size:10px;font-weight:750;cursor:pointer}
+.library-entry-actions .text-link:hover{text-decoration:underline}
+.library-entry-actions .text-link.danger{color:#a36c5f}
+.library-entry-actions .text-link.danger:hover{color:#8b4135}
+@media(max-width:700px){.library-heading-actions{width:100%;justify-content:flex-start}.library-heading-actions .btn{flex:1;justify-content:center;font-size:10px;padding:10px 9px}.library-record-modal .form-grid{grid-template-columns:1fr}.library-record-modal{max-height:92vh;padding:18px}}
