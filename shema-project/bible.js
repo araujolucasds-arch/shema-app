@@ -377,9 +377,8 @@
           '<div class="chapter-grid bible-chapter-grid">' + chapterButtons + '</div>' +
           '<div class="bible-text-toolbar"><span>' + (state.verses.length ? state.verses.length + ' versículos' : '') + '</span><input id="bibleTextSearch" type="search" placeholder="Buscar neste capítulo..." value="' + escape(state.search) + '"><button type="button" class="btn btn-ghost btn-small" data-bible-action="copy" ' + (!selectedText ? 'disabled' : '') + '>Copiar versículo</button></div>' +
           status +
-          '<div class="bible-verses" id="bibleVerses">' + (state.loading || state.error ? '' : renderVerseList()) + '</div>' +
-          '<div class="bible-compare-tools"><div><span class="eyebrow">LEITURA COMPARADA</span><strong>Compare outra tradução</strong></div><div class="bible-compare-controls"><select id="bibleCompareVersion" class="field"><option value="">Escolher tradução</option>' + state.versions.filter(function(v){return v.slug!==state.version;}).map(function(v){return '<option value="' + escape(v.slug) + '"' + (state.compareVersion===v.slug?' selected':'') + '>' + escape(v.shortName || versionName(v)) + '</option>';}).join('') + '</select><button type="button" class="btn btn-ghost btn-small" data-bible-action="compare">Comparar</button></div></div>' +
-          (state.compareVerses ? '<div class="bible-comparison"><div class="bible-comparison-title">Comparação · ' + escape(state.compareVersion) + '</div>' + state.verses.map(function(v,i){return '<article class="bible-comparison-verse"><b>' + (i+1) + '</b><p>' + escape(v) + '</p><p>' + escape(state.compareVerses[i] || '—') + '</p></article>';}).join('') + '</div>' : '') +
+          '<div class="bible-compare-tools"><div><span class="eyebrow">LEITURA COMPARADA</span><strong>' + (state.compareVerses ? 'Duas traduções lado a lado' : 'Compare outra tradução') + '</strong><small>Leia os mesmos versículos em paralelo.</small></div><div class="bible-compare-controls"><select id="bibleCompareVersion" class="field"><option value="">Escolher tradução</option>' + state.versions.filter(function(v){return v.slug!==state.version;}).map(function(v){return '<option value="' + escape(v.slug) + '"' + (state.compareVersion===v.slug?' selected':'') + '>' + escape(v.shortName || versionName(v)) + '</option>';}).join('') + '</select><button type="button" class="btn btn-primary btn-small" data-bible-action="compare">Comparar</button>' + (state.compareVerses ? '<button type="button" class="btn btn-ghost btn-small" data-bible-action="compare-close">Fechar</button>' : '') + '</div></div>' +
+          (state.compareVerses ? '<div class="bible-comparison-shell"><div class="bible-comparison-column"><div class="bible-comparison-heading"><span>TRADUÇÃO PRINCIPAL</span><strong>' + escape(currentVersion ? (currentVersion.shortName || versionName(currentVersion)) : state.version) + '</strong></div><div class="bible-comparison-scroll" id="bibleCompareLeft">' + state.verses.map(function(v,i){return '<button type="button" class="bible-comparison-verse' + (state.selectedVerse===i+1?' selected':'') + '" data-bible-verse="' + (i+1) + '"><b>' + (i+1) + '</b><span>' + escape(v) + '</span></button>';}).join('') + '</div></div><div class="bible-comparison-column"><div class="bible-comparison-heading"><span>TRADUÇÃO PARA COMPARAR</span><strong>' + escape((state.versions.find(function(v){return v.slug===state.compareVersion;}) || {}).shortName || versionName(state.versions.find(function(v){return v.slug===state.compareVersion;}) || {slug:state.compareVersion})) + '</strong></div><div class="bible-comparison-scroll" id="bibleCompareRight">' + state.verses.map(function(v,i){return '<button type="button" class="bible-comparison-verse' + (state.selectedVerse===i+1?' selected':'') + '" data-bible-verse="' + (i+1) + '"><b>' + (i+1) + '</b><span>' + escape(state.compareVerses[i] || '—') + '</span></button>';}).join('') + '</div></div></div>' : '<div class="bible-verses" id="bibleVerses">' + (state.loading || state.error ? '' : renderVerseList()) + '</div>') +
           (state.copyright ? '<div class="bible-copyright">' + escape(state.copyright) + '</div>' : '') +
           '<div class="bible-reader-footnote">As versões online exibem os créditos fornecidos pela fonte. Versões importadas ficam armazenadas somente neste navegador; confira e preserve a licença indicada pelo arquivo de origem.</div>' +
         '</section>' +
@@ -391,6 +390,21 @@
           '<div class="bible-side-card"><span class="eyebrow">NAVEGAÇÃO</span><p class="bible-side-muted">Escolha qualquer livro e capítulo. A lista de capítulos acompanha automaticamente o livro selecionado.</p><div class="bible-testament-label">ANTIGO TESTAMENTO</div><div class="bible-book-count">' + state.books.filter(function (item) { return item.testament === 'old'; }).length + ' livros</div><div class="bible-testament-label">NOVO TESTAMENTO</div><div class="bible-book-count">' + state.books.filter(function (item) { return item.testament === 'new'; }).length + ' livros</div></div>' +
         '</aside>' +
       '</div>' + renderPersonalPanel();
+    const left = root.querySelector('#bibleCompareLeft');
+    const right = root.querySelector('#bibleCompareRight');
+    if (left && right) {
+      let syncing = false;
+      const sync = function (from, to) {
+        if (syncing) return;
+        syncing = true;
+        const maxFrom = Math.max(1, from.scrollHeight - from.clientHeight);
+        const maxTo = Math.max(0, to.scrollHeight - to.clientHeight);
+        to.scrollTop = (from.scrollTop / maxFrom) * maxTo;
+        requestAnimationFrame(function () { syncing = false; });
+      };
+      left.addEventListener('scroll', function () { sync(left, right); }, { passive: true });
+      right.addEventListener('scroll', function () { sync(right, left); }, { passive: true });
+    }
   }
 
   async function loadCatalog() {
@@ -642,6 +656,7 @@
     if (command === 'note') addPersonalRecord('note');
     else if (command === 'bookmark') addPersonalRecord('bookmark');
     else if (command === 'compare') compareCurrentChapter();
+    else if (command === 'compare-close') { state.compareVerses = null; state.compareVersion = ''; renderReader(); }
     else if (command === 'previous') moveChapter(-1);
     else if (command === 'next') moveChapter(1);
     else if (command === 'retry') { if (state.initialized) loadChapter(); else initialize(); }
