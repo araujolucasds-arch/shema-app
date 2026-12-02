@@ -20,7 +20,7 @@
       <div class="exegesis-method"><strong>Critérios de pesquisa</strong><span>Contexto histórico-literário · intenção do autor · estrutura · idiomas originais · conexões canônicas · teologia cristocêntrica · aplicação pastoral</span></div>
       <div class="exegesis-status" id="exegesisStatus" aria-live="polite"></div>
       <div class="exegesis-result" id="exegesisResult" hidden></div>
-      <footer class="exegesis-actions"><button type="button" class="btn btn-ghost" data-exegesis-close>Fechar</button><button type="submit" class="btn btn-primary" id="exegesisGenerate">Gerar dossiê <span>↗</span></button><button type="button" class="btn btn-primary" id="exegesisSave" hidden>Salvar no acervo <span>✓</span></button></footer>
+      <footer class="exegesis-actions"><button type="button" class="btn btn-ghost" data-exegesis-close>Fechar</button><button type="submit" class="btn btn-primary" id="exegesisGenerate">Gerar dossiê <span>↗</span></button><button type="button" class="btn btn-primary" id="exegesisSave" hidden>Salvar no acervo <span>✓</span></button><button type="button" class="btn btn-primary" id="exegesisToSermon" hidden>Preparar sermão <span>↗</span></button></footer>
      </form>
     </section>
    </div>`);
@@ -39,7 +39,7 @@
   $('#exegesisStudyTitle').value=study?.title||'';$('#exegesisReference').value=study?.passage_reference||'';
   $('#exegesisFocus').value='';$('#exegesisApproach').value='completa';
   $('#exegesisResult').hidden=true;$('#exegesisResult').innerHTML='';
-  $('#exegesisSave').hidden=true;$('#exegesisGenerate').hidden=false;$('#exegesisGenerate').disabled=false;
+  $('#exegesisSave').hidden=true;$('#exegesisToSermon').hidden=true;$('#exegesisGenerate').hidden=false;$('#exegesisGenerate').disabled=false;
   $('#exegesisGenerate').textContent='Gerar dossiê';status(study?'A pesquisa será anexada ao estudo existente.':'A pesquisa será salva como um novo estudo na sua biblioteca.');show();
  }
  function viewSaved(id){
@@ -49,7 +49,7 @@
   modal();$('#exegesisTitle').textContent=study.title;
   $('#exegesisStudyTitle').value=study.title||'';$('#exegesisReference').value=study.passage_reference||'';
   $('#exegesisResult').innerHTML='<div class="exegesis-rendered">'+markdown(data.dossier)+'</div>'+citationMarkup(data.citations||[]);
-  $('#exegesisResult').hidden=false;$('#exegesisGenerate').hidden=false;$('#exegesisSave').hidden=true;
+  $('#exegesisResult').hidden=false;$('#exegesisGenerate').hidden=false;$('#exegesisSave').hidden=true;$('#exegesisToSermon').hidden=false;
   $('#exegesisGenerate').textContent='Gerar novamente';
   status(data.generatedAt?'Dossiê salvo · '+new Date(data.generatedAt).toLocaleString('pt-BR'):'Dossiê salvo no acervo.');show();
  }
@@ -83,11 +83,31 @@
    const payload={title:draft.title,passageReference:draft.reference,studyType:'exegetical',summary:draft.answer.slice(0,1800),researchData:{...old,dossier:draft.answer,citations:draft.citations,generatedAt:draft.generatedAt,formatVersion:1}};
    const saved=existing?await window.SHEMA_DB.updateStudy(existing.id,payload):await window.SHEMA_DB.createStudy(payload);
    cloudStudies=cloudStudies||[];cloudStudies=cloudStudies.filter(x=>String(x.id)!==String(saved.id));cloudStudies.unshift(saved);
-   status('Dossiê salvo e sincronizado na sua biblioteca.','success');btn.hidden=true;$('#exegesisGenerate').hidden=true;
+   draft.studyId=saved.id;status('Dossiê salvo e sincronizado na sua biblioteca. Agora você pode transformá-lo em uma mensagem.','success');btn.hidden=true;$('#exegesisGenerate').hidden=true;$('#exegesisToSermon').hidden=false;
    if(typeof window.toast==='function')window.toast('Dossiê exegético salvo no acervo.');
-   setTimeout(()=>{close();if(typeof window.renderPage==='function')window.renderPage('estudo');},850);
   }catch(err){status('Não foi possível salvar: '+(err?.message||'erro de conexão'),'error');btn.disabled=false;btn.textContent='Tentar salvar novamente';}
  }
+
+ async function prepareSermon(){
+  if(!draft?.answer||busy)return;
+  if(!window.SHEMA_DB?.configured||!window.SHEMA_CURRENT_USER){status('Entre na sua conta para criar e salvar o sermão.','error');return;}
+  busy=true;const btn=$('#exegesisToSermon');btn.disabled=true;btn.textContent='Preparando mensagem…';
+  status('Transformando a pesquisa em uma estrutura homilética expositiva.','loading');
+  try{
+   const result=await window.SHEMA_DB.askAssistant({
+    taskType:'generate',history:[],
+    prompt:'A partir do dossiê exegético fornecido, prepare um sermão EXPOSITIVO fiel à perícope. Apresente: título pastoralmente comunicável; texto-base; ideia exegética central; proposição homilética; objetivo pastoral; introdução que conduza ao texto; divisões derivadas da estrutura e progressão do próprio texto; em cada divisão, explicação contextual, evidências textuais, conexões bíblicas relevantes e aplicação pastoral; conclusão cristocêntrica e convite coerente com a passagem. Considere uma abordagem pentecostal responsável, sem forçar manifestações ou promessas que o texto não sustente. Separe claramente afirmações do texto e sugestões homiléticas. Não invente ilustrações históricas, citações ou detalhes. Produza um material organizado, pronto para revisão pastoral.',
+    context:{passageReference:draft.reference,studyTitle:draft.title,materialText:draft.answer.slice(0,4000)}
+   });
+   if(!result.answer)throw new Error('A IA não retornou o esboço.');
+   const saved=await window.SHEMA_DB.createSermon({title:'Mensagem expositiva: '+draft.title,reference:draft.reference,type:'Expositiva',theme:draft.title,note:'Preparado a partir do dossiê exegético salvo no Shema.',development:result.answer,manuscript:result.answer,privateNotes:'Dossiê de origem: '+draft.title+' ('+draft.reference+').'});
+   sermons.unshift(saved);
+   close();if(typeof window.renderPage==='function')window.renderPage('sermoes');
+   if(typeof window.toast==='function')window.toast('Sermão criado a partir do dossiê exegético.');
+  }catch(err){status('Não foi possível preparar o sermão: '+(err?.message||'erro'),'error');btn.disabled=false;btn.textContent='Tentar novamente';}
+  finally{busy=false;}
+ }
+
  function enhance(){
   const heading=$('#view .page-heading');
   if(heading&&heading.querySelector('h1')?.textContent.trim()==='Laboratório bíblico'&&!heading.querySelector('[data-exegesis-open]')){
@@ -106,6 +126,7 @@
   if(e.target.closest('[data-exegesis-open]')){startNew(null);return;}
   const b=e.target.closest('[data-exegesis-study]');if(b){const s=(cloudStudies||[]).find(x=>String(x.id)===String(b.dataset.exegesisStudy));const d=s?.research_data||s?.researchData||{};d.dossier?viewSaved(s.id):startNew(s);}
   if(e.target.closest('#exegesisSave'))save();
+  if(e.target.closest('#exegesisToSermon'))prepareSermon();
  });
  document.addEventListener('submit',e=>{if(e.target.id==='exegesisForm')generate(e);});
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#exegesisModal')?.hidden)close();});
