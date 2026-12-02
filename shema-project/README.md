@@ -166,3 +166,9 @@ A exclusão de uma fonte remove suas citações vinculadas por meio das regras d
 A Biblioteca oferece formulários próprios para criar e editar notas de estudo, notas bíblicas e fontes bibliográficas. As notas de estudo podem ser classificadas por categoria (observação, interpretação, aplicação, histórico, literário, idioma original, teologia ou pergunta) e vinculadas opcionalmente a uma pesquisa salva. As fontes registram título, autoria, ano, editora, tipo, URL, ISBN e notas pessoais.
 
 O módulo de citações registra trechos, localização na obra e observações, vinculando cada citação a uma fonte e a um estudo ou sermão. O acervo possui filtros por categoria, pesquisa textual e ordenação por data, título ou referência. A biblioteca mantém os registros na nuvem, sob as políticas de proprietário do Supabase. Uma rotina de exportação e restauração de backup será acrescentada em uma etapa posterior.
+
+### Base de conhecimento teológico
+
+A Biblioteca inclui um mapa temático que classifica automaticamente os materiais por assuntos como Cristologia, Pneumatologia, Escatologia, Hermenêutica, Teologia bíblica, Discipulado, Igreja e missão e Oração e espiritualidade. A classificação é calculada a partir do conteúdo existente; não altera os registros originais nem cria novas tabelas. Os temas funcionam como filtros exploratórios e podem ser refinados em versões futuras.
+
+A pesquisa inteligente do acervo seleciona materiais relevantes a partir da pergunta e envia um contexto limitado ao Assistente Shema. A resposta deve distinguir o que está explicitamente registrado, as sínteses possíveis e as lacunas de informação, identificando os títulos e referências dos materiais considerados. A consulta usa o modo de assistência da IA e consome a cota diária do assistente. A resposta é exibida na sessão, sem ser gravada automaticamente como nota ou estudo. A biblioteca precisa estar carregada e o usuário autenticado para consultar o acervo com IA.
