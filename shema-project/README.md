@@ -159,3 +159,10 @@ Anotações e marcações do leitor são armazenadas nas tabelas `bible_notes` e
 A Biblioteca permite criar, editar e excluir anotações de estudo e anotações bíblicas; cadastrar e editar fontes bibliográficas; registrar citações e relacioná-las a estudos ou sermões; excluir marcadores e registros bibliográficos; filtrar o acervo por tipo e pesquisar por título, passagem, conteúdo ou referência. As relações entre fontes, estudos e sermões utilizam a tabela `source_citations`. As notas de pesquisa utilizam `study_notes`, com categoria e vínculo opcional a um estudo. Não foi criada tabela adicional nesta etapa: a implementação utiliza as tabelas existentes e suas políticas RLS.
 
 A exclusão de uma fonte remove suas citações vinculadas por meio das regras de integridade referencial já configuradas no banco. O acesso à Biblioteca na nuvem exige autenticação; o conteúdo permanece protegido pelas políticas de proprietário.
+
+
+### Gestão avançada da Biblioteca
+
+A Biblioteca oferece formulários próprios para criar e editar notas de estudo, notas bíblicas e fontes bibliográficas. As notas de estudo podem ser classificadas por categoria (observação, interpretação, aplicação, histórico, literário, idioma original, teologia ou pergunta) e vinculadas opcionalmente a uma pesquisa salva. As fontes registram título, autoria, ano, editora, tipo, URL, ISBN e notas pessoais.
+
+O módulo de citações registra trechos, localização na obra e observações, vinculando cada citação a uma fonte e a um estudo ou sermão. O acervo possui filtros por categoria, pesquisa textual e ordenação por data, título ou referência. A ação **Exportar JSON** gera uma cópia de segurança local com estudos, notas, marcadores, fontes, citações e sermões. O arquivo é exportado para o computador do usuário e não é enviado a terceiros.
