@@ -128,6 +128,47 @@ function renderAssistantMarkdown(raw){
  }closeP();closeL();if(inSection)out.push('</div></details>');return out.join('');
 }
 function assistantBubble(message){const klass=message.role==='user'?'user':'assistant';if(klass==='user')return '<div class="chat-bubble user">'+escapeHTML(message.content||'').replace(/\n/g,'<br>')+'</div>';return '<article class="chat-bubble assistant answer"><div class="answer-toolbar"><span class="answer-label">SHEMA · ESTUDO</span><button type="button" class="answer-copy" data-copy-answer>'+svg('copy')+' Copiar</button></div>'+renderAnswerNavigation(message.content)+'<div class="answer-content">'+renderAssistantMarkdown(message.content)+'</div><div class="answer-actions"><button type="button" class="answer-action primary" data-assistant-action="outline">'+svg('fileText')+' Transformar em esboço</button><button type="button" class="answer-action" data-assistant-action="lesson">'+svg('bookOpen')+' Preparar aula</button></div></article>';}
+let aiMaterialDraft='';
+function ensureAiSaveModal(){
+ if(document.getElementById('aiSaveBackdrop'))return;
+ const wrap=document.createElement('div');wrap.innerHTML=`<div class="modal-backdrop" id="aiSaveBackdrop" hidden><section class="modal ai-save-modal" role="dialog" aria-modal="true" aria-labelledby="aiSaveTitle"><div class="modal-head"><div><span class="eyebrow">ASSISTENTE SHEMA · BIBLIOTECA</span><h2 id="aiSaveTitle">Salvar material</h2><p class="panel-sub">O conteúdo ficará disponível para edição na sua Biblioteca.</p></div><button class="icon-button" type="button" data-ai-save-close aria-label="Fechar">${svg('x')}</button></div><form id="aiSaveForm"><label class="field-label">Título do material<input class="field" id="aiSaveName" required maxlength="180" placeholder="Ex.: A fidelidade de Deus"></label><div class="form-grid"><label class="field-label">Tipo de material<select class="field" id="aiSaveKind"><option value="outline">Esboço de sermão</option><option value="sermon">Sermão</option><option value="study">Estudo bíblico</option></select></label><label class="field-label">Passagem bíblica<input class="field" id="aiSaveReference" maxlength="180" placeholder="Ex.: Gênesis 26:1-12"></label></div><label class="field-label">Conteúdo editável<textarea class="field textarea" id="aiSaveContent" rows="13" required></textarea></label><div class="ai-save-hint">Você poderá abrir este material pela Biblioteca e continuar editando depois de salvá-lo.</div><div class="modal-actions"><button type="button" class="btn btn-ghost" data-ai-save-close>Cancelar</button><button type="submit" class="btn btn-primary">Salvar na Biblioteca ${svg('arrow')}</button></div></form></section></div>`;
+ document.body.appendChild(wrap.firstElementChild);
+ const backdrop=document.getElementById('aiSaveBackdrop');
+ backdrop.addEventListener('click',e=>{if(e.target===backdrop||e.target.closest('[data-ai-save-close]'))backdrop.hidden=true;});
+ document.getElementById('aiSaveForm').addEventListener('submit',saveAiMaterial);
+}
+function openAiSaveModal(content){
+ if(!activeUser||!window.SHEMA_DB?.configured){toast('Entre na sua conta para salvar materiais na Biblioteca.');window.SHEMA_AUTH_OPEN?.();return;}
+ ensureAiSaveModal();aiMaterialDraft=String(content||'').trim();
+ const first=aiMaterialDraft.split(/\r?\n/).map(x=>x.replace(/^#+\s*/, '').trim()).find(Boolean)||'Novo material';
+ document.getElementById('aiSaveName').value=first.replace(/[*_]/g,'').slice(0,180);
+ const ref=aiMaterialDraft.match(/(?:passagem|texto bíblico|referência)\s*[:—-]\s*([^\n.]+)/i);
+ document.getElementById('aiSaveReference').value=ref?.[1]?.trim()||'';
+ document.getElementById('aiSaveContent').value=aiMaterialDraft;
+ document.getElementById('aiSaveKind').value=/\besboço\b/i.test(first)?'outline':/\bestudo\b/i.test(first)?'study':'outline';
+ document.getElementById('aiSaveBackdrop').hidden=false;
+ document.getElementById('aiSaveName').focus();
+}
+async function saveAiMaterial(e){
+ e.preventDefault();const form=e.currentTarget,submit=form.querySelector('button[type="submit"]');
+ const title=document.getElementById('aiSaveName').value.trim(),reference=document.getElementById('aiSaveReference').value.trim(),content=document.getElementById('aiSaveContent').value.trim(),kind=document.getElementById('aiSaveKind').value;
+ if(!title||!content)return;
+ submit.disabled=true;submit.textContent='Salvando...';
+ try{
+  if(!activeUser||!window.SHEMA_DB?.configured)throw new Error('Sua sessão não está disponível. Entre novamente e tente salvar.');
+  if(kind==='study'){
+   const saved=await window.SHEMA_DB.createStudy({title,passageReference:reference,studyType:'exegetical',status:'in_progress',summary:content,researchData:{origin:'assistant',format:'text',content}});
+   cloudStudies.unshift(saved);
+  }else{
+   const saved=await window.SHEMA_DB.createSermon({title,reference,type:'Expositiva',status:'draft',note:kind==='outline'?'Esboço criado com o Assistente Shema.':'Sermão criado com o Assistente Shema.',development:content,manuscript:content});
+   sermons.unshift(saved);
+  }
+  document.getElementById('aiSaveBackdrop').hidden=true;
+  toast(kind==='study'?'Estudo salvo na Biblioteca. Você poderá editá-lo em Estudos.':'Material salvo na Biblioteca. Você poderá editá-lo em Sermões.');
+  if(currentPage==='biblioteca')renderPage('biblioteca');
+ }catch(err){toast('Não foi possível salvar: '+(err.message||'erro'));}
+ finally{submit.disabled=false;submit.innerHTML='Salvar na Biblioteca '+svg('arrow');}
+}
 function renderAssistant(){
  const conversation=assistantHistory.length?assistantHistory.map(assistantBubble).join(''):'<div class="chat-bubble assistant">Olá! Sou o Assistente Shema. Posso pesquisar uma passagem, ajudar a desenvolver uma ideia de sermão, elaborar um material ou revisar um estudo. Por onde começamos?</div>';
  return `${pageHeading('Assistente Shema','Pesquisa, organização e desenvolvimento com inteligência artificial.')}
@@ -165,7 +206,7 @@ function bindViewEvents(){
  if(filter)filter.addEventListener('input',()=>{const q=filter.value.toLowerCase();document.querySelectorAll('#sermonList .sermon-card').forEach((card,i)=>{const s=sermons[i];card.style.display=s&&(s.title+' '+s.reference).toLowerCase().includes(q)?'':'none'})});
  view.querySelectorAll('[data-filter]').forEach(b=>b.addEventListener('click',()=>{view.querySelectorAll('[data-filter]').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('#sermonList .sermon-card').forEach((card,i)=>card.style.display=(b.dataset.filter==='Todos'||sermons[i]?.status===b.dataset.filter)?'':'none')}));
  view.querySelectorAll('[data-prompt]').forEach(b=>b.addEventListener('click',()=>{document.getElementById('chatPrompt').value=b.dataset.prompt;document.getElementById('chatPrompt').focus()}));
- const chatArea=document.getElementById('chatArea');if(chatArea&&!chatArea.dataset.actionsBound){chatArea.dataset.actionsBound='1';chatArea.addEventListener('click',async event=>{const copy=event.target.closest('[data-copy-answer]');if(copy){try{const content=copy.closest('.answer')?.querySelector('.answer-content')?.innerText||'';await navigator.clipboard.writeText(content);copy.textContent='Copiado';setTimeout(()=>{copy.innerHTML=svg('copy')+' Copiar'},1500)}catch(err){toast('Não foi possível copiar automaticamente.')}return;}const sectionNav=event.target.closest('[data-answer-section]');if(sectionNav){const target=sectionNav.closest('.answer')?.querySelector('#answer-section-'+sectionNav.dataset.answerSection);if(target){target.open=true;target.scrollIntoView({behavior:'smooth',block:'start'});}return;}const action=event.target.closest('[data-assistant-action]');if(action){const task=action.dataset.assistantAction;const input=document.getElementById('chatPrompt');const mode=document.getElementById('assistantMode');if(!input)return;mode.value=task==='outline'?'develop':'generate';input.value=task==='outline'?'Com base na pesquisa bíblica imediatamente anterior, transforme o conteúdo em um esboço de sermão expositivo. Preserve a tese central, apresente introdução, contexto, divisões derivadas do texto, explicação, aplicações pastorais e conclusão cristocêntrica. Não invente informações que não estejam fundamentadas.':'Com base na pesquisa bíblica imediatamente anterior, prepare uma aula bíblica estruturada para ensino, com objetivo, introdução, desenvolvimento em tópicos, perguntas para discussão, aplicações e conclusão. Preserve a fidelidade ao texto.';document.getElementById('chatForm')?.requestSubmit();}});}
+ const chatArea=document.getElementById('chatArea');if(chatArea&&!chatArea.dataset.actionsBound){chatArea.dataset.actionsBound='1';chatArea.addEventListener('click',async event=>{const copy=event.target.closest('[data-copy-answer]');if(copy){try{const content=copy.closest('.answer')?.querySelector('.answer-content')?.innerText||'';await navigator.clipboard.writeText(content);copy.textContent='Copiado';setTimeout(()=>{copy.innerHTML=svg('copy')+' Copiar'},1500)}catch(err){toast('Não foi possível copiar automaticamente.')}return;}const sectionNav=event.target.closest('[data-answer-section]');if(sectionNav){const target=sectionNav.closest('.answer')?.querySelector('#answer-section-'+sectionNav.dataset.answerSection);if(target){target.open=true;target.scrollIntoView({behavior:'smooth',block:'start'});}return;}const save=event.target.closest('[data-save-ai-material]');if(save){const article=save.closest('.answer');openAiSaveModal(article?.querySelector('.answer-content')?.innerText||'');return;}const action=event.target.closest('[data-assistant-action]');if(action){const task=action.dataset.assistantAction;const input=document.getElementById('chatPrompt');const mode=document.getElementById('assistantMode');if(!input)return;mode.value=task==='outline'?'develop':'generate';input.value=task==='outline'?'Com base na pesquisa bíblica imediatamente anterior, transforme o conteúdo em um esboço de sermão expositivo. Preserve a tese central, apresente introdução, contexto, divisões derivadas do texto, explicação, aplicações pastorais e conclusão cristocêntrica. Não invente informações que não estejam fundamentadas.':'Com base na pesquisa bíblica imediatamente anterior, prepare uma aula bíblica estruturada para ensino, com objetivo, introdução, desenvolvimento em tópicos, perguntas para discussão, aplicações e conclusão. Preserve a fidelidade ao texto.';document.getElementById('chatForm')?.requestSubmit();}});}
  const chat=document.getElementById('chatForm');
  if(chat)chat.addEventListener('submit',sendAssistantMessage);
 }
@@ -194,7 +235,7 @@ async function sendAssistantMessage(e){
   const citations=Array.isArray(result.citations)?result.citations:[];
   const citationsHtml=citations.length?`<div class="assistant-citations"><strong>Fontes consultadas</strong>${citations.map(source=>`<a href="${escapeHTML(source.url)}" target="_blank" rel="noopener noreferrer">${escapeHTML(source.title||source.url)} ↗</a>`).join('')}</div>`:'';
   const usage=result.usage?.totalTokens?`<small class="assistant-meta">${escapeHTML(result.model||'OpenAI')} · ${result.usage.totalTokens} tokens${result.historySaved?' · salvo no histórico':''}</small>`:`<small class="assistant-meta">${escapeHTML(result.model||'OpenAI')}${result.historySaved?' · salvo no histórico':''}</small>`;
-  const bubble='<article class="chat-bubble assistant answer"><div class="answer-toolbar"><span class="answer-label">SHEMA · ESTUDO</span><button type="button" class="answer-copy" data-copy-answer>'+svg('copy')+' Copiar</button></div>'+renderAnswerNavigation(result.answer)+'<div class="answer-content">'+renderAssistantMarkdown(result.answer)+'</div>'+citationsHtml+'<div class="answer-actions"><button type="button" class="answer-action primary" data-assistant-action="outline">'+svg('fileText')+' Transformar em esboço</button><button type="button" class="answer-action" data-assistant-action="lesson">'+svg('graduation')+' Preparar aula</button></div><div class="answer-footer">'+usage+'</div></article>';
+  const bubble='<article class="chat-bubble assistant answer"><div class="answer-toolbar"><span class="answer-label">SHEMA · ESTUDO</span><button type="button" class="answer-copy" data-copy-answer>'+svg('copy')+' Copiar</button></div>'+renderAnswerNavigation(result.answer)+'<div class="answer-content">'+renderAssistantMarkdown(result.answer)+'</div>'+citationsHtml+'<div class="answer-actions"><button type="button" class="answer-action primary" data-save-ai-material>'+svg('library')+' Salvar na Biblioteca</button><button type="button" class="answer-action" data-assistant-action="outline">'+svg('fileText')+' Transformar em esboço</button><button type="button" class="answer-action" data-assistant-action="lesson">'+svg('graduation')+' Preparar aula</button></div><div class="answer-footer">'+usage+'</div></article>';
   if(currentPage==='assistente'){
    const pending=document.getElementById('assistantPending');
    if(pending)pending.outerHTML=bubble;
