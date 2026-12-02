@@ -1,0 +1,265 @@
+const iconPaths={
+ home:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+ book:'<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 0 4 22z"/><path d="M4 5.5v14A2.5 2.5 0 0 1 6.5 17H20"/>',
+ search:'<circle cx="10.8" cy="10.8" r="7"/><path d="m16 16 5 5"/>',
+ pen:'<path d="m15 5 4 4M4 20l4.2-.8L20 7.4a2.1 2.1 0 0 0-3-3L5.2 16.2 4 20Z"/><path d="M13 7 17 11"/>',
+ library:'<path d="M4 4h4v16H4zM10 4h4v16h-4zM16 4h4v16h-4z"/><path d="M5.5 7h1M11.5 7h1M17.5 7h1"/>',
+ calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M8 14h2M14 14h2M8 17h2"/>',
+ sparkles:'<path d="m12 3 1.4 5.1L18 10l-4.6 1.8L12 17l-1.4-5.2L6 10l4.6-1.9L12 3Z"/><path d="m19 14 .8 2.2L22 17l-2.2.8L19 20l-.8-2.2L16 17l2.2-.8L19 14ZM5 3l.7 1.8L7.5 5.5l-1.8.7L5 8l-.7-1.8-1.8-.7 1.8-.7L5 3Z"/>',
+ layers:'<path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5"/>',
+ graduation:'<path d="m2 9 10-5 10 5-10 5L2 9Z"/><path d="M6 11v5c3 3 9 3 12 0v-5M22 9v6"/>',
+ settings:'<path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/><path d="m19.4 15 .1.1 1.2 1-1.5 2.6-1.5-.6a8 8 0 0 1-1.5.9l-.3 1.6h-3l-.3-1.6a8 8 0 0 1-1.5-.9l-1.5.6-1.5-2.6 1.2-1a8 8 0 0 1 0-1.8l-1.2-1 1.5-2.6 1.5.6a8 8 0 0 1 1.5-.9l.3-1.6h3l.3 1.6a8 8 0 0 1 1.5.9l1.5-.6 1.5 2.6-1.2 1a8 8 0 0 1 0 1.7Z"/>',
+ bell:'<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4"/>',
+ menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',
+ chevron:'<path d="m9 18 6-6-6-6"/>',
+ 'chevron-down':'<path d="m6 9 6 6 6-6"/>',
+ arrow:'<path d="M4 12h15M13 6l6 6-6 6"/>',
+ plus:'<path d="M12 5v14M5 12h14"/>',
+ x:'<path d="m6 6 12 12M18 6 6 18"/>',
+ bookOpen:'<path d="M3 5.5A2.5 2.5 0 0 1 5.5 3H11v17H5.5A2.5 2.5 0 0 0 3 22zM21 5.5A2.5 2.5 0 0 0 18.5 3H13v17h5.5a2.5 2.5 0 0 1 2.5 2z"/>',
+ microscope:'<path d="m6 3 5 5-3 3-5-5 3-3ZM11 8l4 4M14 12l-4 4M7 18h12M12 16l3 2M18 13a5 5 0 0 1 2 4v1M4 21h17"/>',
+ folder:'<path d="M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+ file:'<path d="M6 3h8l4 4v14H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M14 3v5h5M8 13h8M8 17h8"/>',
+ bookmark:'<path d="M6 4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18l-6-4-6 4z"/>',
+ clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+ check:'<path d="m5 12 4 4L19 6"/>',
+ calendarClock:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M12 14v3l2 1"/>',
+ send:'<path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>',
+ quote:'<path d="M4 11h6v9H3v-7c0-5 2-8 7-10M14 11h6v9h-7v-7c0-5 2-8 7-10"/>',
+ image:'<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/>',
+ target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+ fileText:'<path d="M6 3h8l4 4v14H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M14 3v5h5M8 13h8M8 17h8"/>',
+ users:'<path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM20 8v6M23 11h-6"/>',
+ bookMarked:'<path d="M5 3h14v18l-7-4-7 4V3Z"/><path d="M9 8h6"/>',
+};
+function svg(name){const p=iconPaths[name]||iconPaths.file;return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`}
+document.querySelectorAll('[data-icon]').forEach(el=>{el.innerHTML=svg(el.dataset.icon)});
+
+const initialSermons=[
+ {id:1,title:'A mão fiel',reference:'Gênesis 26:1-12',type:'Expositiva',status:'Em construção',date:'26 nov 2026',note:'A fidelidade de Deus no caminho de Isaque.'},
+ {id:2,title:'O sepulcro vazio',reference:'Lucas 24:1-12',type:'Expositiva',status:'Concluído',date:'19 nov 2026',note:'A ressurreição como centro da esperança cristã.'},
+ {id:3,title:'Deus nos encontra no caminho',reference:'Gênesis 28:10-22',type:'Narrativa',status:'Rascunho',date:'12 nov 2026',note:'Deus encontra Jacó no meio da jornada.'}
+];
+let sermons=JSON.parse(localStorage.getItem('shema-sermons')||'null')||initialSermons;
+let currentPage='inicio';
+let activeUser=null;
+let cloudStudies=[];
+let cloudEvents=[];
+let editingSermonId=null;
+let editingStudyId=null;
+let assistantHistory=[];
+let assistantBusy=false;
+let lastAuthUserId='__initial__';
+function userDisplayName(){return activeUser?.user_metadata?.display_name||activeUser?.email?.split('@')[0]||'Lucas'}
+function updateConnectionStatus(mode,label){const el=document.getElementById('connectionStatus');if(!el)return;el.textContent=label;el.className='cloud-status '+mode}
+const view=document.getElementById('view');
+const pageNames={inicio:'Início',biblia:'Bíblia',estudo:'Estudo bíblico',sermoes:'Meus sermões',biblioteca:'Biblioteca',agenda:'Agenda',assistente:'Assistente IA',conteudo:'Conteúdo',ensino:'Ensino',configuracoes:'Configurações'};
+function pageHeading(title,desc,button=''){return `<div class="page-heading"><div><h1>${title}</h1><p>${desc}</p></div>${button}</div>`}
+function button(label,action,icon='plus',cls='btn-primary'){return `<button class="btn ${cls}" data-action="${action}">${svg(icon)}${label}</button>`}
+function eventRow(day,dow,title,detail,time){return `<div class="event-row"><div class="event-date"><small>${escapeHTML(dow)}</small><b>${escapeHTML(day)}</b></div><div class="event-info"><strong>${escapeHTML(title)}</strong><small>${escapeHTML(detail)}</small></div><span class="event-time">${escapeHTML(time)}</span></div>`}
+function eventDateParts(event){const d=new Date(event.starts_at);return {day:d.toLocaleDateString('pt-BR',{day:'2-digit'}),dow:d.toLocaleDateString('pt-BR',{weekday:'short'}).replace('.','').toUpperCase(),month:d.toLocaleDateString('pt-BR',{month:'short'}).replace('.','').toUpperCase(),time:d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}}
+function eventDisplay(event){const p=eventDateParts(event);return eventRow(p.day,p.dow, event.title, event.location||event.description||'Compromisso ministerial',p.time)}
+function sermonCards(){if(!sermons.length)return `<div class="empty-state">${svg('fileText')}<br>Nenhuma mensagem por aqui ainda.<br>Crie seu primeiro sermão para começar.</div>`;return sermons.map(s=>`<article class="sermon-card"><div class="sermon-card-top"><span class="sermon-symbol">${svg('fileText')}</span><span class="status-badge">${escapeHTML(s.status)}</span></div><h3>${escapeHTML(s.title)}</h3><p>${escapeHTML(s.reference||'Texto bíblico não definido')} · ${escapeHTML(s.type)}</p><div class="sermon-meta"><span>${escapeHTML(s.date||'')}</span><button class="text-link" data-action="open-sermon" data-id="${s.id}">Abrir →</button></div></article>`).join('')}
+function escapeHTML(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function renderHome(){return `${pageHeading(`Olá, ${escapeHTML(userDisplayName())}!`,'Que a Palavra de Deus guie o seu estudo e o seu ministério hoje.')}
+ <section class="dashboard-grid">
+  <div class="hero-card"><span class="hero-tag"><i></i> ESTUDO EM ANDAMENTO</span><h2>Os discípulos no caminho de Emaús</h2><div class="reference">Lucas 24:13-35 · Laboratório bíblico</div><button class="btn btn-primary" data-page="estudo">Continuar estudo ${svg('arrow')}</button></div>
+  <div class="right-stack"><section class="surface upcoming"><div class="card-heading"><h3>Próximos compromissos</h3><button class="text-link" data-page="agenda">Ver agenda →</button></div>${(activeUser?cloudEvents:[]).slice(0,3).map(eventDisplay).join('')||'<div class="empty-state">Entre na sua conta e registre seus próximos compromissos.</div>'}</section><section class="surface" style="padding:14px 17px;display:flex;align-items:center;gap:12px"><span class="quick-icon lime">${svg('bookOpen')}</span><div><strong style="font-size:11px">Seu ritmo de estudo</strong><small style="display:block;color:#839087;font-size:9px;margin-top:4px">Continue sua jornada de leitura</small></div><span style="margin-left:auto;color:#52734f;font-weight:800;font-size:17px">68%</span></section></div>
+ </section>
+ <section class="quick-actions">
+  <button class="quick-card" data-page="biblia"><span class="quick-icon">${svg('book')}</span><span><strong>Abrir a Bíblia</strong><small>Continuar leitura</small></span></button>
+  <button class="quick-card" data-page="estudo"><span class="quick-icon lime">${svg('microscope')}</span><span><strong>Iniciar estudo</strong><small>Investigar uma passagem</small></span></button>
+  <button class="quick-card" data-action="new-sermon"><span class="quick-icon">${svg('pen')}</span><span><strong>Criar sermão</strong><small>Começar uma mensagem</small></span></button>
+  <button class="quick-card" data-page="assistente"><span class="quick-icon lime">${svg('sparkles')}</span><span><strong>Perguntar à IA</strong><small>Pesquisar e desenvolver</small></span></button>
+ </section>
+ <section class="lower-grid"><section class="surface recent-card"><div class="card-heading"><h3>Mensagens recentes</h3><button class="text-link" data-page="sermoes">Ver todas →</button></div><div class="recent-list">${sermons.slice(0,3).map((s,i)=>`<article class="recent-item"><div class="recent-thumb"><img src="${['https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=500&q=80','https://images.unsplash.com/photo-1504052434569-70ad5836ab65?auto=format&fit=crop&w=500&q=80','https://images.unsplash.com/photo-1500534314209-a25ddb2bd429?auto=format&fit=crop&w=500&q=80'][i%3]}" alt=""><span class="thumb-type">${i===0?'SERMÃO':'ESTUDO'}</span></div><div class="recent-body"><strong>${escapeHTML(s.title)}</strong><small>${escapeHTML(s.reference)}</small></div></article>`).join('')}</div></section><aside class="insight-card"><span class="eyebrow">PALAVRA PARA REFLETIR</span><span class="spark">${svg('sparkles')}</span><blockquote>“A Palavra de Cristo orienta a vida e fortalece a comunidade.”</blockquote><small>Reflexão sobre Colossenses 3:16</small></aside></section>`}
+function renderBible(){return `${pageHeading('Bíblia','Leia, pesquise e organize suas anotações em torno das Escrituras.')}
+ <section class="panel"><div class="toolbar"><div><h3>Leitura bíblica</h3><p class="panel-sub">Escolha uma tradução e navegue por livro, capítulo e versículo.</p></div><span class="status-badge">Integração bíblica pendente</span></div><div class="book-layout"><aside class="book-select"><h4>ANTIGO TESTAMENTO</h4><button class="active">Gênesis <span>50</span></button><button>Êxodo <span>40</span></button><button>Salmos <span>150</span></button><button>Isaías <span>66</span></button><button class="active" style="background:#e0edcb">NOVO TESTAMENTO</button><button>Mateus <span>28</span></button><button>Marcos <span>16</span></button><button>Lucas <span>24</span></button><button>João <span>21</span></button><button>Romanos <span>16</span></button></aside><div class="scripture-area"><div class="scripture-toolbar"><strong>Lucas · Capítulo 24</strong><select><option>NVI — aguardando integração e licença</option><option>NAA — aguardando integração e licença</option><option>ARA — aguardando integração e licença</option></select></div><div class="chapter-grid">${Array.from({length:24},(_,i)=>`<button class="${i===23?'active':''}">${i+1}</button>`).join('')}</div><div class="scripture-placeholder"><strong>Lucas 24 — Texto bíblico</strong>O texto integral da tradução selecionada será exibido aqui quando a integração com uma fonte bíblica licenciada estiver configurada. Esta demonstração não reproduz uma tradução protegida por direitos autorais.<br><br>Você poderá selecionar versículos, destacar trechos, adicionar notas pessoais e abrir uma pesquisa contextual sem sair da leitura.</div><div style="display:flex;gap:8px;margin-top:13px;flex-wrap:wrap"><button class="btn btn-ghost btn-small" data-action="toast" data-message="Anotações serão habilitadas na próxima etapa.">${svg('pen')} Adicionar anotação</button><button class="btn btn-ghost btn-small" data-page="estudo">${svg('microscope')} Estudar passagem</button></div></div></div></section>`}
+const studySections={
+ 'Visão geral':['Panorama da passagem','Lucas apresenta dois discípulos que deixam Jerusalém depois da morte de Jesus. No caminho, o próprio Cristo se aproxima, ouve suas inquietações e interpreta as Escrituras à luz de sua obra.','A narrativa move-se da frustração ao reconhecimento e, finalmente, ao testemunho.'],
+ 'Contexto':['Contexto histórico e literário','O episódio está situado no relato da ressurreição, dentro da sequência de acontecimentos do primeiro dia da semana. A narrativa integra a demonstração de que a morte de Jesus não encerrou a missão anunciada por ele.','A leitura deve considerar Lucas 24 como unidade, observando a relação entre o túmulo vazio, o caminho de Emaús e as aparições do Ressuscitado.'],
+ 'Estrutura':['Progressão narrativa','1. Os discípulos caminham e conversam (13-16). 2. Jesus pergunta e escuta (17-24). 3. Jesus interpreta as Escrituras (25-27). 4. É reconhecido ao partir o pão (28-32). 5. Os discípulos retornam e testemunham (33-35).','Observe a mudança de direção: eles saem de Jerusalém abatidos e retornam com uma notícia que reorganiza sua compreensão.'],
+ 'Palavras originais':['Observação do texto grego','A análise lexical deve partir da forma presente no texto grego, considerar sua função sintática e observar o uso do termo no próprio contexto lucano.','Nesta versão demonstrativa, as entradas de léxico e gramática ainda não estão conectadas a uma base acadêmica licenciada.'],
+ 'Conexões':['Conexões bíblicas','A explicação de Jesus relaciona o sofrimento e a glória do Messias ao conjunto das Escrituras. A passagem convida o leitor a observar como Lucas apresenta a continuidade entre promessa e cumprimento.','As conexões precisam ser verificadas em seus contextos originais, evitando associações apenas por semelhança de palavras.'],
+ 'Aplicação':['Implicações pastorais','A narrativa mostra discípulos que interpretam os acontecimentos sem compreender plenamente o plano de Deus. O encontro com Cristo reposiciona a leitura que fazem da própria realidade.','Aplicação possível: a esperança cristã não depende de compreender imediatamente cada circunstância, mas de reconhecer a centralidade de Cristo e das Escrituras.']
+};
+function renderStudy(){const mine=cloudStudies.length?`<section class="panel" style="margin-bottom:16px"><div class="card-heading"><h3>Minhas pesquisas</h3><span class="status-badge">Sincronizado</span></div><div class="sermon-list">${cloudStudies.map(st=>`<article class="sermon-card"><span class="status-badge">${escapeHTML(st.status==='completed'?'Concluído':'Em andamento')}</span><h3>${escapeHTML(st.title)}</h3><p>${escapeHTML(st.passage_reference||'Passagem não definida')}</p><div class="sermon-meta"><span>${new Date(st.updated_at).toLocaleDateString('pt-BR')}</span><button class="text-link" data-action="open-study" data-id="${st.id}">Abrir pesquisa →</button></div></article>`).join('')}</div></section>`:'';return `${pageHeading('Laboratório bíblico','Um ambiente de pesquisa para observar, interpretar e aplicar o texto.',button('Nova pesquisa','new-study','plus'))}${mine}<div class="content-grid"><section class="panel"><div class="study-highlight"><span class="eyebrow">EXEMPLO DE ESTUDO</span><h3>Os discípulos no caminho de Emaús</h3><p>Lucas 24:13-35 · Conteúdo demonstrativo</p></div><div class="study-tabs">${Object.keys(studySections).map((t,i)=>`<button class="${i===0?'active':''}" data-study-tab="${t}">${t}</button>`).join('')}</div><div id="studyContent">${studyContent('Visão geral')}</div></section><aside class="panel"><h3>Organização da pesquisa</h3><p class="panel-sub">Materiais vinculados a esta passagem.</p><div class="list-row"><span class="list-icon">${svg('fileText')}</span><span class="list-main"><strong>Notas pessoais</strong><small>3 observações registradas</small></span><span class="list-end">→</span></div><div class="list-row"><span class="list-icon">${svg('bookMarked')}</span><span class="list-main"><strong>Referências cruzadas</strong><small>Conexões a revisar</small></span><span class="list-end">→</span></div><div class="list-row"><span class="list-icon">${svg('library')}</span><span class="list-main"><strong>Fontes consultadas</strong><small>Aguardando integração de fontes</small></span><span class="list-end">→</span></div><div class="callout" style="margin-top:15px"><strong>Nota metodológica</strong><br>O conteúdo exibido é demonstrativo. A versão conectada deverá apresentar fontes, referências e níveis de certeza para cada afirmação de pesquisa.</div></aside></div>`}
+function studyContent(tab){let s=studySections[tab];return `<article class="analysis-card"><span class="eyebrow">${tab.toUpperCase()}</span><h4 style="margin-top:8px">${s[0]}</h4><p>${s[1]}</p></article><article class="analysis-card"><h4>Observação para o pesquisador</h4><p>${s[2]}</p></article><div class="tag-list"><span class="tag">Cristologia</span><span class="tag">Ressurreição</span><span class="tag">Escrituras</span><span class="tag">Discipulado</span></div>`}
+function renderSermons(){return `${pageHeading('Meus sermões','Organize mensagens, séries e rascunhos em uma biblioteca pessoal.',button('Novo sermão','new-sermon','plus'))}<section class="panel"><div class="toolbar"><div class="input-search">${svg('search')}<input id="sermonFilter" placeholder="Buscar por título ou passagem..."></div><div class="segmented"><button class="active" data-filter="Todos">Todos</button><button data-filter="Em construção">Em construção</button><button data-filter="Concluído">Concluídos</button></div></div><div class="sermon-list" id="sermonList">${sermonCards()}</div></section>`}
+function renderLibrary(){let tiles=[['Estudos bíblicos','Pesquisas e dossiês por passagem','bookOpen'],['Ilustrações','Histórias e exemplos para mensagens','image'],['Citações','Trechos e referências bibliográficas','quote'],['Notas pessoais','Ideias e observações de estudo','pen'],['Séries de mensagens','Sequências e planejamento temático','layers'],['Documentos','Arquivos e materiais anexados','file']];return `${pageHeading('Biblioteca','Seu conhecimento organizado, conectado e fácil de reencontrar.',`<div class="input-search">${svg('search')}<input placeholder="Buscar na biblioteca..."></div>`)}<section class="panel"><div class="library-grid">${tiles.map(t=>`<button class="library-tile" data-action="toast" data-message="A área ${t[0]} será desenvolvida no próximo módulo." style="text-align:left;color:inherit"><span class="list-icon">${svg(t[2])}</span><strong>${t[0]}</strong><small>${t[1]}</small></button>`).join('')}</div></section>`}
+function renderAgenda(){const events=activeUser?cloudEvents:[];const list=events.length?events.map(ev=>{const p=eventDateParts(ev);return `<article class="event-card"><div class="event-date"><small>${p.month}</small><b>${p.day}</b></div><div class="event-info"><strong>${escapeHTML(ev.title)}</strong><small>${escapeHTML(ev.location||ev.description||'Compromisso ministerial')}</small><small>${new Date(ev.starts_at).toLocaleDateString('pt-BR',{weekday:'long',hour:'2-digit',minute:'2-digit'})}</small></div><span class="status-badge">${escapeHTML(({service:'Culto',preaching:'Pregação',teaching:'Ensino',meeting:'Reunião',prayer:'Oração',conference:'Conferência',other:'Outro'})[ev.event_type]||'Compromisso')}</span></article>`}).join(''):'<div class="empty-state">Nenhum compromisso futuro registrado. Adicione um evento para começar sua agenda.</div>';return `${pageHeading('Agenda ministerial','Compromissos, estudos e atividades em um só lugar.',`<button class="btn btn-primary" data-action="new-event">${svg('plus')} Novo compromisso</button>`)}<section class="panel"><div class="toolbar"><div><h3>Próximos compromissos</h3><p class="panel-sub">${activeUser?'Eventos sincronizados com sua conta.':'Entre para manter sua agenda sincronizada entre dispositivos.'}</p></div><span class="status-badge">${activeUser?'Nuvem':'Modo local'}</span></div><div class="event-list">${list}</div></section>`}
+function assistantBubble(message){
+ const klass=message.role==='user'?'user':'assistant';
+ const text=escapeHTML(message.content||'').replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/\n/g,'<br>');
+ return `<div class="chat-bubble ${klass}">${text}</div>`;
+}
+function renderAssistant(){
+ const conversation=assistantHistory.length?assistantHistory.map(assistantBubble).join(''):'<div class="chat-bubble assistant">Olá! Sou o Assistente Shema. Posso pesquisar uma passagem, ajudar a desenvolver uma ideia de sermão, elaborar um material ou revisar um estudo. Por onde começamos?</div>';
+ return `${pageHeading('Assistente Shema','Pesquisa, organização e desenvolvimento com inteligência artificial.')}
+ <div class="assistant-layout">
+  <section class="assistant-box">
+   <div class="assistant-head"><div class="assistant-avatar">${svg('sparkles')}</div><div><strong>Assistente Shema</strong><small>Pesquisa bíblica e preparação ministerial · OpenAI</small></div><span class="status-badge" style="margin-left:auto">Server-side</span></div>
+   <div class="assistant-controls"><label for="assistantMode">Como deseja trabalhar?</label><select id="assistantMode" class="field"><option value="assist">Conversa e orientação</option><option value="research">Pesquisa aprofundada na web</option><option value="develop">Desenvolver uma ideia</option><option value="generate">Gerar um material completo</option><option value="review">Revisar um texto ou sermão</option></select></div>
+   <div class="demo-note">Sua pergunta é enviada à OpenAI por uma função segura no servidor. A chave da API não fica no navegador. As respostas concluídas são salvas no seu histórico privado do Shema. A pesquisa aprofundada usa busca na web e pode gerar custos adicionais de API.</div>
+   <div class="chat-area" id="chatArea" aria-live="polite">${conversation}</div>
+   <form class="chat-input" id="chatForm"><input id="chatPrompt" maxlength="6000" placeholder="Pergunte sobre uma passagem ou ideia..." autocomplete="off" ${assistantBusy?'disabled':''}><button type="submit" aria-label="Enviar" ${assistantBusy?'disabled':''}>${svg('send')}</button></form>
+   <div class="assistant-footnote">Não inclua informações confidenciais de terceiros. Revise referências e interpretações antes de utilizá-las no ensino.</div>
+  </section>
+  <aside class="panel"><h3>Comece por aqui</h3><p class="panel-sub">Escolha uma tarefa para orientar o assistente.</p><div class="prompt-list"><button class="prompt-chip" data-prompt="Pesquise o contexto histórico-literário de Lucas 24:13-35 e apresente fontes verificáveis.">Pesquisar o contexto de Lucas 24</button><button class="prompt-chip" data-prompt="Ajude-me a desenvolver a proposição central de um sermão expositivo a partir de uma passagem.">Desenvolver a proposição central</button><button class="prompt-chip" data-prompt="Crie um estudo bíblico completo com observação, interpretação e aplicação pastoral para a passagem que vou informar.">Criar um estudo bíblico</button><button class="prompt-chip" data-prompt="Revise meu esboço e identifique afirmações que precisam de fundamentação no texto ou em fontes.">Revisar um esboço</button></div><div class="callout" style="margin-top:17px"><strong>Pesquisa com responsabilidade</strong><br>O assistente distingue observação, interpretação e aplicação. Quando usa busca na web, apresenta links das fontes consultadas. A IA é apoio de pesquisa, não autoridade teológica.</div><div class="ai-model-card"><span class="eyebrow">MODELOS CONFIGURADOS</span><strong>GPT-6.2 Sol</strong><small>Assistência, desenvolvimento e revisão</small><strong>GPT-6.2 Astra</strong><small>Pesquisa aprofundada com busca web</small></div></aside>
+ </div>`;
+}
+function renderComing(title,desc,items){return `${pageHeading(title,desc)}<section class="feature-placeholder"><span class="status-badge">Módulo planejado</span><h3>Um novo espaço para ampliar seu ministério.</h3><p>Esta área faz parte da visão do Shema e será construída depois da base de estudo e preparação bíblica. A estrutura já está prevista no mapa do produto.</p><div class="tag-list">${items.map(x=>`<span class="tag">${x}</span>`).join('')}</div></section>`}
+function renderSettings(){return `${pageHeading('Configurações','Personalize seu espaço de trabalho e suas preferências.') }<section class="panel" style="max-width:760px"><h3>Perfil</h3><div class="list-row"><span class="avatar">${escapeHTML(userDisplayName().slice(0,2).toUpperCase())}</span><span class="list-main"><strong>${escapeHTML(userDisplayName())}</strong><small>${activeUser?escapeHTML(activeUser.email):'Modo local neste navegador'}</small></span><span class="list-end">${activeUser?'Conectado':'Local'}</span></div><div class="list-row"><span class="list-icon">${svg('book')}</span><span class="list-main"><strong>Tradução bíblica preferida</strong><small>Será definida quando uma fonte bíblica licenciada for conectada.</small></span></div><div class="list-row"><span class="list-icon">${svg('cloud')}</span><span class="list-main"><strong>Armazenamento e sincronização</strong><small>${activeUser?'Seus sermões são salvos no projeto Shema e protegidos por permissões individuais.':'Seus dados estão salvos somente neste navegador.'}</small></span></div><div class="callout" style="margin-top:18px">${activeUser?'Conta conectada ao banco de dados Shema. A Bíblia licenciada e o assistente de IA serão ativados após a definição das respectivas fontes e credenciais.':'Entre na sua conta para sincronizar seus materiais entre dispositivos.'}</div></section>`}
+function renderPage(page){currentPage=page;document.getElementById('currentSection').textContent=pageNames[page]||'Início';document.querySelectorAll('.nav-item,.mobile-tab').forEach(b=>b.classList.toggle('active',b.dataset.page===page));document.getElementById('sidebar').classList.remove('open');const renders={inicio:renderHome,biblia:renderBible,estudo:renderStudy,sermoes:renderSermons,biblioteca:renderLibrary,agenda:renderAgenda,assistente:renderAssistant,conteudo:()=>renderComing('Estúdio de conteúdo','Transforme estudos e mensagens em materiais para comunicar a Palavra.',['Roteiros de vídeo','Devocionais','Carrosséis','Calendário editorial']),ensino:()=>renderComing('Ensino e discipulado','Prepare aulas, trilhas de aprendizagem e materiais para grupos.',['Escola bíblica','Pequenos grupos','Questionários','Planos de leitura']),configuracoes:renderSettings};view.innerHTML=(renders[page]||renderHome)();bindViewEvents()}
+function bindViewEvents(){
+ view.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>renderPage(b.dataset.page)));
+ view.querySelectorAll('[data-action="new-sermon"]').forEach(b=>b.addEventListener('click',()=>openSermonModal()));
+ view.querySelectorAll('[data-action="new-study"]').forEach(b=>b.addEventListener('click',openStudyModal));
+ view.querySelectorAll('[data-action="toast"]').forEach(b=>b.addEventListener('click',()=>toast(b.dataset.message||'Recurso em desenvolvimento.')));
+ view.querySelectorAll('[data-study-tab]').forEach(b=>b.addEventListener('click',()=>{view.querySelectorAll('[data-study-tab]').forEach(x=>x.classList.toggle('active',x===b));document.getElementById('studyContent').innerHTML=studyContent(b.dataset.studyTab)}));
+ view.querySelectorAll('[data-action="open-sermon"]').forEach(b=>b.addEventListener('click',()=>openSermonModal(b.dataset.id)));
+ view.querySelectorAll('[data-action="open-study"]').forEach(b=>b.addEventListener('click',()=>openStudyDetail(b.dataset.id)));
+ view.querySelectorAll('[data-action="new-event"]').forEach(b=>b.addEventListener('click',openEventModal));
+ const filter=document.getElementById('sermonFilter');
+ if(filter)filter.addEventListener('input',()=>{const q=filter.value.toLowerCase();document.querySelectorAll('#sermonList .sermon-card').forEach((card,i)=>{const s=sermons[i];card.style.display=s&&(s.title+' '+s.reference).toLowerCase().includes(q)?'':'none'})});
+ view.querySelectorAll('[data-filter]').forEach(b=>b.addEventListener('click',()=>{view.querySelectorAll('[data-filter]').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('#sermonList .sermon-card').forEach((card,i)=>card.style.display=(b.dataset.filter==='Todos'||sermons[i]?.status===b.dataset.filter)?'':'none')}));
+ view.querySelectorAll('[data-prompt]').forEach(b=>b.addEventListener('click',()=>{document.getElementById('chatPrompt').value=b.dataset.prompt;document.getElementById('chatPrompt').focus()}));
+ const chat=document.getElementById('chatForm');
+ if(chat)chat.addEventListener('submit',sendAssistantMessage);
+}
+async function sendAssistantMessage(e){
+ e.preventDefault();
+ if(assistantBusy)return;
+ const input=document.getElementById('chatPrompt');
+ const prompt=input?.value.trim();
+ if(!prompt)return;
+ if(!activeUser){toast('Entre na sua conta para utilizar o Assistente Shema.');window.SHEMA_AUTH_OPEN?.();return;}
+ const taskType=document.getElementById('assistantMode')?.value||'assist';
+ assistantHistory.push({role:'user',content:prompt});
+ assistantHistory=assistantHistory.slice(-8);
+ const area=document.getElementById('chatArea');
+ area?.insertAdjacentHTML('beforeend',assistantBubble({role:'user',content:prompt})+'<div class="chat-bubble assistant ai-loading" id="assistantPending"><span class="loading-dots"><i></i><i></i><i></i></span> Preparando uma resposta fundamentada...</div>');
+ input.value='';
+ input.disabled=true;
+ const submit=e.submitter||e.currentTarget.querySelector('button[type="submit"]');
+ if(submit)submit.disabled=true;
+ assistantBusy=true;
+ if(area)area.scrollTop=area.scrollHeight;
+ try{
+  const result=await window.SHEMA_DB.askAssistant({prompt,taskType,history:assistantHistory.slice(0,-1)});
+  assistantHistory.push({role:'assistant',content:result.answer});
+  assistantHistory=assistantHistory.slice(-8);
+  const citations=Array.isArray(result.citations)?result.citations:[];
+  const citationsHtml=citations.length?`<div class="assistant-citations"><strong>Fontes consultadas</strong>${citations.map(source=>`<a href="${escapeHTML(source.url)}" target="_blank" rel="noopener noreferrer">${escapeHTML(source.title||source.url)} ↗</a>`).join('')}</div>`:'';
+  const usage=result.usage?.totalTokens?`<small class="assistant-meta">${escapeHTML(result.model||'OpenAI')} · ${result.usage.totalTokens} tokens${result.historySaved?' · salvo no histórico':''}</small>`:`<small class="assistant-meta">${escapeHTML(result.model||'OpenAI')}${result.historySaved?' · salvo no histórico':''}</small>`;
+  const bubble=`<div class="chat-bubble assistant answer">${escapeHTML(result.answer).replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/\n/g,'<br>')}${citationsHtml}${usage}</div>`;
+  if(currentPage==='assistente'){
+   const pending=document.getElementById('assistantPending');
+   if(pending)pending.outerHTML=bubble;
+   else renderPage('assistente');
+  }
+ }catch(err){
+  const message=err?.message||'Não foi possível concluir a solicitação.';
+  const pending=document.getElementById('assistantPending');
+  if(pending)pending.outerHTML=`<div class="chat-bubble assistant ai-error">${escapeHTML(message)}</div>`;
+  else if(currentPage==='assistente')renderPage('assistente');
+  toast(message);
+ }finally{
+  assistantBusy=false;
+  if(currentPage==='assistente'){
+   const currentInput=document.getElementById('chatPrompt');
+   const currentButton=document.querySelector('#chatForm button[type="submit"]');
+   if(currentInput)currentInput.disabled=false;
+   if(currentButton)currentButton.disabled=false;
+   const currentArea=document.getElementById('chatArea');
+   if(currentArea)currentArea.scrollTop=currentArea.scrollHeight;
+  }
+ }
+}
+
+function openSermonModal(id=null){
+ editingSermonId=id;
+ const form=document.getElementById('newSermonForm');
+ form.reset();
+ const found=id!==null?sermons.find(x=>String(x.id)===String(id)):null;
+ document.getElementById('modalEyebrow').textContent=found?'EDITAR MENSAGEM':'NOVA MENSAGEM';
+ document.getElementById('modalTitle').textContent=found?'Editar sermão':'Criar sermão';
+ document.getElementById('sermonTitle').value=found?.title||'';
+ document.getElementById('sermonReference').value=found?.reference||'';
+ document.getElementById('sermonType').value=found?.type||'Expositiva';
+ document.getElementById('sermonNote').value=found?.note||'';
+ document.getElementById('sermonTheme').value=found?.theme||'';
+ document.getElementById('sermonProposition').value=found?.proposition||'';
+ document.getElementById('sermonIntroduction').value=found?.introduction||'';
+ document.getElementById('sermonDevelopment').value=found?.development||'';
+ document.getElementById('sermonConclusion').value=found?.conclusion||'';
+ document.getElementById('sermonPrivateNotes').value=found?.privateNotes||'';
+ document.getElementById('modalBackdrop').hidden=false;
+ document.getElementById('sermonTitle').focus();
+}
+function closeModal(){document.getElementById('modalBackdrop').hidden=true;editingSermonId=null}
+function openStudyModal(){document.getElementById('newStudyForm').reset();document.getElementById('studyModalBackdrop').hidden=false;document.getElementById('studyTitle').focus()}
+function closeStudyModal(){document.getElementById('studyModalBackdrop').hidden=true}
+function openStudyDetail(id){const study=cloudStudies.find(x=>String(x.id)===String(id));if(!study)return;editingStudyId=study.id;document.getElementById('studyDetailTitle').textContent=study.title;document.getElementById('studyDetailReference').textContent=study.passage_reference||'Passagem não definida';document.getElementById('studyDetailName').value=study.title||'';document.getElementById('studyDetailSummary').value=study.summary||'';document.getElementById('studyDetailHistorical').value=study.historical_context||'';document.getElementById('studyDetailLiterary').value=study.literary_context||'';document.getElementById('studyDetailStructure').value=study.structure_analysis||'';document.getElementById('studyDetailApplication').value=study.pastoral_application||'';document.getElementById('studyDetailBackdrop').hidden=false}
+function closeStudyDetail(){document.getElementById('studyDetailBackdrop').hidden=true;editingStudyId=null}
+function openEventModal(){if(!activeUser){toast('Entre na sua conta para salvar compromissos.');window.SHEMA_AUTH_OPEN?.();return}document.getElementById('newEventForm').reset();const now=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16);document.getElementById('eventStartsAt').value=now;document.getElementById('eventModalBackdrop').hidden=false;document.getElementById('eventTitle').focus()}
+function closeEventModal(){document.getElementById('eventModalBackdrop').hidden=true}
+function toast(message){const el=document.getElementById('toast');el.textContent=message;el.classList.add('show');clearTimeout(window.__toastTimer);window.__toastTimer=setTimeout(()=>el.classList.remove('show'),3000)}
+async function saveSermon(e){
+ e.preventDefault();
+ const payload={title:document.getElementById('sermonTitle').value.trim(),reference:document.getElementById('sermonReference').value.trim(),type:document.getElementById('sermonType').value,note:document.getElementById('sermonNote').value.trim(),theme:document.getElementById('sermonTheme').value.trim(),proposition:document.getElementById('sermonProposition').value.trim(),introduction:document.getElementById('sermonIntroduction').value.trim(),development:document.getElementById('sermonDevelopment').value.trim(),conclusion:document.getElementById('sermonConclusion').value.trim(),privateNotes:document.getElementById('sermonPrivateNotes').value.trim()};
+ if(!payload.title)return;
+ const submit=e.submitter; if(submit){submit.disabled=true;submit.dataset.originalText=submit.textContent;submit.textContent='Salvando...'}
+ try{
+  if(activeUser && window.SHEMA_DB?.configured){
+   const saved=editingSermonId?await window.SHEMA_DB.updateSermon(editingSermonId,payload):await window.SHEMA_DB.createSermon(payload);
+   if(editingSermonId){sermons=sermons.map(x=>String(x.id)===String(editingSermonId)?saved:x)}else{sermons.unshift(saved)}
+   updateConnectionStatus('','Sincronizado');
+  }else{
+   if(editingSermonId){sermons=sermons.map(x=>String(x.id)===String(editingSermonId)?{...x,...payload,date:new Date().toLocaleDateString('pt-BR',{day:'2-digit',month:'short',year:'numeric'})}:x)}
+   else sermons.unshift({id:Date.now(),...payload,status:'Em construção',date:new Date().toLocaleDateString('pt-BR',{day:'2-digit',month:'short',year:'numeric'})});
+   localStorage.setItem('shema-sermons',JSON.stringify(sermons));
+  }
+  document.getElementById('newSermonForm').reset();closeModal();renderPage('sermoes');toast(activeUser?'Mensagem salva e sincronizada na nuvem.':'Mensagem salva neste navegador.');
+ }catch(err){toast(`Não foi possível salvar: ${err.message||'erro de conexão'}`)}
+ finally{if(submit){submit.disabled=false;submit.textContent=submit.dataset.originalText||'Criar mensagem'}}
+}
+async function saveStudy(e){
+ e.preventDefault();
+ const payload={title:document.getElementById('studyTitle').value.trim(),passageReference:document.getElementById('studyReference').value.trim(),studyType:document.getElementById('studyType').value};
+ if(!payload.title)return;
+ try{
+  if(!activeUser||!window.SHEMA_DB?.configured){toast('Entre na sua conta para salvar pesquisas na nuvem.');return}
+  const saved=await window.SHEMA_DB.createStudy(payload);cloudStudies.unshift(saved);closeStudyModal();renderPage('estudo');toast('Pesquisa criada e sincronizada.');
+ }catch(err){toast(`Não foi possível criar o estudo: ${err.message||'erro de conexão'}`)}
+}
+async function saveStudyDetail(e){e.preventDefault();if(!editingStudyId||!activeUser)return;const submit=e.submitter;if(submit){submit.disabled=true;submit.textContent='Salvando...'}try{const updated=await window.SHEMA_DB.updateStudy(editingStudyId,{title:document.getElementById('studyDetailName').value.trim(),summary:document.getElementById('studyDetailSummary').value.trim(),historical_context:document.getElementById('studyDetailHistorical').value.trim(),literary_context:document.getElementById('studyDetailLiterary').value.trim(),structure_analysis:document.getElementById('studyDetailStructure').value.trim(),pastoral_application:document.getElementById('studyDetailApplication').value.trim()});cloudStudies=cloudStudies.map(x=>x.id===updated.id?updated:x);closeStudyDetail();renderPage('estudo');toast('Pesquisa atualizada e sincronizada.')}catch(err){toast(`Não foi possível atualizar a pesquisa: ${err.message||'erro'}`)}finally{if(submit){submit.disabled=false;submit.textContent='Salvar pesquisa'}}}
+async function saveEvent(e){e.preventDefault();if(!activeUser){toast('Entre na sua conta para salvar compromissos.');return}const title=document.getElementById('eventTitle').value.trim();const starts=document.getElementById('eventStartsAt').value;const ends=document.getElementById('eventEndsAt').value;if(!title||!starts)return;if(ends&&new Date(ends)<new Date(starts)){toast('O término precisa ser posterior ao início.');return}const payload={title,event_type:document.getElementById('eventType').value,location:document.getElementById('eventLocation').value.trim()||null,description:document.getElementById('eventDescription').value.trim()||null,starts_at:new Date(starts).toISOString(),ends_at:ends?new Date(ends).toISOString():null,timezone:Intl.DateTimeFormat().resolvedOptions().timeZone||'America/Sao_Paulo'};const submit=e.submitter;if(submit){submit.disabled=true;submit.textContent='Salvando...'}try{const saved=await window.SHEMA_DB.createEvent(payload);cloudEvents=[...cloudEvents,saved].sort((a,b)=>new Date(a.starts_at)-new Date(b.starts_at));closeEventModal();renderPage('agenda');toast('Compromisso salvo e sincronizado.')}catch(err){toast(`Não foi possível salvar: ${err.message||'erro'}`)}finally{if(submit){submit.disabled=false;submit.textContent='Salvar compromisso'}}}
+
+async function applyAuthUser(user){
+ const nextId=user?.id||null;
+ if(nextId===lastAuthUserId)return;
+ lastAuthUserId=nextId;activeUser=user;window.SHEMA_CURRENT_USER=user;
+ if(user){
+  updateConnectionStatus('','Conectando...');
+  try{
+   await window.SHEMA_DB.ensureProfile(user);
+   const [remoteSermons,remoteStudies,remoteEvents]=await Promise.all([window.SHEMA_DB.loadSermons(),window.SHEMA_DB.loadStudies(),window.SHEMA_DB.loadEvents()]);
+   sermons=remoteSermons;cloudStudies=remoteStudies;cloudEvents=remoteEvents;
+   updateConnectionStatus('','Sincronizado');
+  }catch(err){updateConnectionStatus('offline','Conexão instável');toast(`Conta conectada, mas não foi possível carregar os dados: ${err.message||'erro'}`)}
+ }else{
+  sermons=JSON.parse(localStorage.getItem('shema-sermons')||'null')||initialSermons;cloudStudies=[];cloudEvents=[];
+  updateConnectionStatus('local','Modo local');
+ }
+ const profileName=document.querySelector('.profile-name');if(profileName)profileName.textContent=userDisplayName();
+ const avatar=document.querySelector('.profile-button .avatar');if(avatar)avatar.textContent=userDisplayName().slice(0,2).toUpperCase();
+ renderPage(currentPage);
+ window.dispatchEvent(new CustomEvent('shema:auth-updated',{detail:{user}}));
+}
+
+document.getElementById('profileButton').addEventListener('click',()=>{if(activeUser){if(confirm('Deseja sair da sua conta Shema?'))window.SHEMA_DB.signOut().catch(err=>toast(err.message))}else window.SHEMA_AUTH_OPEN?.()});
+document.getElementById('mainNav').addEventListener('click',e=>{const b=e.target.closest('[data-page]');if(b)renderPage(b.dataset.page)});document.getElementById('mobileFooter').addEventListener('click',e=>{const b=e.target.closest('[data-page]');if(b)renderPage(b.dataset.page)});document.getElementById('view').addEventListener('click',e=>{const b=e.target.closest('[data-page]');if(b&&!b.closest('#mainNav'))renderPage(b.dataset.page)});document.getElementById('mobileMenu').addEventListener('click',()=>document.getElementById('sidebar').classList.toggle('open'));document.getElementById('closeModal').addEventListener('click',closeModal);document.getElementById('cancelModal').addEventListener('click',closeModal);document.getElementById('modalBackdrop').addEventListener('click',e=>{if(e.target.id==='modalBackdrop')closeModal()});document.getElementById('newSermonForm').addEventListener('submit',saveSermon);document.getElementById('newStudyForm').addEventListener('submit',saveStudy);document.getElementById('closeStudyModal').addEventListener('click',closeStudyModal);document.getElementById('cancelStudyModal').addEventListener('click',closeStudyModal);document.getElementById('studyModalBackdrop').addEventListener('click',e=>{if(e.target.id==='studyModalBackdrop')closeStudyModal()});document.getElementById('studyDetailForm').addEventListener('submit',saveStudyDetail);document.getElementById('closeStudyDetail').addEventListener('click',closeStudyDetail);document.getElementById('cancelStudyDetail').addEventListener('click',closeStudyDetail);document.getElementById('studyDetailBackdrop').addEventListener('click',e=>{if(e.target.id==='studyDetailBackdrop')closeStudyDetail()});document.getElementById('newEventForm').addEventListener('submit',saveEvent);document.getElementById('closeEventModal').addEventListener('click',closeEventModal);document.getElementById('cancelEventModal').addEventListener('click',closeEventModal);document.getElementById('eventModalBackdrop').addEventListener('click',e=>{if(e.target.id==='eventModalBackdrop')closeEventModal()});document.getElementById('globalSearch').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.value.trim()){renderPage('sermoes');const f=document.getElementById('sermonFilter');if(f){f.value=e.target.value;f.dispatchEvent(new Event('input'))}}});document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();document.getElementById('globalSearch').focus()}if(e.key==='Escape'){closeModal();closeStudyModal();closeStudyDetail();closeEventModal()}});
+renderPage('inicio');
+if(window.SHEMA_DB?.configured){updateConnectionStatus('offline','Conectando...');window.SHEMA_DB.ready.then(({user})=>applyAuthUser(user)).catch(err=>{updateConnectionStatus('offline','Sem conexão');toast(`Não foi possível conectar ao Shema: ${err.message||'erro'}`)});window.SHEMA_DB.onAuthChange(user=>applyAuthUser(user));}else{updateConnectionStatus('local','Modo local')}
+if('serviceWorker' in navigator && location.protocol!=='file:'){window.addEventListener('load',()=>navigator.serviceWorker.register('service-worker.js').catch(()=>{}))}

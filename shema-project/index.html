@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#073f32">
+  <meta name="description" content="Shema — estudo bíblico, preparação de sermões e conhecimento ministerial.">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="assets/shema-icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <title>Shema — Estude. Prepare. Ensine.</title>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="#inicio" aria-label="Shema início"><img src="assets/shema-logo.svg" alt="Shema"></a>
+      <div class="nav-label">ESPAÇO DE TRABALHO</div>
+      <nav class="main-nav" id="mainNav">
+        <button class="nav-item active" data-page="inicio"><span class="ico" data-icon="home"></span><span>Início</span></button>
+        <button class="nav-item" data-page="biblia"><span class="ico" data-icon="book"></span><span>Bíblia</span></button>
+        <button class="nav-item" data-page="estudo"><span class="ico" data-icon="search"></span><span>Estudo bíblico</span></button>
+        <button class="nav-item" data-page="sermoes"><span class="ico" data-icon="pen"></span><span>Meus sermões</span></button>
+        <button class="nav-item" data-page="biblioteca"><span class="ico" data-icon="library"></span><span>Biblioteca</span></button>
+        <button class="nav-item" data-page="agenda"><span class="ico" data-icon="calendar"></span><span>Agenda</span></button>
+        <button class="nav-item" data-page="assistente"><span class="ico" data-icon="sparkles"></span><span>Assistente IA</span><span class="nav-pill">IA</span></button>
+        <div class="nav-separator"></div>
+        <button class="nav-item" data-page="conteudo"><span class="ico" data-icon="layers"></span><span>Conteúdo</span><span class="soon-dot"></span></button>
+        <button class="nav-item" data-page="ensino"><span class="ico" data-icon="graduation"></span><span>Ensino</span><span class="soon-dot"></span></button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="sidebar-verse">
+          <span class="verse-mark">✳</span>
+          <p>“Uma vida enraizada na Palavra.”</p>
+          <small>Reflexão · Colossenses 3:16</small>
+        </div>
+        <button class="nav-item settings-link" data-page="configuracoes"><span class="ico" data-icon="settings"></span><span>Configurações</span></button>
+        <div class="sidebar-foot"><span id="connectionStatus" class="cloud-status local">Modo local</span><span class="version">v0.5</span></div>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <button class="mobile-menu" id="mobileMenu" aria-label="Abrir menu"><span data-icon="menu"></span></button>
+        <div class="breadcrumb"><span class="breadcrumb-muted">Shema</span><span class="breadcrumb-slash">/</span><strong id="currentSection">Início</strong></div>
+        <div class="top-actions">
+          <label class="global-search"><span data-icon="search"></span><input id="globalSearch" type="search" placeholder="Pesquisar na plataforma..."><kbd>⌘ K</kbd></label>
+          <button class="icon-button notification-button" title="Notificações"><span data-icon="bell"></span><i></i></button>
+          <button class="profile-button" id="profileButton"><span class="avatar">LA</span><span class="profile-name">Lucas Araújo</span><span data-icon="chevron-down"></span></button>
+        </div>
+      </header>
+
+      <div id="view" class="view"></div>
+      <footer class="mobile-footer" id="mobileFooter">
+        <button class="mobile-tab active" data-page="inicio"><span data-icon="home"></span><small>Início</small></button>
+        <button class="mobile-tab" data-page="biblia"><span data-icon="book"></span><small>Bíblia</small></button>
+        <button class="mobile-tab" data-page="estudo"><span data-icon="search"></span><small>Estudo</small></button>
+        <button class="mobile-tab" data-page="sermoes"><span data-icon="pen"></span><small>Sermões</small></button>
+        <button class="mobile-tab" data-page="assistente"><span data-icon="sparkles"></span><small>IA</small></button>
+      </footer>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <div class="modal-backdrop" id="authBackdrop" hidden>
+    <section class="modal auth-modal" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+      <div class="modal-head"><div><span class="eyebrow">SHEMA · SUA JORNADA COMEÇA AQUI</span><h2 id="authTitle">Acesse seu espaço</h2><p class="panel-sub" id="authDescription">Entre para sincronizar seus estudos e mensagens com segurança.</p></div><button class="icon-button" id="closeAuth" aria-label="Fechar"><span data-icon="x"></span></button></div>
+      <div class="auth-tabs"><button type="button" class="active" data-auth-mode="login">Entrar</button><button type="button" data-auth-mode="signup">Criar conta</button></div>
+      <form id="authForm">
+        <label class="field-label" id="authNameWrap" hidden>Como devemos chamar você?<input class="field" id="authName" autocomplete="name" placeholder="Seu nome"></label>
+        <label class="field-label">E-mail<input class="field" id="authEmail" type="email" required autocomplete="email" placeholder="voce@email.com"></label>
+        <label class="field-label">Senha<input class="field" id="authPassword" type="password" required minlength="8" autocomplete="current-password" placeholder="Mínimo de 8 caracteres"></label>
+        <p class="auth-message" id="authMessage" aria-live="polite"></p>
+        <div class="modal-actions"><button type="button" class="btn btn-ghost" id="guestMode">Continuar sem conta</button><button class="btn btn-primary" id="authSubmit" type="submit">Entrar <span data-icon="arrow"></span></button></div>
+      </form>
+      <p class="auth-privacy">Seus sermões e anotações são privados. A sincronização utiliza acesso individual protegido no banco de dados.</p>
+    </section>
+  </div>
+
+  <div class="modal-backdrop" id="studyModalBackdrop" hidden>
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="studyModalTitle">
+      <div class="modal-head"><div><span class="eyebrow">LABORATÓRIO BÍBLICO</span><h2 id="studyModalTitle">Iniciar pesquisa</h2></div><button class="icon-button" id="closeStudyModal" aria-label="Fechar"><span data-icon="x"></span></button></div>
+      <form id="newStudyForm">
+        <label class="field-label">Nome do estudo<input class="field" id="studyTitle" required placeholder="Ex.: O caminho de Emaús"></label>
+        <div class="form-grid"><label class="field-label">Passagem bíblica<input class="field" id="studyReference" placeholder="Ex.: Lucas 24:13-35"></label><label class="field-label">Tipo<select class="field" id="studyType"><option value="exegetical">Exegético</option><option value="thematic">Temático</option><option value="historical">Histórico</option><option value="word_study">Estudo de palavra</option><option value="book_overview">Panorama de livro</option><option value="devotional">Devocional</option></select></label></div>
+        <div class="modal-actions"><button type="button" class="btn btn-ghost" id="cancelStudyModal">Cancelar</button><button type="submit" class="btn btn-primary">Criar estudo <span data-icon="arrow"></span></button></div>
+      </form>
+    </section>
+  </div>
+
+  <div class="modal-backdrop" id="studyDetailBackdrop" hidden>
+    <section class="modal study-detail-modal" role="dialog" aria-modal="true" aria-labelledby="studyDetailTitle">
+      <div class="modal-head"><div><span class="eyebrow">PESQUISA SALVA</span><h2 id="studyDetailTitle">Editar estudo</h2><p class="panel-sub" id="studyDetailReference"></p></div><button class="icon-button" id="closeStudyDetail" aria-label="Fechar"><span data-icon="x"></span></button></div>
+      <form id="studyDetailForm">
+        <label class="field-label">Título<input class="field" id="studyDetailName" required></label>
+        <label class="field-label">Resumo da passagem<textarea class="field textarea" id="studyDetailSummary" rows="3"></textarea></label>
+        <label class="field-label">Contexto histórico e cultural<textarea class="field textarea" id="studyDetailHistorical" rows="3"></textarea></label>
+        <label class="field-label">Contexto literário<textarea class="field textarea" id="studyDetailLiterary" rows="3"></textarea></label>
+        <label class="field-label">Estrutura e progressão do texto<textarea class="field textarea" id="studyDetailStructure" rows="3"></textarea></label>
+        <label class="field-label">Aplicação pastoral<textarea class="field textarea" id="studyDetailApplication" rows="3"></textarea></label>
+        <div class="modal-actions"><button type="button" class="btn btn-ghost" id="cancelStudyDetail">Fechar</button><button type="submit" class="btn btn-primary">Salvar pesquisa <span data-icon="arrow-right"></span></button></div>
+      </form>
+    </section>
+  </div>
+  <div class="modal-backdrop" id="eventModalBackdrop" hidden>
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="eventModalTitle">
+      <div class="modal-head"><div><span class="eyebrow">AGENDA MINISTERIAL</span><h2 id="eventModalTitle">Novo compromisso</h2></div><button class="icon-button" id="closeEventModal" aria-label="Fechar"><span data-icon="x"></span></button></div>
+      <form id="newEventForm">
+        <label class="field-label">Nome do compromisso<input class="field" id="eventTitle" required maxlength="200" placeholder="Ex.: Estudo bíblico"></label>
+        <div class="form-grid">
+          <label class="field-label">Tipo<select class="field" id="eventType"><option value="service">Culto / celebração</option><option value="preaching">Pregação</option><option value="teaching">Ensino / aula</option><option value="meeting">Reunião</option><option value="prayer">Oração</option><option value="conference">Conferência</option><option value="other">Outro</option></select></label>
+          <label class="field-label">Local<input class="field" id="eventLocation" placeholder="Igreja, cidade ou endereço"></label>
+        </div>
+        <div class="form-grid">
+          <label class="field-label">Data e horário<input class="field" id="eventStartsAt" type="datetime-local" required></label>
+          <label class="field-label">Término (opcional)<input class="field" id="eventEndsAt" type="datetime-local"></label>
+        </div>
+        <label class="field-label">Observações<textarea class="field textarea" id="eventDescription" rows="3" placeholder="Informações adicionais"></textarea></label>
+        <div class="modal-actions"><button type="button" class="btn btn-ghost" id="cancelEventModal">Cancelar</button><button type="submit" class="btn btn-primary">Salvar compromisso <span data-icon="arrow-right"></span></button></div>
+      </form>
+    </section>
+  </div>
+  <div class="modal-backdrop" id="modalBackdrop" hidden>
+    <section class="modal sermon-modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-head"><div><span class="eyebrow" id="modalEyebrow">NOVO PROJETO</span><h2 id="modalTitle">Criar sermão</h2></div><button class="icon-button" id="closeModal" aria-label="Fechar"><span data-icon="x"></span></button></div>
+      <form id="newSermonForm">
+        <label class="field-label">Título da mensagem<input class="field" id="sermonTitle" required placeholder="Ex.: A mão fiel"></label>
+        <div class="form-grid">
+          <label class="field-label">Texto bíblico<input class="field" id="sermonReference" placeholder="Ex.: Gênesis 26:1-12"></label>
+          <label class="field-label">Tipo de mensagem<select class="field" id="sermonType"><option>Expositiva</option><option>Textual</option><option>Temática</option><option>Narrativa</option><option>Devocional</option><option>Evangelística</option></select></label>
+        </div>
+        <label class="field-label">Objetivo pastoral<textarea class="field textarea" id="sermonNote" rows="2" placeholder="O que você deseja comunicar com esta mensagem?"></textarea></label>
+        <div class="form-grid">
+          <label class="field-label">Tema<input class="field" id="sermonTheme" placeholder="Tema central"></label>
+          <label class="field-label">Proposição central<input class="field" id="sermonProposition" placeholder="A verdade principal do texto"></label>
+        </div>
+        <label class="field-label">Introdução<textarea class="field textarea" id="sermonIntroduction" rows="3" placeholder="Apresente o assunto e conduza o ouvinte ao texto."></textarea></label>
+        <label class="field-label">Desenvolvimento<textarea class="field textarea" id="sermonDevelopment" rows="5" placeholder="Organize as divisões, explicações e aplicações da passagem."></textarea></label>
+        <label class="field-label">Conclusão<textarea class="field textarea" id="sermonConclusion" rows="3" placeholder="Retome a verdade central e conclua a mensagem."></textarea></label>
+        <label class="field-label">Notas privadas<textarea class="field textarea" id="sermonPrivateNotes" rows="2" placeholder="Anotações que pertencem somente a você."></textarea></label>
+        <div class="modal-actions"><button type="button" class="btn btn-ghost" id="cancelModal">Cancelar</button><button type="submit" class="btn btn-primary">Criar mensagem <span data-icon="arrow-right"></span></button></div>
+      </form>
+    </section>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
+  <script src="supabase-config.js"></script>
+  <script src="backend.js"></script>
+  <script src="app.js"></script>
+  <script src="auth-ui.js"></script>
+</body>
+</html>

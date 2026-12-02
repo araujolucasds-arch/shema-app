@@ -1,0 +1,23 @@
+SHEMA - INSTALADOR WINDOWS
+
+INSTALACAO
+1. Extraia o conteudo completo do ZIP para uma pasta.
+2. Abra INSTALAR-SHEMA.bat com duplo clique.
+3. O instalador copia o aplicativo para a pasta local do usuario e cria os atalhos Shema e Fechar Shema.
+4. Use o atalho Shema para abrir o aplicativo novamente.
+
+REQUISITOS
+- Windows 10 ou Windows 11.
+- Navegador atualizado (Chrome ou Edge recomendado).
+- Internet para login, sincronizacao e assistente de IA.
+- O instalador usa o Windows PowerShell e nao exige Python ou Node.js.
+
+OPENAI
+A chave OPENAI_API_KEY fica salva no Supabase, no servidor. Ela nao esta neste ZIP.
+O print do painel confirma que a secret com esse nome foi cadastrada, mas somente uma chamada real autenticada confirma que o valor e uma chave valida e ativa.
+
+PRIVACIDADE
+O servidor local escuta apenas em 127.0.0.1. Nenhuma chave OpenAI e incluida nos arquivos do aplicativo. A chave publishable do Supabase no frontend e publica por projeto e tem acesso limitado por RLS.
+
+PARA ENCERRAR
+Use o atalho Fechar Shema na Area de Trabalho.
