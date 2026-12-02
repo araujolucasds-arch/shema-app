@@ -72,7 +72,7 @@
   let corpus='';
   for(const x of items){
    const source='[MATERIAL: '+x.row.kind+' | '+x.row.title+' | '+(x.row.reference||'sem referência')+' | ID '+x.row.id+']\n'+x.content.slice(0,Math.max(500,Math.floor(4800/Math.max(1,items.length))))+'\n\n';
-   if(corpus.length+source.length>4900)break;corpus+=source;
+   if(corpus.length+source.length>3600)break;corpus+=source;
   }
   return {corpus,items,hasMatches:chosen.length>0,total:(libraryEntries()||[]).length};
  }
@@ -83,7 +83,7 @@
  async function ask(event){
   event.preventDefault();if(asking)return;
   const question=document.getElementById('knowledgeQuestion')?.value.trim();if(!question)return;
-  if(!window.SHEMA_DB?.configured||!window.SHEMA_CURRENT_USER){toast('Entre na sua conta para consultar o acervo com IA.');window.SHEMA_AUTH_OPEN?.();return;}
+  if(!window.SHEMA_DB?.configured||!activeUser){toast('Entre na sua conta para consultar o acervo com IA.');window.SHEMA_AUTH_OPEN?.();return;}
   const {corpus,items,hasMatches,total}=corpusFor(question);
   if(!total){toast('Sua biblioteca ainda está vazia. Adicione estudos, notas ou sermões primeiro.');return;}
   asking=true;const btn=document.getElementById('knowledgeAskButton'),answer=document.getElementById('knowledgeAnswer');
