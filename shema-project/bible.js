@@ -16,6 +16,7 @@
     selectedVerse: null,
     loading: false,
     error: '',
+    notice: '',
     search: '',
     initialized: false,
     initPromise: null
@@ -99,6 +100,7 @@
     }).join('') : '';
 
     let status = '';
+    if (state.notice) status = '<div class="bible-notice">' + escape(state.notice) + '</div>';
     if (state.loading) status = '<div class="bible-state"><span class="loading-dots"><i></i><i></i><i></i></span> Carregando capítulo...</div>';
     else if (state.error) status = '<div class="bible-state bible-error">' + escape(state.error) + '<button type="button" class="btn btn-ghost btn-small" data-bible-action="retry">Tentar novamente</button></div>';
     else if (!state.verses.length) status = '<div class="bible-state">Selecione um livro e capítulo para começar a leitura.</div>';
@@ -165,6 +167,7 @@
     const key = chapterCacheKey();
     state.loading = true;
     state.error = '';
+    state.notice = '';
     state.selectedVerse = null;
     renderReader();
 
@@ -193,7 +196,7 @@
       if (cached && Array.isArray(cached.verses)) {
         state.verses = cached.verses;
         state.copyright = cached.copyright || '';
-        state.error = 'Sem conexão. Exibindo a cópia salva anteriormente neste dispositivo.';
+        state.notice = 'Sem conexão. Exibindo a cópia salva anteriormente neste dispositivo.';
       } else {
         state.verses = [];
         state.copyright = '';
@@ -316,12 +319,12 @@
       const value = name + ' ' + state.chapter + ':' + state.selectedVerse + ' — ' + text;
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(value).then(function () {
-          if (typeof window.SHEMA_TOAST === 'function') window.SHEMA_TOAST('Versículo copiado.');
+          if (typeof toast === 'function') toast('Versículo copiado.');
         }).catch(function () {
-          if (typeof window.SHEMA_TOAST === 'function') window.SHEMA_TOAST('Não foi possível copiar automaticamente neste navegador.');
+          if (typeof toast === 'function') toast('Não foi possível copiar automaticamente neste navegador.');
         });
-      } else if (typeof window.SHEMA_TOAST === 'function') {
-        window.SHEMA_TOAST('A cópia automática não está disponível neste navegador.');
+      } else if (typeof toast === 'function') {
+        toast('A cópia automática não está disponível neste navegador.');
       }
     }
   });
