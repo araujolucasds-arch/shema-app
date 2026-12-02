@@ -18,7 +18,8 @@ const TASK_INSTRUCTIONS: Record<string, string> = {
 };
 
 function isAllowedOrigin(origin: string): boolean {
-  return getAllowedOrigins().has(origin) || origin === VERCEL_APP_ORIGIN || origin === 'http://localhost' || origin.startsWith('http://localhost:') || origin === 'http://127.0.0.1' || origin.startsWith('http://127.0.0.1:');
+  const isShemaPreview = /^https:\/\/shema-app-shema-project-git-maintenance-[a-z0-9-]+-araujocrtv\.vercel\.app$/.test(origin);
+  return getAllowedOrigins().has(origin) || origin === VERCEL_APP_ORIGIN || isShemaPreview || origin === 'http://localhost' || origin.startsWith('http://localhost:') || origin === 'http://127.0.0.1' || origin.startsWith('http://127.0.0.1:');
 }
 
 function getAllowedOrigins(): Set<string> {
