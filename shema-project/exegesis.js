@@ -59,7 +59,7 @@
  }
  async function generate(e){
   e.preventDefault();if(busy)return;
-  if(!window.SHEMA_DB?.configured||!window.SHEMA_CURRENT_USER){status('Entre na sua conta para gerar e salvar um dossiê.','error');window.SHEMA_AUTH_OPEN?.();return;}
+  if(!window.SHEMA_DB?.configured||!activeUser){status('Entre na sua conta para gerar e salvar um dossiê.','error');window.SHEMA_AUTH_OPEN?.();return;}
   const title=$('#exegesisStudyTitle').value.trim(),reference=$('#exegesisReference').value.trim();
   if(!title||!reference){status('Informe o título e a passagem bíblica.','error');return;}
   busy=true;const btn=$('#exegesisGenerate');btn.disabled=true;btn.textContent='Pesquisando…';
@@ -90,7 +90,7 @@
 
  async function prepareSermon(){
   if(!draft?.answer||busy)return;
-  if(!window.SHEMA_DB?.configured||!window.SHEMA_CURRENT_USER){status('Entre na sua conta para criar e salvar o sermão.','error');return;}
+  if(!window.SHEMA_DB?.configured||!activeUser){status('Entre na sua conta para criar e salvar o sermão.','error');return;}
   busy=true;const btn=$('#exegesisToSermon');btn.disabled=true;btn.textContent='Preparando mensagem…';
   status('Transformando a pesquisa em uma estrutura homilética expositiva.','loading');
   try{
