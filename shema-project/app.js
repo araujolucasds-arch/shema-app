@@ -293,7 +293,7 @@ function parseAssistantStudyContent(content){
   if(/contexto literario|literario|genero|forma literaria|estrutura literaria|contexto canonico/.test(h))return'literary';
   if(/estrutura|progressao|divis|movimento|esboco|organizacao do texto|unidade literaria/.test(h))return'structure';
   if(/hebraico|grego|idioma|lingua original|termo original|analise lexical|morfolog|sintaxe|gramatica|vocabul/.test(h))return'languages';
-  if(/referencia cruzada|conexao biblica|intertext|antigo testamento|novo testamento|paralelo biblico|citacao biblica|eco biblico/.test(h))return'connections';
+  if(/referencia cruzada|conex(?:ao|oes) biblic|intertext|antigo testamento|novo testamento|paralelo biblico|citacao biblica|eco biblico/.test(h))return'connections';
   if(/teolog|cristolog|pneumatolog|doutrina|temas biblicos|temas centrais|soteriolog|escatolog/.test(h))return'theology';
   if(/aplicacao|implicacao|pratica pastoral|vida crista|desdobramento pastoral|aplicacao pratica/.test(h))return'application';
   if(/resumo|visao geral|introducao|passagem|texto biblico|observacao inicial|ideia central|tema central/.test(h))return'summary';
@@ -318,7 +318,7 @@ function parseAssistantStudyContent(content){
   const category=heading&&classify(heading);
   if(category){flush();current=category;recognized++;continue;}
   // Formato frequente: **Contexto histórico:** conteúdo na mesma linha.
-  const inline=line.match(/^\s*(?:#{1,6}\s*)?(?:\d+[.)]\s*)?(?:\*\*|__)(.{2,100}?)(?:\*\*|__):\s*(.+)$/);
+  const inline=line.match(/^\s*(?:#{1,6}\s*)?(?:\d+[.)]\s*)?(?:\*\*|__)(.{2,100}?)(?::(?:\*\*|__)|(?:\*\*|__))\s*:?\s*(.*)$/);
   if(inline){
    const inlineCategory=classify(inline[1]);
    if(inlineCategory){flush();current=inlineCategory;recognized++;buffer.push(inline[2]);continue;}
