@@ -54,11 +54,14 @@
     const books = bookEntries.map(function(book, bookIndex) {
       if (!book || typeof book !== 'object') return null;
       const rawChapters = book.chapters || book.chapter || [];
-      let chapters = asArray(rawChapters).map(function(chapter, index) {
+      const chapterMap = {};
+      asArray(rawChapters).forEach(function(chapter, index) {
+        const chapterNo = Number(chapter && (chapter.chapter || chapter.number) || index + 1);
         const rawVerses = Array.isArray(chapter) ? chapter : (chapter && (chapter.verses || chapter.text || chapter.content)) || [];
         const verses = asArray(rawVerses).map(verseText).filter(Boolean);
-        return verses;
+        if (chapterNo > 0) chapterMap[chapterNo] = verses;
       });
+      let chapters = Object.keys(chapterMap).length ? Array.from({length:Math.max.apply(null,Object.keys(chapterMap).map(Number))},function(_,i){return chapterMap[i+1] || [];}) : [];
       if (!chapters.length && Array.isArray(book.verses)) {
         const grouped = {};
         book.verses.forEach(function(v) {
@@ -67,16 +70,16 @@
         });
         chapters = Object.keys(grouped).sort(function(a,b){return Number(a)-Number(b);}).map(function(n){return grouped[n].sort(function(a,b){return a.n-b.n;}).map(function(v){return v.text;});});
       }
-      const slugValue = typeof book.slug === 'string' ? book.slug : (book.slug && (book.slug.en || book.slug['pt-br'])) || book.id || book.abbreviation || ('book-' + (bookIndex+1));
-      const displayName = typeof book.name === 'string' ? book.name : (book.name && (book.name['pt-br'] || book.name.pt || book.name.en)) || book.title || slugValue;
+      const slugValue = typeof book.slug === 'string' ? book.slug : (book.slug && (book.slug.en || book.slug['pt-br'])) || book.book || book.id || book.abbreviation || ('book-' + (bookIndex+1));
+      const displayName = typeof book.name === 'string' ? book.name : (book.name && (book.name['pt-br'] || book.name.pt || book.name.en)) || book.title || book.englishName || slugValue;
       if (!chapters.length || !chapters.some(function(ch){return ch.length;})) return null;
-      return { id: book.id || slugValue, slug: { en: String(slugValue), 'pt-br': String(slugValue) }, name: { en: String(displayName), 'pt-br': String(displayName) }, testament: book.testament === 'old' || book.testament === 'ot' ? 'old' : (book.testament === 'new' || book.testament === 'nt' ? 'new' : (bookIndex < 39 ? 'old' : 'new')), chapters: chapters.length, localChapters: chapters };
+      return { id: book.id || slugValue, slug: { en: String(slugValue), 'pt-br': String(slugValue) }, name: { en: String(displayName), 'pt-br': String(displayName) }, testament: ['old','ot'].includes(String(book.testament||'').toLowerCase()) ? 'old' : (['new','nt'].includes(String(book.testament||'').toLowerCase()) ? 'new' : (bookIndex < 39 ? 'old' : 'new')), chapters: chapters.length, localChapters: chapters };
     }).filter(Boolean);
     if (!books.length) throw new Error('Não encontrei livros e capítulos válidos. Use o modelo JSON de versão do Shema.');
     const meta = source.meta || source.metadata || {};
     const rawName = source.name || source.title || meta.name || fileName.replace(/\.json$/i, '');
-    const slug = 'local-' + String(source.slug || rawName).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
-    return { slug: slug, name: String(rawName), shortName: String(source.shortName || source.abbreviation || rawName), language: source.language || 'pt-br', hasOldTestament: books.some(function(b){return b.testament==='old';}), hasNewTestament: books.some(function(b){return b.testament==='new';}), restricted: false, local: true, license: source.license || meta.license || 'Informação de licença não fornecida no arquivo', copyright: source.copyright || meta.copyright || '', books: books, importedAt: new Date().toISOString() };
+    const slug = 'local-' + String(source.slug || source.version || rawName).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+    return { slug: slug, name: String(rawName), shortName: String(source.shortName || source.abbreviation || rawName), language: source.language || 'pt-br', hasOldTestament: books.some(function(b){return b.testament==='old';}), hasNewTestament: books.some(function(b){return b.testament==='new';}), restricted: false, local: true, license: source.license || meta.license || 'Informação de licença não fornecida no arquivo', copyright: source.copyright || source.attribution || meta.copyright || meta.attribution || '', books: books, importedAt: new Date().toISOString() };
   }
   function setBooksForVersion(version) {
     if (version && version.local) {
