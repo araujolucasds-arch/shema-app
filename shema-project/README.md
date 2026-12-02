@@ -172,3 +172,10 @@ O módulo de citações registra trechos, localização na obra e observações,
 A Biblioteca inclui um mapa temático que classifica automaticamente os materiais por assuntos como Cristologia, Pneumatologia, Escatologia, Hermenêutica, Teologia bíblica, Discipulado, Igreja e missão e Oração e espiritualidade. A classificação é calculada a partir do conteúdo existente; não altera os registros originais nem cria novas tabelas. Os temas funcionam como filtros exploratórios e podem ser refinados em versões futuras.
 
 A pesquisa inteligente do acervo seleciona materiais relevantes a partir da pergunta e envia um contexto limitado ao Assistente Shema. A resposta deve distinguir o que está explicitamente registrado, as sínteses possíveis e as lacunas de informação, identificando os títulos e referências dos materiais considerados. A consulta usa o modo de assistência da IA e consome a cota diária do assistente. A resposta é exibida na sessão, sem ser gravada automaticamente como nota ou estudo. A biblioteca precisa estar carregada e o usuário autenticado para consultar o acervo com IA.
+
+
+## Conexões bíblicas e comparação lado a lado
+
+- A leitura comparada apresenta os textos em linhas compartilhadas, mantendo cada versículo alinhado mesmo quando as traduções têm comprimentos diferentes. A área de leitura possui rolagem única e adaptação para telas menores.
+- O mapa de conexões relaciona materiais do acervo por vínculos registrados (anotações, estudos, sermões e citações), referências bíblicas idênticas e temas detectados no conteúdo.
+- As conexões são transparentes quanto ao critério e não são apresentadas como referências cruzadas canônicas. O recurso deriva as relações no navegador e não cria tabelas nem grava dados novos no Supabase.
