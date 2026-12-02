@@ -265,6 +265,7 @@
     const book = selectedBook();
     if (!book) throw new Error('Não foi possível localizar o livro selecionado.');
     const version = state.versions.find(function(v){return v.slug===state.version;});
+    state.selectedVerse = null;
     try { localStorage.setItem('shema-bible-version', state.version); localStorage.setItem('shema-bible-location', JSON.stringify({book:book.slug.en,chapter:state.chapter})); } catch (_) {}
     if (version && version.local) {
       const localBook = version.books.find(function(b){return b.slug.en===state.book;});
