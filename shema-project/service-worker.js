@@ -1,4 +1,4 @@
-const CACHE='shema-static-v12';
+const CACHE='shema-static-v13';
 const ASSETS=[
  './','./index.html','./styles.css','./app.js','./bible.js','./auth-ui.js','./backend.js',
  './supabase-config.js','./manifest.json','./assets/shema-logo.svg','./assets/shema-icon.svg'
