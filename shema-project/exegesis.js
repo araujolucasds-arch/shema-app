@@ -45,7 +45,7 @@
   draft=null;targetStudyId=study?.id||null;$('#exegesisTitle').textContent=study?'Ampliar pesquisa':'Novo dossiê exegético';
   $('#exegesisStudyTitle').value=study?.title||'';$('#exegesisReference').value=study?.passage_reference||'';
   $('#exegesisFocus').value='';$('#exegesisApproach').value='completa';
-  $('#exegesisResult').hidden=true;$('#exegesisResult').innerHTML='';
+  $('#exegesisResult').hidden=true;$('#exegesisResult').innerHTML='';$('#exegesisLab').hidden=true;$('#exegesisToolResults').innerHTML='';$('#exegesisToolStatus').textContent='';
   $('#exegesisSave').hidden=true;$('#exegesisToSermon').hidden=true;$('#exegesisGenerate').hidden=false;$('#exegesisGenerate').disabled=false;
   $('#exegesisGenerate').textContent='Gerar dossiê';status(study?'A pesquisa será anexada ao estudo existente.':'A pesquisa será salva como um novo estudo na sua biblioteca.');show();
  }
