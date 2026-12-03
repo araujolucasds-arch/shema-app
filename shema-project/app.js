@@ -861,6 +861,7 @@ async function refreshShemaData(options={}){
   if(buttonEl){buttonEl.disabled=true;buttonEl.classList.add('is-syncing');buttonEl.setAttribute('aria-busy','true')}
   updateConnectionStatus('','Sincronizando...');
   try{
+   try{await window.SHEMA_BIBLE?.syncCloudData?.();}catch(syncError){console.warn('[Shema] Falha ao sincronizar Bíblia e planos:',syncError);}
    const [remoteSermons,remoteStudies,remoteEvents,remoteSeries]=await Promise.all([
     window.SHEMA_DB.loadSermons(),window.SHEMA_DB.loadStudies(),window.SHEMA_DB.loadEvents(),window.SHEMA_DB.loadSermonSeries()
    ]);
@@ -893,6 +894,7 @@ async function applyAuthUser(user){
   updateConnectionStatus('','Conectando...');
   try{
    await window.SHEMA_DB.ensureProfile(user);
+   try{await window.SHEMA_BIBLE?.syncCloudData?.();}catch(syncError){console.warn('[Shema] Falha ao sincronizar Bíblia e planos:',syncError);toast('Conta conectada, mas os dados da Bíblia não foram totalmente sincronizados.');}
    const [remoteSermons,remoteStudies,remoteEvents,remoteSeries]=await Promise.all([window.SHEMA_DB.loadSermons(),window.SHEMA_DB.loadStudies(),window.SHEMA_DB.loadEvents(),window.SHEMA_DB.loadSermonSeries()]);
    sermons=remoteSermons;
    const localSermonsRaw=localStorage.getItem('shema-sermons');
