@@ -475,3 +475,10 @@
 @media(max-width:1000px){.dashboard-grid{grid-template-columns:minmax(0,1.3fr) minmax(260px,.9fr)}.home-ministry-stats small{font-size:9px}}
 @media(max-width:800px){.home-ministry-stats{padding:10px 5px}.home-ministry-stats>div{padding:4px 2px}.recent-list{grid-template-columns:repeat(2,minmax(0,1fr))}.home-daily-verse{grid-template-columns:1fr}.daily-verse-art{min-height:125px}.daily-verse-content{padding:19px}.daily-verse-kicker{flex-wrap:wrap}.daily-verse-kicker time{margin-left:auto}}
 @media(max-width:480px){.recent-list{grid-template-columns:1fr}.recent-thumb{height:135px;flex-basis:135px}.home-ministry-stats small{font-size:9px}}
+
+/* Sincronização manual e automática */
+.sync-data-button{flex:0 0 42px}
+.sync-data-button:disabled{opacity:.65;cursor:wait}
+.sync-data-button.is-syncing svg{animation:shema-sync-rotate .9s linear infinite}
+@keyframes shema-sync-rotate{to{transform:rotate(360deg)}}
+@media(max-width:700px){.top-actions{gap:7px}.sync-data-button{width:36px;height:36px;flex-basis:36px}.sync-data-button svg{width:16px;height:16px}}
