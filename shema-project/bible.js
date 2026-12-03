@@ -106,9 +106,42 @@
   function renderTimerControls(){const host=document.getElementById('bibleReadingTimerControls');if(!host)return;if(!readingTimer){host.innerHTML='<button type="button" class="btn btn-primary btn-small" data-bible-action="timer-start">▶ Iniciar leitura</button>';return;}host.innerHTML='<span class="bible-timer-value" id="bibleReadingTimerValue">'+timerFormat(timerElapsed())+'</span>'+(readingTimer.running?'<button type="button" class="btn btn-ghost btn-small" data-bible-action="timer-pause">Pausar</button>':'<button type="button" class="btn btn-primary btn-small" data-bible-action="timer-start">Continuar</button>')+'<button type="button" class="btn btn-ghost btn-small" data-bible-action="timer-finish">Finalizar e salvar</button>';timerTick();}
   function timerStart(){if(readingTimer&&readingTimer.running)return;if(!readingTimer)readingTimer={active:true,running:false,startedAt:null,elapsedMs:0,startedOn:new Date().toISOString(),passages:[],version:state.version};readingTimer.running=true;readingTimer.startedAt=Date.now();timerTrackChapter();timerSave();if(readingTimerInterval)clearInterval(readingTimerInterval);readingTimerInterval=setInterval(timerTick,1000);renderTimerControls();}
   function timerPause(){if(!readingTimer||!readingTimer.running)return;readingTimer.elapsedMs=timerElapsed();readingTimer.running=false;readingTimer.startedAt=null;timerSave();if(readingTimerInterval)clearInterval(readingTimerInterval);readingTimerInterval=null;renderTimerControls();}
-  function timerFinish(){if(!readingTimer)return;if(readingTimer.running){readingTimer.elapsedMs=timerElapsed();readingTimer.running=false;}const finished={seconds:Math.floor(readingTimer.elapsedMs/1000),passages:readingTimer.passages.slice(),startedOn:readingTimer.startedOn,endedOn:new Date().toISOString(),version:readingTimer.version};readingTimer=null;timerSave();if(readingTimerInterval)clearInterval(readingTimerInterval);readingTimerInterval=null;renderTimerControls();if(finished.seconds>0)window.dispatchEvent(new CustomEvent('shema:bible-reading-finished',{detail:finished}));else if(typeof toast==='function')toast('A sessão foi muito curta e não foi registrada.');}
+  function timerFinish(){if(!readingTimer)return;if(readingTimer.running){readingTimer.elapsedMs=timerElapsed();readingTimer.running=false;}const finished={seconds:Math.floor(readingTimer.elapsedMs/1000),passages:readingTimer.passages.slice(),startedOn:readingTimer.startedOn,endedOn:new Date().toISOString(),version:readingTimer.version,planId:(activePlan()||{}).id||null};completePlanPassages(finished.passages);readingTimer=null;timerSave();if(readingTimerInterval)clearInterval(readingTimerInterval);readingTimerInterval=null;renderTimerControls();if(finished.seconds>0)window.dispatchEvent(new CustomEvent('shema:bible-reading-finished',{detail:finished}));else if(typeof toast==='function')toast('A sessão foi muito curta e não foi registrada.');}
   timerLoad();
   if(readingTimer&&readingTimer.running){readingTimer.startedAt=Date.now();timerSave();readingTimerInterval=setInterval(timerTick,1000);}
+
+
+  const PLANS_KEY='shema-reading-plans-v1',ACTIVE_PLAN_KEY='shema-active-reading-plan-v1',MARKS_KEY='shema-verse-annotations-v1';
+  const PRESET_PLANS=[
+   {id:'jesus-journey',title:'Conhecendo Jesus',description:'Uma jornada pelos Evangelhos e pela vida de Cristo.',days:21,items:[{book:'matthew',from:1,to:28},{book:'mark',from:1,to:16},{book:'luke',from:1,to:24},{book:'john',from:1,to:21}]},
+   {id:'faith-basics',title:'Fundamentos da fé',description:'Salvação, graça, fé e vida cristã.',days:14,items:[{book:'rom',from:1,to:16},{book:'eph',from:1,to:6},{book:'heb',from:1,to:13}]},
+   {id:'spirit-life',title:'Vida no Espírito',description:'A pessoa e a atuação do Espírito Santo.',days:10,items:[{book:'john',from:14,to:16},{book:'acts',from:1,to:8},{book:'rom',from:8,to:8},{book:'gal',from:5,to:5},{book:'1cor',from:12,to:14}]},
+   {id:'prayer',title:'Uma vida de oração',description:'Salmos e ensinamentos de Jesus sobre oração.',days:12,items:[{book:'ps',from:23,to:27},{book:'ps',from:42,to:43},{book:'matthew',from:6,to:6},{book:'luke',from:11,to:11},{book:'phil',from:4,to:4}]},
+   {id:'paul-letters',title:'Cartas de Paulo',description:'Uma rota panorâmica pelas cartas paulinas.',days:30,items:[{book:'rom',from:1,to:16},{book:'1cor',from:1,to:16},{book:'2cor',from:1,to:13},{book:'gal',from:1,to:6},{book:'eph',from:1,to:6},{book:'phil',from:1,to:4},{book:'col',from:1,to:4}]},
+   {id:'old-testament',title:'Panorama do Antigo Testamento',description:'Uma introdução à história, poesia e profecia bíblica.',days:30,items:[{book:'gen',from:1,to:50},{book:'exod',from:1,to:20},{book:'ps',from:1,to:10},{book:'isa',from:1,to:12}]}
+  ];
+  function readPlans(){try{return JSON.parse(localStorage.getItem(PLANS_KEY)||'[]')}catch(_){return[]}}
+  function writePlans(v){try{localStorage.setItem(PLANS_KEY,JSON.stringify(v));return true}catch(_){return false}}
+  function activePlan(){try{return JSON.parse(localStorage.getItem(ACTIVE_PLAN_KEY)||'null')}catch(_){return null}}
+  function saveActivePlan(v){try{if(v)localStorage.setItem(ACTIVE_PLAN_KEY,JSON.stringify(v));else localStorage.removeItem(ACTIVE_PLAN_KEY)}catch(_){}}
+  function verseMarks(){try{return JSON.parse(localStorage.getItem(MARKS_KEY)||'{}')}catch(_){return{}}}
+  function markKey(ref){return state.version+'|'+ref}
+  function toggleVerseMark(kind){if(!state.selectedVerse)return;const all=verseMarks(),key=markKey(currentReference(state.selectedVerse)),items=all[key]||[];all[key]=items.includes(kind)?items.filter(x=>x!==kind):items.concat(kind);try{localStorage.setItem(MARKS_KEY,JSON.stringify(all));renderReader()}catch(_){toast('Não foi possível salvar a marcação.')}}
+  function planChapterList(plan){const list=[];(plan.items||[]).forEach(item=>{for(let n=Number(item.from||1);n<=Number(item.to||item.from||1);n++)list.push({book:item.book,chapter:n})});return list}
+  function planProgress(plan){const all=planChapterList(plan),done=plan.completed||[];return{total:all.length,done:all.filter(x=>done.includes(x.book+':'+x.chapter)).length,next:all.find(x=>!done.includes(x.book+':'+x.chapter))||null}}
+  function startPlan(plan){const fresh=Object.assign({},plan,{completed:plan.completed||[],startedAt:new Date().toISOString(),status:'active'});saveActivePlan(fresh);const next=planProgress(fresh).next;if(!next)return;state.book=next.book;state.chapter=next.chapter;state.search='';loadChapter().then(function(){timerStart();renderReader()})}
+  function continuePlan(){const p=activePlan();if(!p)return;const n=planProgress(p).next;if(!n){p.status='completed';saveActivePlan(p);renderReader();toast('Parabéns! Você concluiu este plano.');return}state.book=n.book;state.chapter=n.chapter;state.search='';loadChapter()}
+  function completePlanPassages(passages){const p=activePlan();if(!p||p.status!=='active')return;const valid=planChapterList(p);(passages||[]).forEach(item=>{const m=String(item.reference||'').match(/^(.*)\s+(\d+)$/);if(!m)return;const book=state.books.find(x=>(x.name&&((x.name['pt-br']||x.name.pt||x.name.en))===m[1]));if(!book)return;const key=book.slug.en+':'+Number(m[2]);if(valid.some(x=>x.book+':'+x.chapter===key)&&!p.completed.includes(key))p.completed.push(key)});const pr=planProgress(p);p.status=pr.done>=pr.total?'completed':'active';p.updatedAt=new Date().toISOString();saveActivePlan(p)}
+  function renderReadingPlans(){
+   const p=activePlan(),pr=p?planProgress(p):null,custom=readPlans();
+   const books=state.books.map(x=>{const name=x.name&&(x.name['pt-br']||x.name.pt||x.name.en)||x.slug.en;return '<label class="reading-plan-book"><input type="checkbox" name="planBook" value="'+escape(x.slug.en)+'"><span>'+escape(name)+'</span></label>'}).join('');
+   return '<section class="reading-plans-panel panel"><div class="reading-plans-heading"><span class="eyebrow">SUA JORNADA NA PALAVRA</span><h3>Planos de leitura</h3><p>Crie uma sequência pessoal ou escolha um percurso temático.</p></div>'+
+    (p?'<div class="active-reading-plan"><div><span class="eyebrow">PLANO EM ANDAMENTO</span><strong>'+escape(p.title)+'</strong><small>'+pr.done+' de '+pr.total+' capítulos concluídos</small><div class="reading-plan-progress"><i style="width:'+Math.round(pr.done/Math.max(1,pr.total)*100)+'%"></i></div></div><div class="reading-plan-actions">'+(pr.next?'<button type="button" class="btn btn-primary btn-small" data-bible-action="plan-next">Próximo capítulo</button>':'<span class="plan-complete-label">Plano concluído</span>')+'<button type="button" class="btn btn-ghost btn-small" data-bible-action="plan-stop">Encerrar plano</button></div></div>':'')+
+    '<details class="reading-plan-builder"><summary>＋ Criar meu próprio plano</summary><form id="readingPlanForm"><label class="field-label">Nome do plano<input class="field" name="planTitle" required placeholder="Ex.: Romanos e Efésios"></label><p class="reading-plan-hint">Selecione os livros na ordem desejada. Cada livro será lido do primeiro ao último capítulo.</p><div class="reading-plan-books">'+books+'</div><button class="btn btn-primary btn-small" type="submit">Salvar e iniciar plano</button></form></details>'+
+    '<div class="reading-plan-library"><div class="reading-plan-library-head"><strong>Planos temáticos</strong><span>'+PRESET_PLANS.length+' percursos</span></div><div class="reading-plan-cards">'+PRESET_PLANS.map(x=>'<article class="reading-plan-card"><div><strong>'+escape(x.title)+'</strong><p>'+escape(x.description)+'</p><small>'+x.days+' dias sugeridos · '+planChapterList(x).length+' capítulos</small></div><button type="button" class="btn btn-ghost btn-small" data-plan-preset="'+x.id+'">Escolher</button></article>').join('')+custom.map(x=>'<article class="reading-plan-card"><div><strong>'+escape(x.title)+'</strong><p>Plano personalizado</p><small>'+planChapterList(x).length+' capítulos</small></div><button type="button" class="btn btn-ghost btn-small" data-plan-custom="'+escape(x.id)+'">Iniciar</button></article>').join('')+'</div></div></section>';
+  }
+  function noteForSelectedVerse(){if(!state.selectedVerse)return null;return state.personalNotes.find(x=>x.reference===currentReference(state.selectedVerse))||null}
+  async function saveSelectedVerseNote(){if(!state.selectedVerse)return;const ref=currentReference(state.selectedVerse),field=document.getElementById('bibleVerseNote'),content=field?field.value.trim():'';if(!content){toast('Escreva uma observação antes de salvar.');return}try{const old=noteForSelectedVerse(),db=window.SHEMA_DB;if(db&&db.configured){if(old&&/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(old.id)){const saved=await db.updateBibleNote(old.id,{content:content,translationCode:state.version});old.content=saved.content}else{const saved=await db.createBibleNote({passageReference:ref,translationCode:state.version,title:'Anotação bíblica',content:content});state.personalNotes.unshift({id:saved.id,reference:ref,content:saved.content,createdAt:saved.created_at})}}else{const d=personalData(),n=d.notes.find(x=>x.reference===ref);if(n)n.content=content;else d.notes.unshift({id:Date.now().toString(36),reference:ref,content:content,createdAt:new Date().toISOString()});if(!savePersonalData(d))throw new Error('Falha ao salvar no navegador.');state.personalNotes=d.notes}renderReader();toast('Anotação salva.')}catch(e){toast('Não foi possível salvar: '+e.message)}}
 
   const state = {
     versions: [],
@@ -344,7 +377,8 @@
 
     return filtered.map(function (verse) {
       const active = state.selectedVerse === verse.number;
-      return '<button type="button" class="bible-verse' + (active ? ' selected' : '') + '" data-bible-verse="' + verse.number + '">' +
+      const mk=verseMarks()[markKey(currentReference(verse.number))]||[];
+      return '<button type="button" class="bible-verse' + (active ? ' selected' : '') + (mk.length?' marked-'+mk.join(' marked-'):'') + '" data-bible-verse="' + verse.number + '">' +
         '<span class="bible-verse-number">' + verse.number + '</span>' +
         '<span class="bible-verse-text">' + escape(verse.text) + '</span>' +
         '</button>';
@@ -371,6 +405,7 @@
 
     root.innerHTML =
       '<div class="bible-reading-timer panel"><div><span class="eyebrow">TEMPO DE LEITURA</span><small>Os capítulos abertos durante a sessão serão registrados automaticamente.</small></div><div id="bibleReadingTimerControls"></div></div>' +
+      renderReadingPlans() +
       '<div class="bible-reader-toolbar">' +
         '<label class="bible-control"><span>Tradução</span><select id="bibleVersion" class="field">' +
           state.versions.map(function (version) {
@@ -404,7 +439,7 @@
         '<aside class="bible-side-panel">' +
           '<div class="bible-side-card"><span class="eyebrow">VERSÍCULO SELECIONADO</span>' +
             (selectedText ? '<h3>' + escape(title) + ' ' + state.chapter + ':' + state.selectedVerse + '</h3><p>“' + escape(selectedText) + '”</p><button type="button" class="btn btn-primary btn-small" data-bible-action="copy">Copiar texto</button>' : '<p class="bible-side-muted">Selecione um versículo no texto para visualizá-lo aqui e copiá-lo.</p>') +
-            (selectedText ? '<div class="bible-selected-actions"><button type="button" class="btn btn-ghost btn-small" data-bible-action="note">＋ Anotar</button><button type="button" class="btn btn-ghost btn-small" data-bible-action="bookmark">☆ Marcar</button></div>' : '') +
+            (selectedText ? '<div class="bible-annotation-tools"><span class="eyebrow">MARCAR VERSÍCULO</span><div class="bible-selected-actions"><button type="button" class="btn btn-ghost btn-small" data-verse-mark="highlight">Marca-texto</button><button type="button" class="btn btn-ghost btn-small" data-verse-mark="underline">Sublinhar</button><button type="button" class="btn btn-ghost btn-small" data-verse-mark="circle">Circular</button></div><label class="field-label bible-note-label">Minha anotação<textarea class="field textarea" id="bibleVerseNote" rows="5" placeholder="O que chamou sua atenção neste versículo?">'+escape((noteForSelectedVerse()||{}).content||'')+'</textarea></label><button type="button" class="btn btn-primary btn-small" data-bible-action="note-save">Salvar anotação</button></div>' : '') +
           '</div>' +
           '<div class="bible-side-card"><span class="eyebrow">NAVEGAÇÃO</span><p class="bible-side-muted">Escolha qualquer livro e capítulo. A lista de capítulos acompanha automaticamente o livro selecionado.</p><div class="bible-testament-label">ANTIGO TESTAMENTO</div><div class="bible-book-count">' + state.books.filter(function (item) { return item.testament === 'old'; }).length + ' livros</div><div class="bible-testament-label">NOVO TESTAMENTO</div><div class="bible-book-count">' + state.books.filter(function (item) { return item.testament === 'new'; }).length + ' livros</div></div>' +
         '</aside>' +
@@ -648,6 +683,7 @@
     } finally { event.target.value=''; }
   });
 
+  document.addEventListener('submit',function(event){if(event.target.id!=='readingPlanForm')return;event.preventDefault();const f=event.target,title=String(new FormData(f).get('planTitle')||'').trim(),selected=Array.from(f.querySelectorAll('input[name="planBook"]:checked')).map(x=>x.value);if(!title||!selected.length){toast('Informe um nome e selecione ao menos um livro.');return;}const plan={id:'custom-'+Date.now().toString(36),title:title,description:'Plano personalizado',items:selected.map(book=>({book:book,from:1,to:(state.books.find(x=>x.slug.en===book)||{}).chapters||1})),completed:[]};const all=readPlans();all.push(plan);writePlans(all);startPlan(plan);});
   document.addEventListener('click', function (event) {
     const verseButton = event.target.closest('[data-bible-verse]');
     if (verseButton) {
@@ -655,6 +691,11 @@
       renderReader();
       return;
     }
+    const mark=event.target.closest('[data-verse-mark]');if(mark){toggleVerseMark(mark.dataset.verseMark);return;}
+    const preset=event.target.closest('[data-plan-preset]');if(preset){const p=PRESET_PLANS.find(x=>x.id===preset.dataset.planPreset);if(p)startPlan(p);return;}
+    const custom=event.target.closest('[data-plan-custom]');if(custom){const p=readPlans().find(x=>x.id===custom.dataset.planCustom);if(p)startPlan(p);return;}
+    if(event.target.closest('[data-bible-action="plan-next"]')){continuePlan();return;}
+    if(event.target.closest('[data-bible-action="plan-stop"]')){saveActivePlan(null);renderReader();toast('Plano encerrado.');return;}
     const chapterButton = event.target.closest('[data-bible-chapter]');
     if (chapterButton) {
       state.chapter = Number(chapterButton.dataset.bibleChapter);
@@ -674,6 +715,7 @@
     else if (command === 'timer-pause') timerPause();
     else if (command === 'timer-finish') timerFinish();
     else if (command === 'note') addPersonalRecord('note');
+    else if (command === 'note-save') saveSelectedVerseNote();
     else if (command === 'bookmark') addPersonalRecord('bookmark');
     else if (command === 'compare') compareCurrentChapter();
     else if (command === 'compare-close') { state.compareVerses = null; state.compareVersion = ''; renderReader(); }
