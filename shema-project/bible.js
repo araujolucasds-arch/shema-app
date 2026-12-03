@@ -689,7 +689,9 @@
     } finally { event.target.value=''; }
   });
 
-  document.addEventListener('submit',function(event){if(event.target.id!=='readingPlanForm')return;event.preventDefault();const f=event.target,title=String(new FormData(f).get('planTitle')||'').trim(),selected=Array.from(f.querySelectorAll('input[name="planBook"]:checked')).map(x=>x.value);if(!title||!selected.length){toast('Informe um nome e selecione ao menos um livro.');return;}const plan={id:'custom-'+Date.now().toString(36),title:title,description:'Plano personalizado',items:selected.map(book=>({book:book,from:1,to:(state.books.find(x=>x.slug.en===book)||{}).chapters||1})),completed:[]};const all=readPlans();all.push(plan);writePlans(all);startPlan(plan);});
+  let planSelectionSequence=0;
+  document.addEventListener('change',function(event){const input=event.target;if(input&&input.matches('input[name="planBook"]')){if(input.checked)input.dataset.order=String(++planSelectionSequence);else delete input.dataset.order;}});
+  document.addEventListener('submit',function(event){if(event.target.id!=='readingPlanForm')return;event.preventDefault();const f=event.target,title=String(new FormData(f).get('planTitle')||'').trim(),selected=Array.from(f.querySelectorAll('input[name="planBook"]:checked')).sort((a,b)=>Number(a.dataset.order||0)-Number(b.dataset.order||0)).map(x=>x.value);if(!title||!selected.length){toast('Informe um nome e selecione ao menos um livro.');return;}const plan={id:'custom-'+Date.now().toString(36),title:title,description:'Plano personalizado',items:selected.map(book=>({book:book,from:1,to:(state.books.find(x=>x.slug.en===book)||{}).chapters||1})),completed:[]};const all=readPlans();all.push(plan);writePlans(all);startPlan(plan);});
   document.addEventListener('click', function (event) {
     const verseButton = event.target.closest('[data-bible-verse]');
     if (verseButton) {
