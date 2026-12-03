@@ -263,8 +263,29 @@ function openTeachingEditor(kind,id,courseId){var existing=id?teachingRecords().
 async function deleteTeachingRecord(id,kind){var item=teachingRecords().find(function(x){return String(x.id)===String(id)});if(!item||!confirm('Excluir '+(kind==='course'?'esta trilha e suas aulas vinculadas?':'esta aula')+'?'))return;try{if(kind==='course'){var children=teachingLessons(id);for(var i=0;i<children.length;i++)await window.SHEMA_DB.deleteStudy(children[i].id);await window.SHEMA_DB.deleteStudy(id);activeTeachingCourseId=null}else await window.SHEMA_DB.deleteStudy(id);cloudStudies=cloudStudies.filter(function(x){var d=x.researchData||x.research_data||{};return String(x.id)!==String(id)&&!(kind==='course'&&String(d.courseId)===String(id))});renderPage('ensino');toast('Registro excluído.')}catch(err){toast('Não foi possível excluir: '+(err.message||'erro'))}}
 async function updateTeachingProgress(id,status){var item=teachingRecords().find(function(x){return String(x.id)===String(id)});if(!item)return;try{var saved=await window.SHEMA_DB.updateStudy(id,{status:status});cloudStudies=cloudStudies.map(function(x){return String(x.id)===String(id)?saved:x});toast('Progresso atualizado.')}catch(err){toast('Falha ao atualizar: '+(err.message||'erro'))}}
 
+
+window.addEventListener('shema:bible-reading-finished',async function(event){
+ var detail=event.detail||{},passages=Array.isArray(detail.passages)?detail.passages:[];
+ if(!detail.seconds||!passages.length){toast('Nenhum capítulo foi registrado nesta sessão.');return;}
+ var minutes=Math.max(1,Math.round(detail.seconds/60)),date=new Date(detail.startedOn||Date.now()).toISOString().slice(0,10);
+ var refs=passages.map(function(p){return p.reference}).filter(Boolean);
+ var title='Leitura bíblica · '+refs.slice(0,2).join(', ')+(refs.length>2?' + '+(refs.length-2)+' capítulo(s)':'');
+ var content='Capítulos lidos:\n'+refs.map(function(r){return '• '+r}).join('\n')+'\n\nTempo total: '+minutes+' minuto(s).';
+ var payload={title:title,passageReference:refs.join('; '),studyType:'devotional',status:'completed',summary:content,researchData:{shemaKind:'reading_entry',entryDate:date,minutes:minutes,seconds:detail.seconds,content:content,passages:passages,version:detail.version,startedOn:detail.startedOn,endedOn:detail.endedOn,source:'bible_reader_timer'}};
+ try{
+  if(window.SHEMA_DB&&window.SHEMA_DB.configured){
+   var saved=await window.SHEMA_DB.createStudy(payload);cloudStudies=[saved].concat(cloudStudies);
+   toast('Sessão salva em Diário espiritual → Leituras ('+minutes+' min).');
+  }else{
+   var local=JSON.parse(localStorage.getItem('shema-bible-reading-history-v1')||'[]');
+   local.unshift(Object.assign({id:'local-reading-'+Date.now(),created_at:new Date().toISOString()},payload));
+   localStorage.setItem('shema-bible-reading-history-v1',JSON.stringify(local));
+   toast('Sessão salva neste navegador. Conecte sua conta para sincronizar na nuvem.');
+  }
+ }catch(error){toast('Não foi possível salvar a leitura: '+(error.message||'erro'))}
+});
 let activeDiaryFilter='all';
-function diaryRecords(){return cloudStudies.filter(function(s){var d=s.researchData||s.research_data||{};return ['devotional_entry','prayer_entry','reading_entry'].includes(d.shemaKind)})}
+function diaryRecords(){var cloud=cloudStudies.filter(function(s){var d=s.researchData||s.research_data||{};return ['devotional_entry','prayer_entry','reading_entry'].includes(d.shemaKind)});var local=[];try{local=JSON.parse(localStorage.getItem('shema-bible-reading-history-v1')||'[]')}catch(_){}return cloud.concat(local.filter(function(x){return !cloud.some(function(c){return String(c.id)===String(x.id)})}))}
 function diaryDate(item){var d=item.researchData||item.research_data||{};return d.entryDate||item.created_at||item.createdAt||''}
 function renderDiary(){
  var all=diaryRecords().sort(function(a,b){return new Date(diaryDate(b))-new Date(diaryDate(a))});
