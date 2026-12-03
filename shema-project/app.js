@@ -293,7 +293,11 @@ async function restoreShemaBackup(file){
  if(!raw||raw.app!=='Shema'||raw.format!=='shema-backup'||![2,3].includes(Number(raw.formatVersion))||!raw.data)throw new Error('Este arquivo não é um backup Shema compatível.');
  const data=raw.data,local=data.localStorage||{},library=data.library||{};
  for(const key of ['sermons','studies','events','sermonSeries'])if(data[key]!==undefined&&!Array.isArray(data[key]))throw new Error('Lista inválida no backup: '+key+'.');
+ for(const key of ['bibleNotes','bookmarks','studyNotes','sources','citations'])if(library[key]!==undefined&&!Array.isArray(library[key]))throw new Error('Lista inválida na biblioteca: '+key+'.');
+ if(data.sermonSections!==undefined&&(!data.sermonSections||typeof data.sermonSections!=='object'||Array.isArray(data.sermonSections)))throw new Error('Estrutura de divisões dos sermões inválida.');
+ for(const [id,sections] of Object.entries(data.sermonSections||{}))if(!Array.isArray(sections))throw new Error('Divisões inválidas para o sermão '+id+'.');
  const imported=Array.isArray(data.importedBibleVersions)?data.importedBibleVersions:[];
+ if(data.importedBibleVersions!==undefined&&!Array.isArray(data.importedBibleVersions))throw new Error('Lista de traduções importadas inválida.');
  const cloud=Boolean(activeUser&&window.SHEMA_DB?.configured);
  const summary='Backup de '+(raw.exportedAt||'data não informada')+'\n\nSermões: '+(data.sermons||[]).length+'\nEstudos: '+(data.studies||[]).length+'\nEventos: '+(data.events||[]).length+'\nSéries: '+(data.sermonSeries||[]).length+'\nAnotações bíblicas: '+(library.bibleNotes||[]).length+'\nMarcadores: '+(library.bookmarks||[]).length+'\nAnotações de estudo: '+(library.studyNotes||[]).length+'\nFontes: '+(library.sources||[]).length+'\nCitações: '+(library.citations||[]).length+'\nTraduções importadas: '+imported.length+'\n\n'+(cloud?'Os registros da nuvem serão adicionados à conta conectada.':'Sem conta conectada: somente dados locais e traduções serão restaurados.');
  if(!window.confirm(summary+'\n\nA restauração adiciona os registros ao conteúdo atual; não apaga os dados existentes. Deseja continuar?'))return;
@@ -301,7 +305,19 @@ async function restoreShemaBackup(file){
  let count={local:0,versions:0,cloud:0};
  try{
   const allowed=['shema-sermons','shema-bible-personal-v1','shema-bible-reading-history-v1','shema-active-reading-plan-v1','shema-reading-plan-history-v1','shema-reading-plans-v1','shema-verse-annotations-v1','shema-verse-selection-comments-v1','shema-bible-reading-timer-v1','shema-daily-verse-v1','shema-bible-version','shema-bible-location','shema-sermons-backup-before-cloud-migration'];
-  for(const key of allowed)if(Object.prototype.hasOwnProperty.call(local,key)){localStorage.setItem(key,typeof local[key]==='string'?local[key]:JSON.stringify(local[key]));count.local++;}
+  for(const key of allowed)if(Object.prototype.hasOwnProperty.call(local,key)){
+   const incoming=local[key],existingRaw=localStorage.getItem(key);let merged=incoming;
+   if(existingRaw!==null){
+    let existing;try{existing=JSON.parse(existingRaw)}catch(_){existing=existingRaw}
+    if(Array.isArray(existing)&&Array.isArray(incoming)){
+     const identity=item=>item&&typeof item==='object'?(item.id||item.slug||item.reference||item.passage_reference||item.date||JSON.stringify(item)):String(item);
+     const seen=new Set(existing.map(identity));merged=existing.concat(incoming.filter(item=>{const id=identity(item);if(seen.has(id))return false;seen.add(id);return true;}));
+    }else if(existing&&incoming&&typeof existing==='object'&&typeof incoming==='object'&&!Array.isArray(existing)&&!Array.isArray(incoming)){
+     merged={...incoming,...existing};
+    }else{merged=existing;}
+   }
+   localStorage.setItem(key,typeof merged==='string'?merged:JSON.stringify(merged));count.local++;
+  }
   if(imported.length)count.versions=await window.SHEMA_BIBLE.restoreLocalVersions(imported);
   if(cloud){
    const db=window.SHEMA_DB,seriesMap={},sermonMap={},studyMap={},sourceMap={};
