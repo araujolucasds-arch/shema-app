@@ -267,12 +267,20 @@ async function exportShemaBackup(buttonEl){
   const cloud=Boolean(activeUser&&window.SHEMA_DB?.configured);
   if(cloud){const synced=await refreshShemaData({quiet:true});if(!synced)throw new Error('A sincronização falhou. Tente novamente antes de exportar para evitar um backup incompleto.');}
   const sermonSections={};
-  if(cloud){for(const sermon of sermons){try{sermonSections[String(sermon.id)]=await window.SHEMA_DB.loadSermonSections(sermon.id);}catch(error){sermonSections[String(sermon.id)]={error:error.message||'Não foi possível carregar as divisões'};}}}
-  const localKeys=['shema-sermons','shema-bible-personal-v1','shema-bible-reading-history-v1','shema-active-reading-plan-v1','shema-reading-plan-history-v1','shema-reading-plans-v1','shema-verse-annotations-v1','shema-verse-selection-comments-v1','shema-bible-reading-timer-v1','shema-daily-verse-v1','shema-sermons-backup-before-cloud-migration'];
+  if(cloud){
+   const failures=[];
+   for(const sermon of sermons){
+    try{const sections=await window.SHEMA_DB.loadSermonSections(sermon.id);if(!Array.isArray(sections))throw new Error('Formato de divisões inválido');sermonSections[String(sermon.id)]=sections;}
+    catch(error){failures.push((sermon.title||sermon.id)+': '+(error.message||'falha ao carregar divisões'));}
+   }
+   if(failures.length)throw new Error('Não foi possível incluir todas as divisões dos sermões. Nenhum backup foi gerado. '+failures.slice(0,3).join(' | '));
+  }
+  const localKeys=['shema-sermons','shema-bible-personal-v1','shema-bible-reading-history-v1','shema-active-reading-plan-v1','shema-reading-plan-history-v1','shema-reading-plans-v1','shema-verse-annotations-v1','shema-verse-selection-comments-v1','shema-bible-reading-timer-v1','shema-daily-verse-v1','shema-bible-version','shema-bible-location','shema-sermons-backup-before-cloud-migration'];
   const localData={};localKeys.forEach(key=>{const value=localStorage.getItem(key);if(value!==null){try{localData[key]=JSON.parse(value);}catch(_){localData[key]=value;}}});
-  const backup={app:'Shema',format:'shema-backup',formatVersion:1,exportedAt:new Date().toISOString(),account:activeUser?{id:activeUser.id,email:activeUser.email}:null,scope:cloud?'cloud-and-local':'local-browser-only',data:{sermons:sermons,sermonSections:sermonSections,studies:cloudStudies,events:cloudEvents,sermonSeries:cloudSeries,library:{bibleNotes:libraryData.bibleNotes||[],bookmarks:libraryData.bookmarks||[],studyNotes:libraryData.studyNotes||[],sources:libraryData.sources||[],citations:libraryData.citations||[]},localStorage:localData}};
+  const counts={sermons:sermons.length,sermonSections:Object.values(sermonSections).reduce((n,rows)=>n+rows.length,0),studies:cloudStudies.length,events:cloudEvents.length,sermonSeries:cloudSeries.length,bibleNotes:(libraryData.bibleNotes||[]).length,bibleBookmarks:(libraryData.bookmarks||[]).length,studyNotes:(libraryData.studyNotes||[]).length,sources:(libraryData.sources||[]).length,sourceCitations:(libraryData.citations||[]).length,localStorageKeys:Object.keys(localData).length};
+  const backup={app:'Shema',format:'shema-backup',formatVersion:2,exportedAt:new Date().toISOString(),account:activeUser?{id:activeUser.id,email:activeUser.email}:null,scope:cloud?'cloud-and-local':'local-browser-only',counts:counts,data:{sermons:sermons,sermonSections:sermonSections,studies:cloudStudies,events:cloudEvents,sermonSeries:cloudSeries,library:{bibleNotes:libraryData.bibleNotes||[],bookmarks:libraryData.bookmarks||[],studyNotes:libraryData.studyNotes||[],sources:libraryData.sources||[],citations:libraryData.citations||[]},localStorage:localData},limitations:['Traduções bíblicas importadas no IndexedDB não são incluídas; exporte e guarde os arquivos JSON originais separadamente.','O backup é uma cópia de segurança; a restauração automática ainda não está disponível.']};
   const blob=new Blob([JSON.stringify(backup,null,2)],{type:'application/json;charset=utf-8'}),url=URL.createObjectURL(blob),anchor=document.createElement('a');
-  anchor.href=url;anchor.download='shema-backup-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(anchor);anchor.click();anchor.remove();window.setTimeout(()=>URL.revokeObjectURL(url),1500);toast('Backup exportado. Guarde o arquivo em um local seguro.');
+  anchor.href=url;anchor.download='shema-backup-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(anchor);anchor.click();anchor.remove();window.setTimeout(()=>URL.revokeObjectURL(url),1500);toast('Backup validado e exportado. Guarde também os arquivos JSON das traduções importadas.');
  }catch(error){toast('Não foi possível exportar o backup: '+(error.message||'erro'));}
  finally{if(buttonEl){buttonEl.disabled=false;buttonEl.innerHTML=svg('download')+' Exportar backup JSON';}}
 }
