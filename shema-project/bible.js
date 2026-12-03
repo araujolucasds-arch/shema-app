@@ -129,11 +129,11 @@
     const exists=ranges.findIndex(x=>x.start===selectedTextRange.start&&x.end===selectedTextRange.end&&x.kind===kind);
     if(exists>=0)ranges.splice(exists,1);else ranges.push({start:selectedTextRange.start,end:selectedTextRange.end,kind:kind,text:selectedTextRange.text});
     all[key]=items.filter(x=>typeof x==='string').concat(ranges);
-    try{localStorage.setItem(MARKS_KEY,JSON.stringify(all));renderReader()}catch(_){toast('Não foi possível salvar a marcação.')}
+    try{localStorage.setItem(MARKS_KEY,JSON.stringify(all));hideSelectionPopover();renderReader();if(window.getSelection)window.getSelection().removeAllRanges()}catch(_){toast('Não foi possível salvar a marcação.')}
   }
   async function saveSelectedTextComment(){
     if(!selectedTextRange)return;
-    const field=document.getElementById('bibleSelectionComment'),content=field?field.value.trim():'';
+    const field=document.querySelector('#bibleSelectionPopover #bibleSelectionPopoverComment')||document.getElementById('bibleSelectionComment'),content=field?field.value.trim():'';
     if(!content){toast('Escreva seu comentário antes de salvar.');return}
     const ref=currentReference(state.selectedVerse)+' ['+selectedTextRange.text+']';
     try{
@@ -146,25 +146,69 @@
         if(idx>=0)items[idx].comment=content;else items.push({start:selectedTextRange.start,end:selectedTextRange.end,text:selectedTextRange.text,comment:content});
         all[key]=items;localStorage.setItem(SELECTION_COMMENTS_KEY,JSON.stringify(all));
       }
-      toast('Comentário salvo na seleção.');renderReader();
+      toast('Comentário salvo na seleção.');hideSelectionPopover();renderReader();
     }catch(e){toast('Não foi possível salvar: '+e.message)}
   }
-  document.addEventListener('mouseup',function(){
-    const sel=window.getSelection();if(!sel||sel.isCollapsed)return;
+  function hideSelectionPopover(){
+    const pop=document.getElementById('bibleSelectionPopover');
+    if(pop)pop.remove();
+  }
+  function showSelectionPopover(rect){
+    hideSelectionPopover();
+    const pop=document.createElement('div');
+    pop.id='bibleSelectionPopover';
+    pop.className='bible-selection-popover';
+    pop.setAttribute('role','group');
+    pop.setAttribute('aria-label','Ferramentas do trecho selecionado');
+    const savedComment=(selectedRangeComment()||{}).comment||'';
+    pop.innerHTML='<div class="bible-selection-popover-head"><span>Trecho selecionado</span><button type="button" aria-label="Fechar ferramentas" data-selection-popover-close>×</button></div>'+
+      '<div class="bible-selection-popover-quote">“'+escape(selectedTextRange.text)+'”</div>'+
+      '<div class="bible-selection-popover-actions">'+
+      '<button type="button" data-selection-mark="highlight">Marca-texto</button>'+
+      '<button type="button" data-selection-mark="underline">Sublinhar</button>'+
+      '<button type="button" data-selection-mark="circle">Circular</button>'+
+      '<button type="button" data-selection-note-toggle>Anotar</button></div>'+
+      '<div class="bible-selection-popover-note" hidden><textarea id="bibleSelectionPopoverComment" rows="2" placeholder="Escreva uma observação sobre este trecho...">'+escape(savedComment)+'</textarea>'+
+      '<button type="button" class="btn btn-primary btn-small" data-bible-action="selection-comment-save">Salvar anotação</button></div>';
+    document.body.appendChild(pop);
+    const width=Math.min(340,window.innerWidth-24);
+    const left=Math.max(12,Math.min(window.innerWidth-width-12,rect.left+(rect.width-width)/2));
+    const estimatedHeight=182;
+    const top=rect.top>estimatedHeight+18?rect.top-estimatedHeight-10:Math.min(window.innerHeight-estimatedHeight-12,rect.bottom+10);
+    pop.style.left=left+'px';
+    pop.style.top=Math.max(12,top)+'px';
+  }
+  function captureTextSelection(){
+    const sel=window.getSelection();
+    if(!sel||sel.isCollapsed||!sel.rangeCount)return;
     const range=sel.getRangeAt(0),startNode=range.startContainer,endNode=range.endContainer;
     const startEl=startNode.nodeType===1?startNode:startNode.parentElement,endEl=endNode.nodeType===1?endNode:endNode.parentElement;
     const startVerse=startEl&&startEl.closest('.bible-verse-text'),endVerse=endEl&&endEl.closest('.bible-verse-text');
     if(!startVerse||startVerse!==endVerse)return;
     const verseButton=startVerse.closest('[data-bible-verse]'),text=startVerse.textContent||'';
+    if(!verseButton||!text)return;
     const beforeStart=range.cloneRange();beforeStart.selectNodeContents(startVerse);beforeStart.setEnd(startNode,range.startOffset);
     const beforeEnd=range.cloneRange();beforeEnd.selectNodeContents(startVerse);beforeEnd.setEnd(endNode,range.endOffset);
     let start=beforeStart.toString().length,end=beforeEnd.toString().length;
-    if(end<start){const swap=start;start=end;end=swap}
-    const chosen=text.slice(start,end).trim();if(!chosen)return;
-    const leading=text.slice(start,end).indexOf(chosen);start+=leading;end=start+chosen.length;
-    selectedTextRange={verse:Number(verseButton.dataset.bibleVerse),start:start,end:end,text:chosen};
-    state.selectedVerse=selectedTextRange.verse;renderReader();
-  });
+    if(end<start){const swap=start;start=end;end=swap;}
+    const raw=text.slice(start,end),chosen=raw.trim();
+    if(!chosen)return;
+    start+=raw.indexOf(chosen);end=start+chosen.length;
+    selectedTextRange={verse:Number(verseButton.dataset.bibleVerse),start,end,text:chosen};
+    state.selectedVerse=selectedTextRange.verse;
+    document.querySelectorAll('.bible-verse.selected').forEach(el=>el.classList.remove('selected'));
+    verseButton.classList.add('selected');
+    const rect=range.getBoundingClientRect();
+    showSelectionPopover(rect.width||rect.height?rect:verseButton.getBoundingClientRect());
+  }
+  let selectionCaptureTimer=null;
+  function scheduleTextSelectionCapture(){
+    if(selectionCaptureTimer)clearTimeout(selectionCaptureTimer);
+    selectionCaptureTimer=setTimeout(captureTextSelection,90);
+  }
+  document.addEventListener('mouseup',captureTextSelection);
+  document.addEventListener('touchend',scheduleTextSelectionCapture,{passive:true});
+  document.addEventListener('selectionchange',scheduleTextSelectionCapture);
 
   const PRESET_PLANS=[
    {id:'jesus-journey',title:'Conhecendo Jesus',description:'Uma jornada pelos Evangelhos e pela vida de Cristo.',days:21,items:[{book:'matthew',from:1,to:28},{book:'mark',from:1,to:16},{book:'luke',from:1,to:24},{book:'john',from:1,to:21}]},
@@ -174,10 +218,83 @@
    {id:'paul-letters',title:'Cartas de Paulo',description:'Uma rota panorâmica pelas cartas paulinas.',days:30,items:[{book:'rom',from:1,to:16},{book:'1cor',from:1,to:16},{book:'2cor',from:1,to:13},{book:'gal',from:1,to:6},{book:'eph',from:1,to:6},{book:'phil',from:1,to:4},{book:'col',from:1,to:4}]},
    {id:'old-testament',title:'Panorama do Antigo Testamento',description:'Uma introdução à história, poesia e profecia bíblica.',days:30,items:[{book:'gen',from:1,to:50},{book:'exod',from:1,to:20},{book:'ps',from:1,to:10},{book:'isa',from:1,to:12}]}
   ];
+  const PLAN_HISTORY_KEY='shema-reading-plan-history-v1';
+  const PLAN_SYNC_KEY='shema-reading-plan-sync-updated-v1';
+  const ACTIVE_PLAN_SYNC_KEY='shema-active-reading-plan-updated-v1';
+  let planCloudSyncTimer=null;
   function readPlans(){try{return JSON.parse(localStorage.getItem(PLANS_KEY)||'[]')}catch(_){return[]}}
-  function writePlans(v){try{localStorage.setItem(PLANS_KEY,JSON.stringify(v));return true}catch(_){return false}}
+  function readPlanHistory(){try{return JSON.parse(localStorage.getItem(PLAN_HISTORY_KEY)||'[]')}catch(_){return[]}}
+  function writePlans(v){try{localStorage.setItem(PLANS_KEY,JSON.stringify(v));touchPlanSnapshot();return true}catch(_){return false}}
   function activePlan(){try{return JSON.parse(localStorage.getItem(ACTIVE_PLAN_KEY)||'null')}catch(_){return null}}
-  function saveActivePlan(v){try{if(v)localStorage.setItem(ACTIVE_PLAN_KEY,JSON.stringify(v));else localStorage.removeItem(ACTIVE_PLAN_KEY)}catch(_){}}
+  function touchPlanSnapshot(stamp){
+    const value=String(stamp||Date.now());
+    try{localStorage.setItem(PLAN_SYNC_KEY,value)}catch(_){}
+    if(!window.SHEMA_DB?.configured||!window.SHEMA_CURRENT_USER)return;
+    if(planCloudSyncTimer)clearTimeout(planCloudSyncTimer);
+    planCloudSyncTimer=setTimeout(async function(){
+      try{await window.SHEMA_DB.saveBibleReadingData(readPlanSnapshot())}
+      catch(error){console.warn('[Shema] Não foi possível sincronizar o plano de leitura:',error)}
+    },650);
+  }
+  function saveActivePlan(v){
+    const stamp=Date.now();
+    try{
+      if(v){v.updatedAt=v.updatedAt||new Date(stamp).toISOString();localStorage.setItem(ACTIVE_PLAN_KEY,JSON.stringify(v))}
+      else localStorage.removeItem(ACTIVE_PLAN_KEY);
+      localStorage.setItem(ACTIVE_PLAN_SYNC_KEY,String(stamp));
+    }catch(_){}
+    touchPlanSnapshot(stamp);
+  }
+  function planMillis(value){
+    if(value===null||value===undefined||value==='')return 0;
+    const numeric=Number(value);if(Number.isFinite(numeric)&&numeric>100000000000)return numeric;
+    const parsed=Date.parse(value);return Number.isFinite(parsed)?parsed:(Number.isFinite(numeric)?numeric:0);
+  }
+  function planItemMillis(item){return planMillis(item&&(item.updatedAt||item.startedAt||item.createdAt));}
+  function mergePlanRows(remoteRows,localRows){
+    const merged=new Map();
+    (remoteRows||[]).concat(localRows||[]).forEach(function(item){
+      if(!item||!item.id)return;
+      const previous=merged.get(String(item.id));
+      if(!previous||planItemMillis(item)>=planItemMillis(previous))merged.set(String(item.id),item);
+    });
+    return Array.from(merged.values()).sort(function(a,b){return planItemMillis(b)-planItemMillis(a)});
+  }
+  function readPlanSnapshot(){
+    const current=activePlan();
+    return {
+      schemaVersion:1,
+      plans:readPlans(),
+      history:readPlanHistory(),
+      activePlan:current,
+      activePlanUpdatedAt:localStorage.getItem(ACTIVE_PLAN_SYNC_KEY)||(current?String(planItemMillis(current)):'0'),
+      updatedAt:localStorage.getItem(PLAN_SYNC_KEY)||'0'
+    };
+  }
+  function mergePlanSnapshots(local,remote){
+    local=local||{};remote=remote||{};
+    const localActiveTime=planMillis(local.activePlanUpdatedAt)||planItemMillis(local.activePlan);
+    const remoteActiveTime=planMillis(remote.activePlanUpdatedAt)||planItemMillis(remote.activePlan);
+    const useRemoteActive=remoteActiveTime>localActiveTime;
+    return {
+      schemaVersion:1,
+      plans:mergePlanRows(remote.plans,local.plans),
+      history:mergePlanRows(remote.history,local.history),
+      activePlan:useRemoteActive?remote.activePlan:(local.activePlan||(!localActiveTime?remote.activePlan:null)),
+      activePlanUpdatedAt:String(Math.max(localActiveTime,remoteActiveTime)),
+      updatedAt:String(Math.max(planMillis(local.updatedAt),planMillis(remote.updatedAt),Date.now()))
+    };
+  }
+  function applyPlanSnapshot(snapshot){
+    try{
+      localStorage.setItem(PLANS_KEY,JSON.stringify(snapshot.plans||[]));
+      localStorage.setItem(PLAN_HISTORY_KEY,JSON.stringify(snapshot.history||[]));
+      if(snapshot.activePlan)localStorage.setItem(ACTIVE_PLAN_KEY,JSON.stringify(snapshot.activePlan));
+      else localStorage.removeItem(ACTIVE_PLAN_KEY);
+      localStorage.setItem(ACTIVE_PLAN_SYNC_KEY,String(snapshot.activePlanUpdatedAt||'0'));
+      localStorage.setItem(PLAN_SYNC_KEY,String(snapshot.updatedAt||Date.now()));
+    }catch(error){console.warn('[Shema] Não foi possível gravar o plano sincronizado:',error)}
+  }
   function verseMarks(){try{return JSON.parse(localStorage.getItem(MARKS_KEY)||'{}')}catch(_){return{}}}
   function markKey(ref){return state.version+'|'+ref}
   function toggleVerseMark(kind){if(!state.selectedVerse)return;const all=verseMarks(),key=markKey(currentReference(state.selectedVerse)),items=all[key]||[];all[key]=items.includes(kind)?items.filter(x=>x!==kind):items.concat(kind);try{localStorage.setItem(MARKS_KEY,JSON.stringify(all));renderReader()}catch(_){toast('Não foi possível salvar a marcação.')}}
@@ -189,7 +306,7 @@
   }
   function planChapterList(plan){const list=[];(plan.items||[]).forEach(item=>{const book=resolvePlanBook(item.book);for(let n=Number(item.from||1);n<=Number(item.to||item.from||1);n++)list.push({book:book,chapter:n})});return list}
   function planProgress(plan){const all=planChapterList(plan),done=plan.completed||[];return{total:all.length,done:all.filter(x=>done.includes(x.book+':'+x.chapter)).length,next:all.find(x=>!done.includes(x.book+':'+x.chapter))||null}}
-  function persistPlanHistory(plan){try{const key='shema-reading-plan-history-v1',items=JSON.parse(localStorage.getItem(key)||'[]'),idx=items.findIndex(x=>x.id===plan.id);if(idx>=0)items[idx]=Object.assign({},items[idx],plan);else items.unshift(plan);localStorage.setItem(key,JSON.stringify(items))}catch(_){}}
+  function persistPlanHistory(plan){try{plan.updatedAt=new Date().toISOString();const items=readPlanHistory(),idx=items.findIndex(x=>x.id===plan.id);if(idx>=0)items[idx]=Object.assign({},items[idx],plan);else items.unshift(plan);localStorage.setItem(PLAN_HISTORY_KEY,JSON.stringify(items));touchPlanSnapshot()}catch(_){}}
   function startPlan(plan){const fresh=Object.assign({},plan,{completed:plan.completed||[],startedAt:new Date().toISOString(),status:'active'});saveActivePlan(fresh);persistPlanHistory(fresh);const next=planProgress(fresh).next;if(!next)return;state.book=resolvePlanBook(next.book);state.chapter=next.chapter;state.search='';loadChapter().then(function(){timerStart();renderReader()})}
   function continuePlan(){const p=activePlan();if(!p)return;const n=planProgress(p).next;if(!n){p.status='completed';saveActivePlan(p);renderReader();toast('Parabéns! Você concluiu este plano.');return}state.book=resolvePlanBook(n.book);state.chapter=n.chapter;state.search='';loadChapter()}
   function completePlanPassages(passages){const p=activePlan();if(!p||p.status!=='active')return;const valid=planChapterList(p);(passages||[]).forEach(item=>{const m=String(item.reference||'').match(/^(.*)\s+(\d+)$/);if(!m)return;const book=state.books.find(x=>(x.name&&((x.name['pt-br']||x.name.pt||x.name.en))===m[1]));if(!book)return;const key=book.slug.en+':'+Number(m[2]);if(valid.some(x=>x.book+':'+x.chapter===key)&&!p.completed.includes(key))p.completed.push(key)});const pr=planProgress(p);p.status=pr.done>=pr.total?'completed':'active';p.updatedAt=new Date().toISOString();saveActivePlan(p);persistPlanHistory(p)}
@@ -495,7 +612,7 @@
           '<div class="bible-compare-tools"><div><span class="eyebrow">LEITURA COMPARADA</span><strong>' + (state.compareVerses ? 'Duas traduções lado a lado' : 'Compare outra tradução') + '</strong><small>Leia os mesmos versículos em paralelo.</small></div><div class="bible-compare-controls"><select id="bibleCompareVersion" class="field"><option value="">Escolher tradução</option>' + state.versions.filter(function(v){return v.slug!==state.version;}).map(function(v){return '<option value="' + escape(v.slug) + '"' + (state.compareVersion===v.slug?' selected':'') + '>' + escape(v.shortName || versionName(v)) + '</option>';}).join('') + '</select><button type="button" class="btn btn-primary btn-small" data-bible-action="compare">Comparar</button>' + (state.compareVerses ? '<button type="button" class="btn btn-ghost btn-small" data-bible-action="compare-close">Fechar</button>' : '') + '</div></div>' +
           (state.compareVerses ? '<div class="bible-comparison-shell"><div class="bible-comparison-head"><div><span>TRADUÇÃO PRINCIPAL</span><strong>' + escape(currentVersion ? (currentVersion.shortName || versionName(currentVersion)) : state.version) + '</strong></div><div><span>TRADUÇÃO COMPARADA</span><strong>' + escape((state.versions.find(function(v){return v.slug===state.compareVersion;}) || {}).shortName || versionName(state.versions.find(function(v){return v.slug===state.compareVersion;}) || {slug:state.compareVersion})) + '</strong></div></div><div class="bible-comparison-scroll" id="bibleCompareRows">' + state.verses.map(function(v,i){return '<div class="bible-comparison-row"><button type="button" class="bible-comparison-verse' + (state.selectedVerse===i+1?' selected':'') + '" data-bible-verse="' + (i+1) + '"><b>' + (i+1) + '</b><span>' + escape(v) + '</span></button><button type="button" class="bible-comparison-verse' + (state.selectedVerse===i+1?' selected':'') + '" data-bible-verse="' + (i+1) + '"><b>' + (i+1) + '</b><span>' + escape(state.compareVerses[i] || '—') + '</span></button></div>';}).join('') + '</div><p class="bible-comparison-note">Os versículos correspondentes permanecem alinhados. Selecione qualquer coluna para abrir o versículo no painel lateral.</p></div>' : '<div class="bible-verses" id="bibleVerses">' + (state.loading || state.error ? '' : renderVerseList()) + '</div>') +
           (state.copyright ? '<div class="bible-copyright">' + escape(state.copyright) + '</div>' : '') +
-          '<div class="bible-reader-footnote">As versões online exibem os créditos fornecidos pela fonte. Versões importadas ficam armazenadas somente neste navegador; confira e preserve a licença indicada pelo arquivo de origem.</div>' +
+          '<div class="bible-reader-footnote">As versões online exibem os créditos fornecidos pela fonte. Versões importadas são sincronizadas com sua conta Shema quando conectado; offline, permanecem disponíveis neste aparelho. Confira e preserve a licença indicada pelo arquivo de origem.</div>' +
         '</section>' +
         '<aside class="bible-side-panel">' +
           '<div class="bible-side-card"><span class="eyebrow">VERSÍCULO SELECIONADO</span>' +
@@ -548,6 +665,8 @@
     if (!book) throw new Error('Não foi possível localizar o livro selecionado.');
     const version = state.versions.find(function(v){return v.slug===state.version;});
     state.selectedVerse = null;
+    selectedTextRange = null;
+    hideSelectionPopover();
     state.compareVerses = null;
     try { localStorage.setItem('shema-bible-version', state.version); localStorage.setItem('shema-bible-location', JSON.stringify({book:book.slug.en,chapter:state.chapter})); } catch (_) {}
     if (version && version.local) {
@@ -737,14 +856,20 @@
       if(file.size>40*1024*1024) throw new Error('O arquivo ultrapassa o limite de 40 MB.');
       const raw=JSON.parse(await file.text());
       const version=normalizeImportedVersion(raw,file.name);
+      version.updatedAt=new Date().toISOString();
       await saveLocalVersion(version);
+      let syncedToCloud=false;
+      if(window.SHEMA_DB?.configured&&window.SHEMA_CURRENT_USER){
+        try{await window.SHEMA_DB.uploadBibleVersion(version);syncedToCloud=true;}
+        catch(syncError){console.warn('[Shema] Falha ao enviar tradução para a nuvem:',syncError);}
+      }
       const existing=state.versions.findIndex(function(v){return v.slug===version.slug;});
       if(existing>=0) state.versions[existing]=version; else state.versions.push(version);
       state.version=version.slug; state.books=version.books; state.book=version.books[0].slug.en; state.chapter=1; state.initialized=true;
       try{localStorage.setItem('shema-bible-version',state.version);}catch(_){}
-      state.notice='Versão "'+version.name+'" importada com sucesso. Ela ficará disponível neste navegador.';
+      state.notice=syncedToCloud?'Versão "'+version.name+'" importada e sincronizada com sua conta Shema.':'Versão "'+version.name+'" importada neste aparelho. Entre na conta e sincronize para disponibilizá-la nos outros dispositivos.';
       state.error=''; await loadChapter();
-      if(typeof toast==='function') toast('Versão bíblica importada localmente.');
+      if(typeof toast==='function') toast(syncedToCloud?'Versão bíblica importada e sincronizada.':'Versão bíblica importada neste aparelho.');
     } catch(error) {
       state.error=error && error.message ? error.message : 'Não foi possível importar este JSON.'; renderReader();
     } finally { event.target.value=''; }
@@ -754,6 +879,12 @@
   document.addEventListener('change',function(event){const input=event.target;if(input&&input.matches('input[name="planBook"]')){if(input.checked)input.dataset.order=String(++planSelectionSequence);else delete input.dataset.order;}});
   document.addEventListener('submit',function(event){if(event.target.id!=='readingPlanForm')return;event.preventDefault();const f=event.target,title=String(new FormData(f).get('planTitle')||'').trim(),selected=Array.from(f.querySelectorAll('input[name="planBook"]:checked')).sort((a,b)=>Number(a.dataset.order||0)-Number(b.dataset.order||0)).map(x=>x.value);if(!title||!selected.length){toast('Informe um nome e selecione ao menos um livro.');return;}const plan={id:'custom-'+Date.now().toString(36),title:title,description:'Plano personalizado',items:selected.map(book=>({book:book,from:1,to:(state.books.find(x=>x.slug.en===book)||{}).chapters||1})),completed:[]};const all=readPlans();all.push(plan);writePlans(all);startPlan(plan);});
   document.addEventListener('click', function (event) {
+    const popClose=event.target.closest('[data-selection-popover-close]');
+    if(popClose){hideSelectionPopover();return;}
+    const noteToggle=event.target.closest('[data-selection-note-toggle]');
+    if(noteToggle){const note=document.querySelector('#bibleSelectionPopover .bible-selection-popover-note');if(note){note.hidden=!note.hidden;if(!note.hidden)note.querySelector('textarea')?.focus();}return;}
+    const pop=document.getElementById('bibleSelectionPopover');
+    if(pop&&!pop.contains(event.target)&&!event.target.closest('.bible-verse-text'))hideSelectionPopover();
     const verseButton = event.target.closest('[data-bible-verse]');
     if (verseButton && !(window.getSelection()&&!window.getSelection().isCollapsed)) {
       state.selectedVerse = Number(verseButton.dataset.bibleVerse);
@@ -820,5 +951,44 @@
     input.value=String(reference||'').split(';')[0].trim();
     if(input.value)form.requestSubmit();
   }
-  window.SHEMA_BIBLE = { render: render, initialize: initialize, openReference: openReference, exportLocalVersions: async function(){return await localVersionList();}, restoreLocalVersions: async function(versions){if(!Array.isArray(versions))throw new Error('Lista de traduções inválida.');for(const version of versions){if(!version||typeof version.slug!=='string'||!Array.isArray(version.books)||!version.books.length)throw new Error('Uma tradução do backup está em formato inválido.');await saveLocalVersion(version);}state.initialized=false;state.initPromise=null;return versions.length;}, getSettings: async function(){await initialize();let location=null;try{location=JSON.parse(localStorage.getItem('shema-bible-location')||'null')}catch(_){}const book=location&&state.books.find(b=>b.slug&&b.slug.en===location.book);const bookName=book&&book.name&&(book.name['pt-br']||book.name.pt||book.name.en)||location?.book;return {versions:state.versions.map(v=>({slug:v.slug,name:versionName(v),local:!!v.local})),version:state.version,location:location&&bookName?bookName+' · capítulo '+location.chapter:null};}, setVersion: async function(slug){await initialize();const version=state.versions.find(v=>v.slug===slug);if(!version)throw new Error('A tradução selecionada não está disponível.');if(state.version===slug)return;state.version=slug;setBooksForVersion(version);state.chapter=1;state.selectedVerse=null;state.compareVersion='';await loadChapter();}, resumePlan: function(id){const p=JSON.parse(localStorage.getItem('shema-reading-plan-history-v1')||'[]').find(x=>x.id===id);if(p)startPlan(p);} };
+  async function syncCloudData(){
+    const db=window.SHEMA_DB;
+    if(!db||!db.configured||!window.SHEMA_CURRENT_USER)return {versions:0,plans:false};
+    const [localVersions,remoteFiles,remotePlan]=await Promise.all([
+      localVersionList(),db.listBibleVersionFiles(),db.loadBibleReadingData()
+    ]);
+    const localMap=new Map(localVersions.map(v=>[v.slug,v]));
+    const remoteMap=new Map();
+    let uploaded=0,downloaded=0;
+    for(const file of remoteFiles||[]){
+      const slug=String(file.name||'').replace(/\.json$/i,'');
+      const local=localMap.get(slug);
+      const cloudVersion=local?null:undefined;
+      const localStamp=local&&planMillis(local.updatedAt);
+      const cloudStamp=planMillis(file.updatedAt);
+      if(!local||cloudStamp>localStamp){
+        const version=await db.downloadBibleVersion(file.path);
+        await saveLocalVersion(version);
+        remoteMap.set(version.slug,version);
+        downloaded++;
+      }else if(localStamp>cloudStamp){
+        await db.uploadBibleVersion(local);
+        uploaded++;
+      }
+    }
+    const remoteSlugs=new Set((remoteFiles||[]).map(f=>String(f.name||'').replace(/\.json$/i,'')));
+    for(const version of localVersions){
+      if(!remoteSlugs.has(version.slug)){
+        await db.uploadBibleVersion(version);
+        uploaded++;
+      }
+    }
+    const merged=mergePlanSnapshots(readPlanSnapshot(),remotePlan||null);
+    applyPlanSnapshot(merged);
+    await db.saveBibleReadingData(merged);
+    if(downloaded){state.initialized=false;state.initPromise=null;}
+    return {uploadedVersions:uploaded,downloadedVersions:downloaded,planSynced:true};
+  }
+
+  window.SHEMA_BIBLE = { render: render, initialize: initialize, openReference: openReference, syncCloudData: syncCloudData, exportLocalVersions: async function(){return await localVersionList();}, restoreLocalVersions: async function(versions){if(!Array.isArray(versions))throw new Error('Lista de traduções inválida.');for(const version of versions){if(!version||typeof version.slug!=='string'||!Array.isArray(version.books)||!version.books.length)throw new Error('Uma tradução do backup está em formato inválido.');await saveLocalVersion(version);}state.initialized=false;state.initPromise=null;return versions.length;}, getSettings: async function(){await initialize();let location=null;try{location=JSON.parse(localStorage.getItem('shema-bible-location')||'null')}catch(_){}const book=location&&state.books.find(b=>b.slug&&b.slug.en===location.book);const bookName=book&&book.name&&(book.name['pt-br']||book.name.pt||book.name.en)||location?.book;return {versions:state.versions.map(v=>({slug:v.slug,name:versionName(v),local:!!v.local})),version:state.version,location:location&&bookName?bookName+' · capítulo '+location.chapter:null};}, setVersion: async function(slug){await initialize();const version=state.versions.find(v=>v.slug===slug);if(!version)throw new Error('A tradução selecionada não está disponível.');if(state.version===slug)return;state.version=slug;setBooksForVersion(version);state.chapter=1;state.selectedVerse=null;state.compareVersion='';await loadChapter();}, resumePlan: function(id){const p=JSON.parse(localStorage.getItem('shema-reading-plan-history-v1')||'[]').find(x=>x.id===id);if(p)startPlan(p);} };
 })();
