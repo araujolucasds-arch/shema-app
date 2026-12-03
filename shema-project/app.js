@@ -512,9 +512,9 @@ async function populateSermonBuilder(found){
  }
  study.innerHTML+=[...cloudStudies].map(x=>'<option value="'+escapeHTML(x.id)+'">'+escapeHTML(x.title)+' · '+escapeHTML(x.passage_reference||'')+'</option>').join('');
  if(found?.seriesId||found?.series_id)series.value=found.seriesId||found.series_id;
- const linkedStudy=sermonSectionCache.find(x=>x.section_type==='source_study');
+ const linkedStudy=sermonSectionCache.find(x=>x.section_type==='note'&&x.title==='Estudo de origem');
  if(linkedStudy){try{study.value=JSON.parse(linkedStudy.content||'{}').studyId||'';}catch(_){study.value='';}}
- renderSermonPoints(sermonSectionCache.filter(x=>x.section_type!=='source_study'));
+ renderSermonPoints(sermonSectionCache.filter(x=>!(x.section_type==='note'&&x.title==='Estudo de origem')));
 }
 async function openSermonModal(id=null){
  editingSermonId=id;sermonSectionCache=[];
@@ -537,7 +537,7 @@ async function openSermonModal(id=null){
  document.getElementById('sermonPrivateNotes').value=found?.privateNotes||found?.private_notes||'';
  if(found?.id&&activeUser&&window.SHEMA_DB?.configured){try{sermonSectionCache=await window.SHEMA_DB.loadSermonSections(found.id);}catch(err){toast('Não foi possível carregar as divisões: '+err.message);}}
  else if(Array.isArray(found?.points))sermonSectionCache=found.points;
- if(found?.sourceStudy){sermonSectionCache.push({section_type:'source_study',content:JSON.stringify({studyId:found.sourceStudy.id,title:found.sourceStudy.title,reference:found.sourceStudy.reference})});}
+ if(found?.sourceStudy){sermonSectionCache.push({section_type:'note',title:'Estudo de origem',content:JSON.stringify({studyId:found.sourceStudy.id,title:found.sourceStudy.title,reference:found.sourceStudy.reference})});}
  await populateSermonBuilder(found);
  document.getElementById('modalBackdrop').hidden=false;
  document.getElementById('sermonTitle').focus();
@@ -689,14 +689,14 @@ async function saveSermon(e){
    const existing=editingSermonId?await window.SHEMA_DB.loadSermonSections(saved.id):[];
    const keep=new Set();
    const selectedStudy=cloudStudies.find(x=>String(x.id)===String(document.getElementById('sermonSourceStudy').value));
-   if(selectedStudy){const previousLink=existing.find(x=>x.section_type==='source_study');const linkPayload={sermonId:saved.id,sectionType:'source_study',title:'Estudo de origem',content:JSON.stringify({studyId:selectedStudy.id,title:selectedStudy.title,reference:selectedStudy.passage_reference||''}),sortOrder:-1,isPrivate:false};if(previousLink){await window.SHEMA_DB.updateSermonSection(previousLink.id,linkPayload);keep.add(String(previousLink.id));}else{const link=await window.SHEMA_DB.createSermonSection(linkPayload);keep.add(String(link.id));}}
+   if(selectedStudy){const previousLink=existing.find(x=>x.section_type==='note'&&x.title==='Estudo de origem');const linkPayload={sermonId:saved.id,sectionType:'note',title:'Estudo de origem',content:JSON.stringify({studyId:selectedStudy.id,title:selectedStudy.title,reference:selectedStudy.passage_reference||''}),sortOrder:-1,isPrivate:false};if(previousLink){await window.SHEMA_DB.updateSermonSection(previousLink.id,linkPayload);keep.add(String(previousLink.id));}else{const link=await window.SHEMA_DB.createSermonSection(linkPayload);keep.add(String(link.id));}}
    for(let index=0;index<points.length;index++){
-    const point=points[index],sectionPayload={sermonId:saved.id,sectionType:'main_point',title:point.title||'Divisão '+(index+1),content:JSON.stringify({verse:point.verse,explanation:point.explanation,illustration:point.illustration,application:point.application}),sortOrder:index,isPrivate:false};
+    const point=points[index],sectionPayload={sermonId:saved.id,sectionType:'point',title:point.title||'Divisão '+(index+1),content:JSON.stringify({verse:point.verse,explanation:point.explanation,illustration:point.illustration,application:point.application}),sortOrder:index,isPrivate:false};
     if(point.id&&existing.some(x=>String(x.id)===String(point.id))){await window.SHEMA_DB.updateSermonSection(point.id,sectionPayload);keep.add(String(point.id));}
     else{const created=await window.SHEMA_DB.createSermonSection(sectionPayload);keep.add(String(created.id));}
    }
    for(const old of existing){if(!keep.has(String(old.id)))await window.SHEMA_DB.deleteSermonSection(old.id);}
-   const refreshed={...saved,points:(await window.SHEMA_DB.loadSermonSections(saved.id)).filter(x=>x.section_type!=='source_study')};
+   const refreshed={...saved,points:(await window.SHEMA_DB.loadSermonSections(saved.id)).filter(x=>!(x.section_type==='note'&&x.title==='Estudo de origem'))};
    if(editingSermonId)sermons=sermons.map(x=>String(x.id)===String(editingSermonId)?refreshed:x);else sermons.unshift(refreshed);
    updateConnectionStatus('','Sincronizado');
   }else{
