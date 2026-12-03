@@ -138,16 +138,28 @@
         <label class="field-label">Título da mensagem<input class="field" id="sermonTitle" required placeholder="Ex.: A mão fiel"></label>
         <div class="form-grid">
           <label class="field-label">Texto bíblico<input class="field" id="sermonReference" placeholder="Ex.: Gênesis 26:1-12"></label>
-          <label class="field-label">Tipo de mensagem<select class="field" id="sermonType"><option>Expositiva</option><option>Textual</option><option>Temática</option><option>Narrativa</option><option>Devocional</option><option>Evangelística</option></select></label>
+          <label class="field-label">Tipo de mensagem<select class="field" id="sermonType"><option>Expositiva</option><option>Textual</option><option>Temática</option><option>Narrativa</option><option>Devocional</option><option>Evangelística</option><option>Ensino</option></select></label>
         </div>
-        <label class="field-label">Objetivo pastoral<textarea class="field textarea" id="sermonNote" rows="2" placeholder="O que você deseja comunicar com esta mensagem?"></textarea></label>
+        <div class="form-grid">
+          <label class="field-label">Status<select class="field" id="sermonStatus"><option value="Em construção">Em construção</option><option value="Rascunho">Rascunho</option><option value="Concluído">Concluído</option><option value="Pregado">Pregado</option><option value="Arquivado">Arquivado</option></select></label>
+          <label class="field-label">Série de mensagens<select class="field" id="sermonSeries"><option value="">Sem série vinculada</option></select></label>
+        </div>
+        <label class="field-label">Objetivo pastoral<textarea class="field textarea" id="sermonNote" rows="2" placeholder="O que você deseja que a igreja compreenda, creia ou pratique?"></textarea></label>
         <div class="form-grid">
           <label class="field-label">Tema<input class="field" id="sermonTheme" placeholder="Tema central"></label>
-          <label class="field-label">Proposição central<input class="field" id="sermonProposition" placeholder="A verdade principal do texto"></label>
+          <label class="field-label">Proposição central<input class="field" id="sermonProposition" placeholder="A verdade principal que governa a mensagem"></label>
         </div>
-        <label class="field-label">Introdução<textarea class="field textarea" id="sermonIntroduction" rows="3" placeholder="Apresente o assunto e conduza o ouvinte ao texto."></textarea></label>
-        <label class="field-label">Desenvolvimento<textarea class="field textarea" id="sermonDevelopment" rows="5" placeholder="Organize as divisões, explicações e aplicações da passagem."></textarea></label>
-        <label class="field-label">Conclusão<textarea class="field textarea" id="sermonConclusion" rows="3" placeholder="Retome a verdade central e conclua a mensagem."></textarea></label>
+        <label class="field-label">Estudo de origem<select class="field" id="sermonSourceStudy"><option value="">Nenhum estudo vinculado como contexto</option></select></label>
+        <div class="sermon-builder-ai"><div><strong>Assistente de construção</strong><small>Use o texto-base e, se desejar, um estudo exegético salvo para propor uma estrutura editável.</small></div><button type="button" class="btn btn-ghost" id="sermonGenerateAI">Gerar estrutura com IA</button></div>
+        <label class="field-label">Introdução<textarea class="field textarea" id="sermonIntroduction" rows="3" placeholder="Gancho, problema humano, contexto imediato e transição para a proposição."></textarea></label>
+        <section class="sermon-points-section">
+          <div class="sermon-points-heading"><div><strong>Divisões principais</strong><small>Organize cada movimento do texto com explicação, ilustração e aplicação.</small></div><button type="button" class="btn btn-ghost" id="addSermonPoint">+ Adicionar divisão</button></div>
+          <div id="sermonPoints" class="sermon-points-list"></div>
+        </section>
+        <label class="field-label">Desenvolvimento complementar<textarea class="field textarea" id="sermonDevelopment" rows="3" placeholder="Observações, transições e conexões que complementam as divisões acima."></textarea></label>
+        <label class="field-label">Conclusão<textarea class="field textarea" id="sermonConclusion" rows="3" placeholder="Retome a proposição, conduza ao clímax do texto e conclua em Cristo."></textarea></label>
+        <label class="field-label">Apelo / resposta pastoral<textarea class="field textarea" id="sermonAppeal" rows="2" placeholder="Convite à fé, arrependimento, obediência, consagração ou resposta coerente com o texto."></textarea></label>
+        <label class="field-label">Manuscrito completo<textarea class="field textarea" id="sermonManuscript" rows="6" placeholder="Opcional: desenvolva a mensagem em formato de texto corrido."></textarea></label>
         <label class="field-label">Notas privadas<textarea class="field textarea" id="sermonPrivateNotes" rows="2" placeholder="Anotações que pertencem somente a você."></textarea></label>
         <div class="modal-actions"><button type="button" class="btn btn-ghost" id="cancelModal">Cancelar</button><button type="submit" class="btn btn-primary">Criar mensagem <span data-icon="arrow-right"></span></button></div>
       </form>
