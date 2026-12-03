@@ -74,8 +74,8 @@ function shemaReadingPlanData(){
 }
 function shemaPlanCounts(plan){var total=(plan.items||[]).reduce(function(n,x){return n+Math.max(0,Number(x.to||x.from||1)-Number(x.from||1)+1)},0),done=(plan.completed||[]).length;return{total:total,done:Math.min(done,total),percent:total?Math.round(Math.min(done,total)/total*100):0}}
 function renderHomeReadingPlan(){
- var data=shemaReadingPlanData(),p=data.active;if(!p)return '<section class="home-reading-plan panel"><div><span class="eyebrow">PLANOS DE LEITURA</span><h3>Sua próxima jornada começa aqui</h3><p>Escolha um plano ou continue uma leitura organizada por livros.</p></div><button class="btn btn-primary" data-page="biblia">Explorar planos</button></section>';
- var c=shemaPlanCounts(p),status=p.status==='completed'?'Concluído':'Em andamento';
+ var data=shemaReadingPlanData(),p=data.active;if(!p)p=data.history.find(function(x){return x.status==='paused'||x.status==='active'});if(!p)return '<section class="home-reading-plan panel"><div><span class="eyebrow">PLANOS DE LEITURA</span><h3>Sua próxima jornada começa aqui</h3><p>Escolha um plano ou continue uma leitura organizada por livros.</p></div><button class="btn btn-primary" data-page="biblia">Explorar planos</button></section>';
+ var c=shemaPlanCounts(p),status=p.status==='completed'?'Concluído':(p.status==='paused'?'Pausado':'Em andamento');
  return '<section class="home-reading-plan panel"><div class="home-reading-plan-copy"><span class="eyebrow">SEU PLANO DE LEITURA · '+status.toUpperCase()+'</span><h3>'+escapeHTML(p.title)+'</h3><p>'+c.done+' de '+c.total+' capítulos concluídos</p><div class="home-plan-progress"><i style="width:'+c.percent+'%"></i></div></div><button class="btn btn-primary" data-page="biblia">'+(p.status==='completed'?'Ver plano':'Continuar leitura')+' →</button></section>';
 }
 function renderDiaryReadingPlans(){
@@ -363,6 +363,7 @@ function bindViewEvents(){
  view.querySelectorAll('[data-lesson-edit]').forEach(b=>b.addEventListener('click',()=>openTeachingEditor('lesson',b.dataset.lessonEdit)));
  view.querySelectorAll('[data-lesson-delete]').forEach(b=>b.addEventListener('click',()=>deleteTeachingRecord(b.dataset.lessonDelete,'lesson')));
  view.querySelectorAll('[data-lesson-progress]').forEach(b=>b.addEventListener('change',()=>updateTeachingProgress(b.dataset.lessonProgress,b.value)));
+ view.querySelectorAll('[data-plan-resume]').forEach(b=>b.addEventListener('click',()=>{window.SHEMA_BIBLE?.resumePlan(b.dataset.planResume);renderPage('biblia')}));
  view.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>renderPage(b.dataset.page)));
  view.querySelectorAll('[data-action="new-sermon"]').forEach(b=>b.addEventListener('click',()=>openSermonModal()));
  view.querySelectorAll('[data-action="new-study"]').forEach(b=>b.addEventListener('click',openStudyModal));
