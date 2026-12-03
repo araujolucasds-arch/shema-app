@@ -139,12 +139,14 @@ function extractGeminiResponse(data: Record<string, unknown>): { answer: string;
  }
  return {answer:texts.join('\\n\\n').trim(),citations:[...new Map(citations.map(x=>[x.url,x])).values()].slice(0,12)};
 }
-function mapGeminiError(status: number): { status: number; code: string; message: string } {
+function mapGeminiError(status: number, providerStatus: string): { status: number; code: string; message: string } {
   if (status === 400) return { status: 502, code: 'GEMINI_BAD_REQUEST', message: 'O Gemini recusou os parâmetros da solicitação. Confira o modelo configurado.' };
   if (status === 401 || status === 403) return { status: 503, code: 'GEMINI_KEY_OR_ACCESS_INVALID', message: 'O Gemini não aceitou a chave ou o projeto não tem permissão para utilizar a API.' };
-  if (status === 404) return { status: 503, code: 'GEMINI_MODEL_NOT_FOUND', message: 'O modelo Gemini configurado não está disponível para este projeto.' };
-  if (status === 429) return { status: 429, code: 'GEMINI_QUOTA_OR_RATE_LIMIT', message: 'O Gemini também atingiu seu limite de uso ou cota. Verifique o painel do Google AI Studio.' };
-  return { status: 502, code: 'GEMINI_UPSTREAM_ERROR', message: 'O serviço Gemini não conseguiu concluir a solicitação.' };
+  if (status === 404) return { status: 503, code: 'GEMINI_MODEL_NOT_FOUND', message: 'Os modelos Gemini configurados não estão disponíveis para este projeto. Confira o acesso à API no Google AI Studio.' };
+  if (status === 429) return { status: 429, code: 'GEMINI_QUOTA_OR_RATE_LIMIT', message: 'O Gemini também atingiu um limite de uso ou cota. Confira os limites do projeto no Google AI Studio.' };
+  if (status === 503 || providerStatus === 'UNAVAILABLE') return { status: 503, code: 'GEMINI_TEMPORARY_CAPACITY', message: 'O Gemini está com alta demanda neste momento. O Shema tentou novamente e acionou um modelo alternativo, mas nenhum deles respondeu. Tente novamente em instantes.' };
+  if (status === 408 || status === 504) return { status: 502, code: 'GEMINI_TIMEOUT', message: 'O Gemini demorou demais para responder. Tente novamente em instantes.' };
+  return { status: 502, code: 'GEMINI_UPSTREAM_ERROR', message: 'O serviço Gemini não conseguiu concluir a solicitação. Tente novamente em instantes.' };
 }
 
 async function runGeminiFallback(
@@ -156,22 +158,75 @@ async function runGeminiFallback(
  const key=normalizeProviderKey(rawGeminiKey??'');
  const keyDiagnostics={secretPresent:typeof rawGeminiKey==='string'&&rawGeminiKey.length>0,rawLength:rawGeminiKey?.length??0,normalizedLength:key.length,printableAscii:[...key].every(ch=>ch.charCodeAt(0)>=33&&ch.charCodeAt(0)<=126),expectedPrefix:key.startsWith('AQ.')||key.startsWith('AIza')};
  if(key.length<20||!keyDiagnostics.printableAscii){console.error('Gemini secret unavailable or invalid format',keyDiagnostics);return jsonResponse(503,{error:'A função não conseguiu ler uma GEMINI_API_KEY válida.',code:'GEMINI_SECRET_NOT_READABLE',diagnostics:keyDiagnostics,primaryError},origin);}
- const model=Deno.env.get('GEMINI_MODEL')||'gemini-3.5-flash-lite';
+ const configuredModel=(Deno.env.get('GEMINI_MODEL')||'').trim();
+ const model=configuredModel||'gemini-3.8-flash';
+ const backupModel=model==='gemini-3.8-flash'?'gemini-3.5-flash-lite':'gemini-3.8-flash';
+ const models=[...new Set([model,backupModel])];
  const research=taskType==='research';
  const instructions='Você é o Assistente Shema, copiloto de pesquisa bíblica, preparação de sermões e ensino cristão. Auxilie sem substituir a responsabilidade interpretativa, pastoral e espiritual do usuário.\\n\\n'+TASK_INSTRUCTIONS[taskType]+'\\n\\nResponda em português brasileiro. Não invente dados, citações, fontes ou consensos. Diferencie observação textual, interpretação, inferência e aplicação pastoral. Considere gênero literário, contexto imediato, contexto histórico-literário, intenção do autor e lugar da passagem no cânon. Quando houver divergências relevantes, explique-as com justiça e sinalize o que não foi possível verificar. '+(research?'A modalidade gratuita desta configuração não usa Google Search grounding. Não alegue ter feito pesquisa na internet nem invente URLs ou citações; informe quando uma fonte externa precisar ser verificada.':'');
  const historyText=history.map(m=>(m.role==='assistant'?'ASSISTENTE':'USUÁRIO')+': '+m.content).join('\\n\\n');
  const input=(historyText?('HISTÓRICO DA CONVERSA:\\n'+historyText+'\\n\\n'):'')+'SOLICITAÇÃO ATUAL:\\n'+prompt+contextBlock;
- const payload:Record<string,unknown>={model,input,system_instruction:instructions,store:false,generation_config:{max_output_tokens:research?4500:3500,temperature:0.7}};
- let response:Response;
- try{response=await fetch('https://generativelanguage.googleapis.com/v1beta/interactions',{method:'POST',headers:{'x-goog-api-key':key,'Content-Type':'application/json','Api-Revision':'2026-05-20'},body:JSON.stringify(payload),signal:AbortSignal.timeout(90000)});}
- catch(e){console.error('Gemini fallback network error',e instanceof Error?e.message:'unknown');return jsonResponse(502,{error:'Não foi possível conectar ao Gemini.',code:'GEMINI_NETWORK_ERROR',primaryError},origin);}
- let data:Record<string,unknown>={};try{data=await response.json() as Record<string,unknown>;}catch{data={};}
- if(!response.ok){const err=data.error&&typeof data.error==='object'?data.error as Record<string,unknown>:{};const providerStatus=typeof err.status==='string'?err.status:'';const providerMessage=typeof err.message==='string'?err.message:'';const mapped=mapGeminiError(response.status);console.error('Gemini fallback failed',{status:response.status,code:mapped.code,providerStatus,providerMessage:providerMessage.slice(0,500)});return jsonResponse(mapped.status,{error:mapped.message,code:mapped.code,providerStatus,providerMessage:providerMessage.slice(0,500),primaryError},origin);}
- const parsed=extractGeminiResponse(data);if(!parsed.answer)return jsonResponse(502,{error:'O Gemini não retornou um texto utilizável.',code:'GEMINI_EMPTY_RESPONSE',primaryError},origin);
+ const basePayload:Record<string,unknown>={input,system_instruction:instructions,store:false,generation_config:{max_output_tokens:research?4500:3500,temperature:0.7}};
+ let activeModel=model;
+ let response:Response|null=null;
+ let data:Record<string,unknown>={};
+ let lastStatus=0;
+ let lastProviderStatus='';
+ let lastProviderMessage='';
+ let lastNetworkError='';
+ let completed=false;
+ for(let modelIndex=0;modelIndex<models.length;modelIndex++){
+  const candidate=models[modelIndex];
+  activeModel=candidate;
+  const maxAttempts=modelIndex===0?2:1;
+  for(let attempt=1;attempt<=maxAttempts;attempt++){
+   try{
+    response=await fetch('https://generativelanguage.googleapis.com/v1beta/interactions',{
+     method:'POST',
+     headers:{'x-goog-api-key':key,'Content-Type':'application/json','Api-Revision':'2026-05-20'},
+     body:JSON.stringify({...basePayload,model:candidate}),
+     signal:AbortSignal.timeout(30000)
+    });
+    data={};
+    try{data=await response.json() as Record<string,unknown>;}catch{data={};}
+   }catch(e){
+    response=null;
+    lastNetworkError=e instanceof Error?e.message:'unknown';
+    console.warn('Gemini request failed; will retry or switch model.',{model:candidate,attempt,error:lastNetworkError.slice(0,250)});
+    if(attempt<maxAttempts){
+     await new Promise(resolve=>setTimeout(resolve,700+Math.floor(Math.random()*350)));
+     continue;
+    }
+    break;
+   }
+   if(response.ok){completed=true;break;}
+   const err=data.error&&typeof data.error==='object'?data.error as Record<string,unknown>:{};
+   lastStatus=response.status;
+   lastProviderStatus=typeof err.status==='string'?err.status:'';
+   lastProviderMessage=typeof err.message==='string'?err.message:'';
+   console.warn('Gemini model attempt failed.',{model:candidate,attempt,status:lastStatus,providerStatus:lastProviderStatus,providerMessage:lastProviderMessage.slice(0,300)});
+   if(response.status===503&&attempt<maxAttempts){
+    await new Promise(resolve=>setTimeout(resolve,700+Math.floor(Math.random()*350)));
+    continue;
+   }
+   if((response.status===429||response.status===503||response.status===404)&&modelIndex<models.length-1)break;
+   const mapped=mapGeminiError(response.status,lastProviderStatus);
+   return jsonResponse(mapped.status,{error:mapped.message,code:mapped.code,providerStatus:lastProviderStatus,providerMessage:lastProviderMessage.slice(0,500),model:candidate,primaryError},origin);
+  }
+  if(completed)break;
+ }
+ if(!completed){
+  if(lastStatus===0)return jsonResponse(502,{error:'Não foi possível conectar ao Gemini após tentar os modelos disponíveis. Verifique a conexão e tente novamente.',code:'GEMINI_NETWORK_ERROR',providerMessage:lastNetworkError.slice(0,300),primaryError},origin);
+  const mapped=mapGeminiError(lastStatus,lastProviderStatus);
+  console.error('All Gemini fallback models failed.',{models,status:lastStatus,providerStatus:lastProviderStatus,providerMessage:lastProviderMessage.slice(0,300)});
+  return jsonResponse(mapped.status,{error:mapped.message,code:mapped.code,providerStatus:lastProviderStatus,providerMessage:lastProviderMessage.slice(0,500),model:activeModel,primaryError},origin);
+ }
+ const parsed=extractGeminiResponse(data);
+ if(!parsed.answer)return jsonResponse(502,{error:'O Gemini não retornou um texto utilizável. Tente novamente.',code:'GEMINI_EMPTY_RESPONSE',model:activeModel,primaryError},origin);
  const usage=data.usage&&typeof data.usage==='object'?data.usage as Record<string,unknown>:{};
- const {data:historyRow,error:historyError}=await supabase.from('ai_generations').insert({owner_id:userId,task_type:taskType==='assist'?'other':taskType,model_provider:'gemini',model_name:model,prompt_summary:prompt.slice(0,300),input_context:{task_type:taskType,context_keys:Object.keys(context),fallback_used:true,primary_error:primaryError},output_content:parsed.answer,source_references:parsed.citations,status:'completed'}).select('id').single();
+ const {data:historyRow,error:historyError}=await supabase.from('ai_generations').insert({owner_id:userId,task_type:taskType==='assist'?'other':taskType,model_provider:'gemini',model_name:activeModel,prompt_summary:prompt.slice(0,300),input_context:{task_type:taskType,context_keys:Object.keys(context),fallback_used:true,primary_error:primaryError,model_failover:activeModel!==model},output_content:parsed.answer,source_references:parsed.citations,status:'completed'}).select('id').single();
  if(historyError)console.error('Gemini history could not be saved',historyError.message);
- return jsonResponse(200,{answer:parsed.answer,citations:parsed.citations,provider:'gemini',model,fallbackUsed:true,fallbackReason:primaryError,requestId:typeof data.id==='string'?data.id:null,usage:{inputTokens:typeof usage.input_tokens==='number'?usage.input_tokens:null,outputTokens:typeof usage.output_tokens==='number'?usage.output_tokens:null,totalTokens:typeof usage.total_tokens==='number'?usage.total_tokens:null},historySaved:!historyError,generationId:historyRow?.id??null,quota:quotaData},origin);
+ return jsonResponse(200,{answer:parsed.answer,citations:parsed.citations,provider:'gemini',model:activeModel,fallbackUsed:true,fallbackReason:primaryError,modelFailover:activeModel!==model,requestId:typeof data.id==='string'?data.id:null,usage:{inputTokens:typeof usage.input_tokens==='number'?usage.input_tokens:null,outputTokens:typeof usage.output_tokens==='number'?usage.output_tokens:null,totalTokens:typeof usage.total_tokens==='number'?usage.total_tokens:null},historySaved:!historyError,generationId:historyRow?.id??null,quota:quotaData},origin);
 }
 Deno.serve(async (request: Request) => {
   const origin = request.headers.get('Origin');
