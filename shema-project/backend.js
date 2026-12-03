@@ -1249,6 +1249,90 @@
     // PERFIL
     // -------------------------------------------------------
 
+    async loadBibleReadingData() {
+      const supabase = requireClient();
+      const userId = await getUserId();
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('app_preferences')
+        .eq('id', userId)
+        .maybeSingle();
+      if (error) throw error;
+      const preferences = data && data.app_preferences && typeof data.app_preferences === 'object'
+        ? data.app_preferences : {};
+      return preferences.bibleReading || null;
+    },
+
+    async saveBibleReadingData(value) {
+      const supabase = requireClient();
+      const userId = await getUserId();
+      const { data: current, error: readError } = await supabase
+        .from('profiles')
+        .select('app_preferences')
+        .eq('id', userId)
+        .maybeSingle();
+      if (readError) throw readError;
+      const preferences = current && current.app_preferences && typeof current.app_preferences === 'object'
+        ? current.app_preferences : {};
+      const { data, error } = await supabase
+        .from('profiles')
+        .update({
+          app_preferences: Object.assign({}, preferences, { bibleReading: value }),
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', userId)
+        .select('app_preferences')
+        .single();
+      if (error) throw error;
+      return data && data.app_preferences ? data.app_preferences.bibleReading : value;
+    },
+
+    async listBibleVersionFiles() {
+      const supabase = requireClient();
+      const userId = await getUserId();
+      const folder = userId + '/bible-versions';
+      const { data, error } = await supabase.storage
+        .from('shema-private')
+        .list(folder, { limit: 100, sortBy: { column: 'name', order: 'asc' } });
+      if (error) throw error;
+      return (data || [])
+        .filter(file => file && file.name && /\\.json$/i.test(file.name))
+        .map(file => ({
+          name: file.name,
+          path: folder + '/' + file.name,
+          updatedAt: file.updated_at || file.created_at || null
+        }));
+    },
+
+    async uploadBibleVersion(version) {
+      const supabase = requireClient();
+      const userId = await getUserId();
+      if (!version || typeof version.slug !== 'string' || !Array.isArray(version.books)) {
+        throw new Error('A versão bíblica está em um formato inválido para sincronização.');
+      }
+      const safeSlug = version.slug.replace(/[^a-z0-9-]/gi, '-');
+      const path = userId + '/bible-versions/' + safeSlug + '.json';
+      const payload = Object.assign({}, version, { updatedAt: version.updatedAt || new Date().toISOString() });
+      const file = new Blob([JSON.stringify(payload)], { type: 'text/plain;charset=utf-8' });
+      const { error } = await supabase.storage
+        .from('shema-private')
+        .upload(path, file, { contentType: 'text/plain', upsert: true });
+      if (error) throw error;
+      return { path, version: payload };
+    },
+
+    async downloadBibleVersion(path) {
+      const supabase = requireClient();
+      await getUserId();
+      const { data, error } = await supabase.storage.from('shema-private').download(path);
+      if (error) throw error;
+      const version = JSON.parse(await data.text());
+      if (!version || typeof version.slug !== 'string' || !Array.isArray(version.books) || !version.books.length) {
+        throw new Error('Uma tradução sincronizada está em formato inválido.');
+      }
+      return version;
+    },
+
     async loadProfile() {
       const supabase = requireClient();
       const userId = await getUserId();
