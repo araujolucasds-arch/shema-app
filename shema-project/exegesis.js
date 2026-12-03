@@ -23,7 +23,7 @@
       <section class="exegesis-lab" id="exegesisLab" hidden>
        <div class="exegesis-lab-head"><div><strong>Ferramentas de aprofundamento</strong><small>Investigue dimensões específicas da passagem e registre os resultados no mesmo estudo.</small></div></div>
        <div class="exegesis-lab-controls"><label for="exegesisTool">Área de investigação</label>
-        <select class="field" id="exegesisTool"><option value="historical">Contexto histórico, cultural e geográfico</option><option value="languages">Hebraico e grego — análise lexical e sintática</option><option value="connections">Conexões bíblicas e intertextualidade</option><option value="review">Revisor exegético — testar a interpretação</option><option value="sources">Fontes, evidências e bibliografia</option></select>
+        <select class="field" id="exegesisTool"><option value="atlas">Atlas bíblico — lugares, rotas e geografia</option><option value="historical">Contexto histórico, cultural e geográfico</option><option value="archaeology">História e arqueologia bíblica</option><option value="languages">Hebraico e grego — análise lexical e sintática</option><option value="connections">Conexões bíblicas e intertextualidade</option><option value="review">Revisor exegético — testar a interpretação</option><option value="sources">Fontes, evidências e bibliografia</option><option value="theology">Síntese teológica e cristocêntrica</option></select>
         <button type="button" class="btn btn-primary" id="exegesisToolRun">Investigar esta área ↗</button>
        </div><div class="exegesis-tool-status" id="exegesisToolStatus" aria-live="polite"></div><div class="exegesis-tool-results" id="exegesisToolResults"></div>
       </section>
@@ -37,10 +37,8 @@
  function status(msg,kind=''){const e=$('#exegesisStatus');if(e){e.className='exegesis-status '+kind;e.textContent=msg;}}
  function close(){const e=$('#exegesisModal');if(e)e.hidden=true;document.body.classList.remove('exegesis-open');draft=null;busy=false;}
  function show(){modal().hidden=false;document.body.classList.add('exegesis-open');}
- function citationMarkup(items){
-  if(!Array.isArray(items)||!items.length)return '<div class="exegesis-no-citations">Nenhuma fonte externa foi retornada nesta geração. Confira referências bibliográficas antes de citar.</div>';
-  return '<section class="exegesis-citations"><h3>Fontes consultadas pela pesquisa</h3>'+items.map(x=>'<a href="'+esc(x.url)+'" target="_blank" rel="noopener noreferrer"><span>'+esc(x.title||x.url)+'</span><small>'+esc(x.url)+'</small> ↗</a>').join('')+'</section>';
- }
+ function safeResearchUrl(value){try{const u=new URL(String(value||''));if(!['http:','https:'].includes(u.protocol))return '';u.hash='';if(u.pathname.length>1)u.pathname=u.pathname.replace(/\/+$/,'');return u.toString();}catch(_){return '';}}
+ function citationMarkup(items){const safe=(Array.isArray(items)?items:[]).map(x=>({...x,url:safeResearchUrl(x?.url)})).filter(x=>x.url);if(!safe.length)return '<div class="exegesis-no-citations">Nenhuma fonte externa verificável foi retornada nesta geração. Confira referências bibliográficas antes de citar.</div>';return '<section class="exegesis-citations"><h3>Fontes e materiais para conferência</h3>'+safe.map(x=>'<a href="'+esc(x.url)+'" target="_blank" rel="noopener noreferrer"><span>'+esc(x.title||x.url)+'</span><small>'+esc(x.url)+'</small> ↗</a>').join('')+'</section>';}
  function startNew(study){
   modal();draft=null;targetStudyId=study?.id||null;$('#exegesisTitle').textContent=study?'Ampliar pesquisa':'Novo dossiê exegético';
   $('#exegesisStudyTitle').value=study?.title||'';$('#exegesisReference').value=study?.passage_reference||'';
@@ -82,48 +80,38 @@
   }catch(err){status(err?.message||'Não foi possível concluir a pesquisa.','error');}
   finally{busy=false;btn.disabled=false;btn.textContent='Gerar novamente';}
  }
+ function normalizeResearchUrl(value){try{const u=new URL(String(value||''));if(!['http:','https:'].includes(u.protocol))return '';u.hash='';if(u.pathname.length>1)u.pathname=u.pathname.replace(/\/+$/,'');return u.toString();}catch(_){return '';}}
  async function registerBibliography(studyId){
-  const refs=[...(draft.citations||[]),...(draft.deepResearch||[]).flatMap(x=>x.citations||[])];
-  const unique=[...new Map(refs.filter(x=>x&&/^https?:\/\//i.test(String(x.url||''))).map(x=>[String(x.url).replace(/#.*$/,'').replace(/\/$/,''),x])).values()];
-  if(!unique.length)return {created:0,skipped:0};
-  let sources=[],citations=[];
-  try{[sources,citations]=await Promise.all([window.SHEMA_DB.loadSources(),window.SHEMA_DB.loadSourceCitations({studyId})]);}
-  catch(err){console.warn('Shema bibliography preload failed',err);return {created:0,skipped:unique.length,warning:true};}
-  let created=0,skipped=0;
-  for(const ref of unique){
-   const url=String(ref.url).replace(/#.*$/,'').replace(/\/$/,'');
-   let source=sources.find(x=>String(x.url||'').replace(/#.*$/,'').replace(/\/$/,'')===url);
-   try{
-    if(!source){
-     source=await window.SHEMA_DB.createSource({title:String(ref.title||url).slice(0,500),source_type:'website',url,personal_notes:'Fonte identificada pela pesquisa exegética do Shema. Verifique autoria, instituição responsável e pertinência antes de utilizar como referência acadêmica.'});
-     sources.unshift(source);created++;
-     if(typeof libraryData!=='undefined'){libraryData.sources=libraryData.sources||[];libraryData.sources=[source,...libraryData.sources.filter(x=>String(x.id)!==String(source.id))];}
-    }
-    if(citations.some(x=>String(x.source_id)===String(source.id)&&String(x.study_id)===String(studyId))){skipped++;continue;}
-    const citation=await window.SHEMA_DB.createSourceCitation({sourceId:source.id,studyId,note:'Fonte retornada na pesquisa exegética. Confira o conteúdo original e registre localização ou citação específica antes de uso acadêmico.'});
-    citations.unshift(citation);
-    if(typeof libraryData!=='undefined'){libraryData.citations=libraryData.citations||[];libraryData.citations=[citation,...libraryData.citations.filter(x=>String(x.id)!==String(citation.id))];}
-   }catch(err){console.warn('Shema bibliography item skipped',url,err);skipped++;}
-  }
-  return {created,skipped};
+  const all=[...(draft.citations||[]),...(draft.deepResearch||[]).flatMap(item=>(item.citations||[]).map(ref=>({...ref,researchModule:item.type||'research'})))];
+  const unique=[...new Map(all.map(ref=>{const url=normalizeResearchUrl(ref?.url);return [url,url?{...ref,url}:null];}).filter(([url,ref])=>url&&ref)).values()];
+  if(!unique.length)return {created:0,linked:0,skipped:0,failed:0};
+  let sources=[],citations=[];try{[sources,citations]=await Promise.all([window.SHEMA_DB.loadSources(),window.SHEMA_DB.loadSourceCitations({studyId})]);}catch(err){console.warn('Shema bibliography preload failed',err);return {created:0,linked:0,skipped:0,failed:unique.length,warning:true};}
+  let created=0,linked=0,skipped=0,failed=0;
+  for(const ref of unique){const url=ref.url;let source=sources.find(item=>normalizeResearchUrl(item.url)===url);try{
+   if(!source){source=await window.SHEMA_DB.createSource({title:String(ref.title||url).slice(0,500),source_type:'website',url,personal_notes:'Fonte identificada pela pesquisa do Shema. Confira autoria, instituição e conteúdo original antes de citar academicamente.'});sources.unshift(source);created++;}
+   if(typeof libraryData!=='undefined'){libraryData.sources=libraryData.sources||[];if(!libraryData.sources.some(item=>String(item.id)===String(source.id)))libraryData.sources.unshift(source);}
+   if(citations.some(item=>String(item.source_id)===String(source.id)&&String(item.study_id)===String(studyId))){skipped++;continue;}
+   const citation=await window.SHEMA_DB.createSourceCitation({sourceId:source.id,studyId,note:'Associada automaticamente pelo Shema à pesquisa exegética. Confira a fonte original e registre página ou trecho específico antes de uso acadêmico.'});citations.unshift(citation);linked++;if(typeof libraryData!=='undefined'){libraryData.citations=libraryData.citations||[];libraryData.citations.unshift(citation);}
+  }catch(err){console.warn('Shema bibliography item skipped',url,err);failed++;}}
+  return {created,linked,skipped,failed,warning:failed>0};
  }
  async function save(){
   if(!draft?.answer)return;const btn=$('#exegesisSave');btn.disabled=true;btn.textContent='Salvando…';
   try{
    const existing=draft.studyId?(cloudStudies||[]).find(x=>String(x.id)===String(draft.studyId)):null;
    const old=existing?.research_data||existing?.researchData||{};
-   const payload={title:draft.title,passageReference:draft.reference,studyType:'exegetical',summary:draft.answer.slice(0,1800),researchData:{...old,dossier:draft.answer,citations:draft.citations,deepResearch:draft.deepResearch||[],generatedAt:draft.generatedAt,formatVersion:3}};
+   const researchIndex={version:1,modules:(draft.deepResearch||[]).map(item=>({type:item.type||'research',title:item.title||toolTitles[item.type]||'Pesquisa complementar',generatedAt:item.generatedAt||null,citationCount:(item.citations||[]).length})),references:[],bibliography:[...(draft.citations||[]),...(draft.deepResearch||[]).flatMap(item=>item.citations||[])].filter(item=>normalizeResearchUrl(item.url)).map(item=>({title:item.title||'Fonte sem título',url:normalizeResearchUrl(item.url)}))};researchIndex.bibliography=[...new Map(researchIndex.bibliography.map(item=>[item.url,item])).values()];const payload={title:draft.title,passageReference:draft.reference,studyType:'exegetical',summary:draft.answer.slice(0,1800),researchData:{...old,dossier:draft.answer,citations:draft.citations,deepResearch:draft.deepResearch||[],researchIndex,generatedAt:draft.generatedAt,formatVersion:4}};
    const saved=existing?await window.SHEMA_DB.updateStudy(existing.id,payload):await window.SHEMA_DB.createStudy(payload);
    cloudStudies=cloudStudies||[];cloudStudies=cloudStudies.filter(x=>String(x.id)!==String(saved.id));cloudStudies.unshift(saved);
    draft.studyId=saved.id;
    const bibliography=await registerBibliography(saved.id);
-   const message=bibliography.warning?'Dossiê salvo. Não foi possível sincronizar a bibliografia automaticamente; as fontes continuam registradas no dossiê.':'Dossiê salvo. '+bibliography.created+' fonte(s) nova(s) cadastrada(s) na Biblioteca; '+bibliography.skipped+' item(ns) já existente(s) ou não sincronizado(s).';
+   const message=bibliography.warning?'Dossiê salvo com '+bibliography.linked+' referência(s) vinculada(s); '+bibliography.failed+' falha(s) de sincronização. Confira o acervo.':'Dossiê salvo. '+bibliography.created+' fonte(s) nova(s), '+bibliography.linked+' referência(s) vinculada(s) e '+bibliography.skipped+' vínculo(s) já existente(s).';
    status(message+' Você pode transformar a pesquisa em uma mensagem.','success');btn.hidden=true;$('#exegesisGenerate').hidden=true;$('#exegesisToSermon').hidden=false;
    if(typeof window.toast==='function')window.toast('Dossiê e bibliografia salvos no acervo.');window.SHEMA_CONNECTIONS?.refresh?.();window.SHEMA_RESEARCH?.refresh?.();
   }catch(err){status('Não foi possível salvar: '+(err?.message||'erro de conexão'),'error');btn.disabled=false;btn.textContent='Tentar salvar novamente';}
  }
 
- const toolTitles={historical:'Contexto histórico, cultural e geográfico',languages:'Hebraico e grego',connections:'Referências cruzadas e intertextualidade',review:'Revisão crítica da exegese',sources:'Fontes, evidências e bibliografia'};
+ const toolTitles={atlas:'Atlas bíblico: lugares, regiões e rotas',historical:'Contexto histórico, cultural e geográfico',archaeology:'História e arqueologia bíblica',languages:'Hebraico e grego',connections:'Referências cruzadas e intertextualidade',review:'Revisão crítica da exegese',sources:'Fontes, evidências e bibliografia',theology:'Síntese teológica e cristocêntrica'};
  function renderDeepResearch(items){
   const root=$('#exegesisToolResults');if(!root)return;
   root.innerHTML=(Array.isArray(items)?items:[]).map((item,index)=>'<details class="exegesis-tool-card" '+(index===0?'open':'')+'><summary><span>'+esc(toolTitles[item.type]||item.title||'Investigação complementar')+'</span><small>'+(item.generatedAt?new Date(item.generatedAt).toLocaleDateString('pt-BR'):'')+'</small></summary><div class="exegesis-rendered">'+markdown(item.answer||'')+'</div>'+citationMarkup(item.citations||[])+'</details>').join('');
@@ -131,11 +119,14 @@
  function toolPrompt(type){
   const common='Passagem: '+draft.reference+'. Título: '+draft.title+'.\n\nDossiê exegético de base:\n'+draft.answer.slice(0,3800);
   const prompts={
-   historical:'Investigue contexto histórico, cultural, social, político, religioso e geográfico. Separe fatos estabelecidos, hipóteses e debates. Explique como cada dado ilumina o sentido original. Não invente dados arqueológicos, datas ou costumes. Inclua fontes consultadas com URL.\n\n'+common,
+   atlas:"Pesquise a geografia bíblica da passagem. Identifique lugares relevantes, nomes antigos, identificação moderna quando segura, região histórica, relevo, hidrografia e importância estratégica. Organize tabela com local, referência bíblica, localização, relevância narrativa e grau de confiança. Descreva rotas e distâncias apenas quando verificáveis; não invente coordenadas. Diferencie locais consensuais de identificações disputadas. Inclua fontes e URLs; declare lacunas.\\n\\n"+common,
+   historical:'Investigue contexto histórico, cultural, social, político, religioso e geográfico. Separe fatos estabelecidos, hipóteses e debates. Explique como cada dado ilumina o sentido original. Não invente dados arqueológicos, datas ou costumes. Inclua fontes consultadas com URL.\\n\\n'+common,
+   archaeology:"Investigue evidências arqueológicas relacionadas à passagem: sítios, inscrições, artefatos, estratos, datação e método quando disponíveis. Explique contexto de descoberta, interpretação acadêmica, limites probatórios e debates. Distinga evidência direta, contexto comparativo e hipótese. Não invente achados, datas ou consenso. Cite instituições e publicações acadêmicas com URLs verificáveis. Se não houver relação arqueológica direta, declare isso.\\n\\n"+common,
    languages:'Analise os idiomas originais somente onde contribuam para interpretar a passagem. Informe forma original, transliteração, lema, morfologia, sintaxe e faixa semântica contextual. Compare usos relevantes no livro e no corpus bíblico. Não invente parsing, raízes ou significados. Diferencie dado lexical de interpretação; declare limites de verificação. Inclua fontes consultadas com URL.\n\n'+common,
    connections:'Construa um estudo de referências cruzadas da passagem. Organize cada relação por referência bíblica, classificação (citação explícita, alusão provável, eco verbal/literário, paralelo narrativo ou temático-canônico), evidência textual concreta, contexto da passagem relacionada e contribuição para a interpretação do texto-base. Indique grau de confiança e explique quando a relação for apenas temática. Priorize conexões sustentadas por vocabulário, estrutura, sequência narrativa ou uso canônico demonstrável. Não confunda semelhança de palavras com dependência literária, não force tipologia e não liste versículos sem explicar a relação. Inclua fontes verificáveis quando disponíveis.\n\n'+common,
    review:'Atue como revisor exegético rigoroso. Teste a interpretação à luz do texto, contexto imediato, estrutura, gênero, intenção autoral, dados históricos e idiomas originais. Identifique afirmações sem evidência, saltos lógicos, anacronismos, alegorias/tipologias forçadas, aplicações desconectadas, pontos fortes, divergências legítimas e perguntas abertas. Para cada problema, cite a afirmação, explique o problema e proponha revisão. Não trate tradição denominacional como consenso universal.\n\n'+common,
-   sources:'Audite as fontes e evidências necessárias para sustentar o dossiê. Pesquise fontes primárias, instituições acadêmicas, editoras reconhecidas, léxicos e comentários especializados. Organize bibliografia comentada com autor/instituição, título, tipo de fonte, URL e afirmação que pode sustentar. Separe fontes efetivamente consultadas de recomendações para consulta posterior. Nunca invente livros, autores, páginas, URLs ou citações. Aponte afirmações sem sustentação.\n\n'+common
+   sources:'Audite as fontes e evidências necessárias para sustentar o dossiê. Pesquise fontes primárias, instituições acadêmicas, editoras reconhecidas, léxicos e comentários especializados. Organize bibliografia comentada com autor/instituição, título, tipo de fonte, URL e afirmação que pode sustentar. Separe fontes efetivamente consultadas de recomendações para consulta posterior. Nunca invente livros, autores, páginas, URLs ou citações. Aponte afirmações sem sustentação.\n\n'+common,
+   theology:"Elabore uma síntese teológica da passagem em seu contexto imediato e no cânon bíblico. Distinga a ênfase do autor, os temas do livro e a síntese canônica. Analise a relação com Cristo sem forçar alegorias ou tipologias. Quando o texto sustentar, explore implicações pneumatológicas e pentecostais com cuidado exegético, sem impor conclusões denominacionais. Diferencie consenso, posições interpretativas e inferências. Termine com aplicações pastorais decorrentes do sentido do texto. Cite fontes verificáveis e URLs quando disponíveis.\\n\\n"+common
   };return prompts[type]||prompts.historical;
  }
  async function runTool(){
