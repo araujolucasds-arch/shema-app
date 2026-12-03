@@ -85,6 +85,47 @@ function renderDiaryReadingPlans(){
  return '<section class="panel diary-reading-plans"><div class="toolbar"><div><h2>Planos de leitura</h2><p class="panel-sub">Acompanhe o progresso e o status das suas jornadas bíblicas.</p></div><span class="status-badge">'+history.length+' plano(s)</span></div><div class="diary-plan-list">'+history.map(function(p){var c=shemaPlanCounts(p),status=p.status==='completed'?'Concluído':(p.status==='paused'?'Pausado':'Em andamento'),cls=p.status==='completed'?'complete':(p.status==='paused'?'paused':'active');return '<article class="diary-plan-card"><div class="diary-plan-card-head"><div><span class="eyebrow">PLANO DE LEITURA</span><h3>'+escapeHTML(p.title)+'</h3></div><span class="diary-plan-status '+cls+'">'+status+'</span></div><div class="diary-plan-progress"><i style="width:'+c.percent+'%"></i></div><div class="diary-plan-meta"><span>'+c.done+' de '+c.total+' capítulos</span><span>'+c.percent+'% concluído</span></div>'+(active&&active.id===p.id?'<button class="text-link" data-page="biblia">Continuar na Bíblia →</button>':(p.status==='completed'?'<small>Jornada finalizada</small>':'<button class="text-link" data-plan-resume="'+escapeHTML(p.id)+'">Retomar plano →</button>'))+'</article>'}).join('')+'</div></section>';
 }
 
+
+const shemaDailyVerses=[
+ ['Salmos', 'psalms', 23, 1],['Lamentações','lamentations',3,22],['Filipenses','philippians',4,6],
+ ['João','john',15,5],['Romanos','romans',8,28],['Isaías','isaiah',41,10],['Mateus','matthew',11,28],
+ ['Salmos','psalms',46,1],['Provérbios','proverbs',3,5],['Josué','joshua',1,9],['2 Coríntios','2-corinthians',12,9],
+ ['Hebreus','hebrews',4,16],['Salmos','psalms',121,1],['Romanos','romans',12,2],['João','john',14,27],
+ ['Salmos','psalms',37,5],['1 Pedro','1-peter',5,7],['Tiago','james',1,5],['Mateus','matthew',6,33],
+ ['Salmos','psalms',119,105],['Gálatas','galatians',5,22],['Efésios','ephesians',2,10],['1 Tessalonicenses','1-thessalonians',5,16],
+ ['Salmos','psalms',34,8],['Marcos','mark',10,45],['João','john',11,25],['Deuteronômio','deuteronomy',31,8],
+ ['Colossenses','colossians',3,16],['1 Coríntios','1-corinthians',13,13],['Salmos','psalms',30,5],['Apocalipse','revelation',21,4]
+];
+function shemaLocalDateKey(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function shemaDayOfYear(){const d=new Date();const start=new Date(d.getFullYear(),0,0);return Math.floor((d-start)/86400000)}
+function renderDailyVerse(){
+ const cached=(()=>{try{return JSON.parse(localStorage.getItem('shema-daily-verse-v1')||'null')}catch(_){return null}})();
+ const dateKey=shemaLocalDateKey();
+ const initial=cached&&cached.date===dateKey?cached:null;
+ return '<section class="home-daily-verse surface" id="homeDailyVerse" data-date="'+dateKey+'"><div class="daily-verse-art" aria-hidden="true"></div><div class="daily-verse-content"><div class="daily-verse-kicker"><span>✦</span> VERSÍCULO DO DIA <time>'+new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long'})+'</time></div><blockquote id="dailyVerseText">'+(initial?escapeHTML(initial.text):'Preparando a leitura de hoje…')+'</blockquote><div class="daily-verse-reference" id="dailyVerseReference">'+(initial?escapeHTML(initial.reference):'')+'</div><div class="daily-verse-footer"><small id="dailyVerseSource">'+(initial?escapeHTML(initial.source||'Almeida Livre · Midvash'):'Fonte bíblica: Almeida Livre · Midvash')+'</small><button class="text-link" id="dailyVerseOpen" data-daily-verse-open="'+(initial?escapeHTML(initial.reference):'')+'" '+(initial?'':'disabled')+'>Ler no contexto →</button></div></div></section>';
+}
+async function loadDailyVerse(){
+ const host=document.getElementById('homeDailyVerse');if(!host)return;
+ const dateKey=host.dataset.date, cached=(()=>{try{return JSON.parse(localStorage.getItem('shema-daily-verse-v1')||'null')}catch(_){return null}})();
+ if(cached&&cached.date===dateKey){const btn=document.getElementById('dailyVerseOpen');if(btn)btn.dataset.dailyVerseOpen=cached.reference;return;}
+ const item=shemaDailyVerses[shemaDayOfYear()%shemaDailyVerses.length],reference=item[0]+' '+item[2]+':'+item[3];
+ try{
+  const response=await fetch('https://api.midvash.com/v1/almeida-livre/'+encodeURIComponent(item[1])+'/'+item[2]+'?locale=pt-br',{headers:{Accept:'application/json'}});
+  if(!response.ok)throw new Error('Fonte indisponível');
+  const payload=await response.json(),verses=payload&&payload.data&&payload.data.verses;
+  const text=Array.isArray(verses)?String(verses[item[3]-1]||'').trim():'';
+  if(!text)throw new Error('Texto não encontrado');
+  const value={date:dateKey,reference:reference,text:text,source:'Almeida Livre · Midvash'};
+  try{localStorage.setItem('shema-daily-verse-v1',JSON.stringify(value))}catch(_){}
+  const quote=document.getElementById('dailyVerseText'),ref=document.getElementById('dailyVerseReference'),source=document.getElementById('dailyVerseSource'),btn=document.getElementById('dailyVerseOpen');
+  if(quote)quote.textContent=text;if(ref)ref.textContent=reference;if(source)source.textContent=value.source;if(btn){btn.dataset.dailyVerseOpen=reference;btn.disabled=false;}
+ }catch(_){
+  const quote=document.getElementById('dailyVerseText'),ref=document.getElementById('dailyVerseReference'),source=document.getElementById('dailyVerseSource');
+  if(quote)quote.textContent='Reserve alguns minutos para ler e meditar na Palavra de Deus.';if(ref)ref.textContent=reference;if(source)source.textContent='Referência sugerida · Conecte-se à internet para carregar o texto.';
+  const btn=document.getElementById('dailyVerseOpen');if(btn){btn.dataset.dailyVerseOpen=reference;btn.disabled=false;}
+ }
+}
+
 function renderHome(){
  const studies=cloudStudies.filter(function(x){var d=x.researchData||x.research_data||{};return !['devotional_entry','prayer_entry','reading_entry'].includes(d.shemaKind)}).slice().sort(function(a,b){return new Date(b.updated_at||b.created_at||0)-new Date(a.updated_at||a.created_at||0)});
  const latestStudy=studies[0],latestSermon=sermons.slice().sort(function(a,b){return new Date(b.updated_at||b.created_at||b.date||0)-new Date(a.updated_at||a.created_at||a.date||0)})[0];
@@ -96,10 +137,11 @@ function renderHome(){
  return pageHeading('Olá, '+escapeHTML(userDisplayName())+'!','Que a Palavra de Deus guie o seu estudo e o seu ministério hoje.')+
  '<section class="dashboard-grid"><div class="hero-card"><span class="hero-tag"><i></i> '+(latestStudy?'ESTUDO MAIS RECENTE':'LABORATÓRIO BÍBLICO')+'</span><h2>'+studyTitle+'</h2><div class="reference">'+studyRef+'</div>'+studyAction+'</div>'+
  '<div class="right-stack"><section class="surface upcoming"><div class="card-heading"><h3>Próximos compromissos</h3><button class="text-link" data-page="agenda">Ver agenda →</button></div>'+(activeUser?cloudEvents.filter(function(e){return new Date(e.starts_at)>=new Date()}).sort(function(a,b){return new Date(a.starts_at)-new Date(b.starts_at)}).slice(0,3).map(eventDisplay).join(''):'')+'<div class="empty-state" '+(activeUser&&cloudEvents.some(function(e){return new Date(e.starts_at)>=new Date()})?'hidden':'')+'>Nenhum compromisso futuro registrado.</div></section>'+
- '<section class="surface home-ministry-stats"><div><strong>'+readings+'</strong><small>leituras</small></div><div><strong>'+devotionals+'</strong><small>devocionais</small></div><div><strong>'+prayers+'</strong><small>orações</small></div></section></div></section>'+
+ '<section class="surface home-ministry-stats" aria-label="Registros do diário espiritual"><div><strong>'+readings+'</strong><small>leituras</small></div><div><strong>'+devotionals+'</strong><small>devocionais</small></div><div><strong>'+prayers+'</strong><small>orações</small></div></section></div></section>'+
  renderHomeReadingPlan()+
+ renderDailyVerse()+
  '<section class="quick-actions"><button class="quick-card" data-page="biblia"><span class="quick-icon">'+svg('book')+'</span><span><strong>Abrir a Bíblia</strong><small>Continuar leitura</small></span></button><button class="quick-card" data-page="estudo"><span class="quick-icon lime">'+svg('microscope')+'</span><span><strong>Iniciar estudo</strong><small>Investigar uma passagem</small></span></button><button class="quick-card" data-action="new-sermon"><span class="quick-icon">'+svg('pen')+'</span><span><strong>Criar sermão</strong><small>Começar uma mensagem</small></span></button><button class="quick-card" data-page="assistente"><span class="quick-icon lime">'+svg('sparkles')+'</span><span><strong>Perguntar à IA</strong><small>Pesquisar e desenvolver</small></span></button></section>'+
- '<section class="lower-grid"><section class="surface recent-card"><div class="card-heading"><h3>Mensagens recentes</h3><button class="text-link" data-page="sermoes">Ver todas →</button></div><div class="recent-list">'+(sermons.slice(0,3).map(function(s,i){return '<article class="recent-item"><div class="recent-thumb"><span class="thumb-type">SERMÃO</span></div><div class="recent-body"><strong>'+escapeHTML(s.title)+'</strong><small>'+escapeHTML(s.reference||'Texto bíblico não definido')+'</small></div><button class="text-link" data-action="open-sermon" data-id="'+escapeHTML(s.id)+'">Abrir →</button></article>'}).join('')||'<div class="empty-state">Seus sermões salvos aparecerão aqui.</div>')+'</div></section>'+
+ '<section class="lower-grid"><section class="surface recent-card"><div class="card-heading"><h3>Mensagens recentes</h3><button class="text-link" data-page="sermoes">Ver todas →</button></div><div class="recent-list">'+(sermons.slice(0,3).map(function(s,i){var photos=['https://images.unsplash.com/photo-1504052434569-70ad5836ab65?auto=format&fit=crop&w=720&q=82','https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=720&q=82','https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=720&q=82'];return '<article class="recent-item"><div class="recent-thumb"><img src="'+photos[i%photos.length]+'" alt="Imagem ilustrativa para '+escapeHTML(s.title)+'" loading="lazy"><span class="thumb-type">SERMÃO</span></div><div class="recent-body"><strong>'+escapeHTML(s.title)+'</strong><small>'+escapeHTML(s.reference||'Texto bíblico não definido')+'</small></div><button class="text-link" data-action="open-sermon" data-id="'+escapeHTML(s.id)+'">Abrir →</button></article>'}).join('')||'<div class="empty-state">Seus sermões salvos aparecerão aqui.</div>')+'</div></section>'+
  '<aside class="insight-card"><span class="eyebrow">SUA JORNADA</span><span class="spark">'+svg('sparkles')+'</span><blockquote>'+(latestSermon?'Sua mensagem mais recente: '+escapeHTML(latestSermon.title):'Estude a Palavra, registre o que aprende e transforme conhecimento em ensino.')+'</blockquote><small>'+studies.length+' estudo(s) · '+sermons.length+' mensagem(ns) organizados</small></aside></section>';
 }
 function renderBible(){return `${pageHeading('Bíblia','Leia, pesquise e organize suas anotações em torno das Escrituras.')}
@@ -353,12 +395,13 @@ function openDiaryEditor(kind,id){
 }
 async function deleteDiaryEntry(id){var item=diaryRecords().find(function(x){return String(x.id)===String(id)});if(!item||!confirm('Excluir este registro do diário?'))return;try{await window.SHEMA_DB.deleteStudy(id);cloudStudies=cloudStudies.filter(function(x){return String(x.id)!==String(id)});renderPage('diario');toast('Registro excluído.')}catch(err){toast('Não foi possível excluir: '+(err.message||'erro'))}}
 
-function renderPage(page){currentPage=page;if(page==='biblioteca')libraryCategory='all';document.getElementById('currentSection').textContent=pageNames[page]||'Início';document.querySelectorAll('.nav-item,.mobile-tab').forEach(b=>b.classList.toggle('active',b.dataset.page===page));document.getElementById('sidebar').classList.remove('open');const renders={inicio:renderHome,biblia:()=>{const html=window.SHEMA_BIBLE.render();setTimeout(()=>window.SHEMA_BIBLE.initialize(),0);return html},estudo:renderStudy,sermoes:renderSermons,biblioteca:renderLibrary,agenda:renderAgenda,assistente:renderAssistant,conteudo:renderContentStudio,ensino:renderTeaching,diario:renderDiary,configuracoes:renderSettings};view.innerHTML=(renders[page]||renderHome)();bindViewEvents()}
+function renderPage(page){currentPage=page;if(page==='biblioteca')libraryCategory='all';document.getElementById('currentSection').textContent=pageNames[page]||'Início';document.querySelectorAll('.nav-item,.mobile-tab').forEach(b=>b.classList.toggle('active',b.dataset.page===page));document.getElementById('sidebar').classList.remove('open');const renders={inicio:renderHome,biblia:()=>{const html=window.SHEMA_BIBLE.render();setTimeout(()=>window.SHEMA_BIBLE.initialize(),0);return html},estudo:renderStudy,sermoes:renderSermons,biblioteca:renderLibrary,agenda:renderAgenda,assistente:renderAssistant,conteudo:renderContentStudio,ensino:renderTeaching,diario:renderDiary,configuracoes:renderSettings};view.innerHTML=(renders[page]||renderHome)();bindViewEvents();if(page==='inicio')loadDailyVerse()}
 function bindViewEvents(){
  if(!view.dataset.libraryDelegation){view.dataset.libraryDelegation='1';view.addEventListener('click',event=>{const n=event.target.closest('[data-library-new]');if(n){openLibraryRecord(n.dataset.libraryNew);return;}const edit=event.target.closest('[data-library-edit]');if(edit){openLibraryRecord(edit.dataset.libraryEdit,edit.dataset.id);return;}const del=event.target.closest('[data-library-delete]');if(del){deleteLibraryRecord(del.dataset.libraryDelete,del.dataset.id);return;}if(event.target.closest('[data-library-close]')){closeLibraryRecord();return;}});view.addEventListener('submit',event=>{if(event.target.id==='libraryRecordForm')saveLibraryRecord(event);});}
  view.querySelectorAll('[data-diary-new]').forEach(b=>b.addEventListener('click',()=>openDiaryEditor(b.dataset.diaryNew)));
  view.querySelectorAll('[data-diary-edit]').forEach(b=>b.addEventListener('click',()=>openDiaryEditor(null,b.dataset.diaryEdit)));
  view.querySelectorAll('[data-diary-delete]').forEach(b=>b.addEventListener('click',()=>deleteDiaryEntry(b.dataset.diaryDelete)));
+ view.querySelectorAll('[data-daily-verse-open]').forEach(b=>b.addEventListener('click',()=>{const reference=b.dataset.dailyVerseOpen;if(!reference)return;renderPage('biblia');setTimeout(()=>window.SHEMA_BIBLE?.openReference(reference),0)}));
  view.querySelectorAll('[data-diary-open-reading]').forEach(b=>b.addEventListener('click',()=>{const reference=b.dataset.diaryOpenReading;renderPage('biblia');setTimeout(()=>window.SHEMA_BIBLE?.openReference(reference),0)}));
  view.querySelectorAll('[data-diary-filter]').forEach(b=>b.addEventListener('click',()=>{activeDiaryFilter=b.dataset.diaryFilter;renderPage('diario')}));
  view.querySelectorAll('[data-action="new-teaching-course"]').forEach(b=>b.addEventListener('click',()=>openTeachingEditor('course')));
