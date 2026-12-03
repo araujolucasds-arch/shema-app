@@ -409,3 +409,25 @@
 /* Etapa 4 — Estúdio de conteúdo */
 .content-studio-grid{display:grid;grid-template-columns:minmax(280px,.82fr) minmax(0,1.18fr);gap:18px;align-items:start}.content-studio-controls,.content-studio-output{min-width:0}.content-studio-controls{display:grid;gap:15px}.content-studio-controls .card-heading h3,.content-studio-output h3{margin:5px 0 0}.content-generate{width:100%;justify-content:center}.content-empty{min-height:420px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:var(--muted,#7b8980);gap:10px;padding:28px}.content-empty>span{width:56px;height:56px;display:grid;place-items:center;border-radius:18px;background:var(--mist,#eaf0e2);color:var(--forest,#073f32)}.content-empty strong{color:var(--ink,#12271f)}.content-empty p{max-width:280px;font-size:13px}.content-result{min-height:420px;line-height:1.65;white-space:pre-wrap}.content-output-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:14px}@media(max-width:900px){.content-studio-grid{grid-template-columns:1fr}.content-empty{min-height:240px}}@media(max-width:560px){.content-output-actions{flex-direction:column}.content-output-actions .btn{width:100%;justify-content:center}}
 .teaching-layout{display:grid;grid-template-columns:minmax(240px,.7fr) minmax(0,1.6fr);gap:18px;align-items:start}.teaching-course-list,.teaching-lesson-list{display:grid;gap:10px}.teaching-course-card{display:grid;gap:7px;width:100%;padding:15px;text-align:left;border:1px solid var(--line,#e6eadf);border-radius:13px;background:var(--paper,#fffef9);color:var(--ink,#12271f);cursor:pointer}.teaching-course-card.active{border-color:var(--forest,#073f32);background:var(--mist,#eaf0e2)}.teaching-course-card small,.teaching-lesson-main small,.teaching-lesson-main p{color:var(--muted,#7b8980)}.teaching-course-heading{display:flex;justify-content:space-between;gap:18px;padding-bottom:18px;border-bottom:1px solid var(--line,#e6eadf)}.teaching-course-heading h2{margin:6px 0}.teaching-course-heading p{color:var(--muted,#7b8980)}.teaching-course-actions{display:flex;gap:8px}.teaching-lessons-toolbar{margin-top:22px}.teaching-lesson-card{display:flex;align-items:center;gap:12px;padding:13px;border:1px solid var(--line,#e6eadf);border-radius:13px}.teaching-lesson-number{width:34px;height:34px;display:grid;place-items:center;border-radius:10px;background:var(--mist,#eaf0e2)}.teaching-lesson-main{flex:1;min-width:0}.teaching-lesson-main strong,.teaching-lesson-main small{display:block}.teaching-lesson-main p{font-size:12px}.lesson-progress{max-width:145px}.teaching-editor-backdrop{z-index:100}.teaching-editor{max-height:90vh;overflow:auto}.teaching-editor form{display:grid;gap:13px}@media(max-width:850px){.teaching-layout{grid-template-columns:1fr}.teaching-course-heading{flex-direction:column}}@media(max-width:600px){.teaching-lesson-card{flex-wrap:wrap}.teaching-lesson-main{flex-basis:calc(100% - 55px)}.lesson-progress{max-width:none;flex:1}}
+/* Diário espiritual — etapa 6 */
+.diary-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:20px 0}
+.diary-stats .panel{padding:18px 20px;display:flex;flex-direction:column;gap:5px}
+.diary-stats strong{font-size:30px;line-height:1.1;color:var(--ink,#12271f);font-weight:800}
+.diary-stats small{font-size:12px;color:var(--muted,#7b8980)}
+.diary-panel{padding:20px}
+.diary-filters{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 20px}
+.diary-filters button{border:1px solid var(--line,#e6eadf);background:transparent;border-radius:999px;padding:8px 14px;color:var(--muted,#7b8980);font:inherit;font-size:12px;cursor:pointer}
+.diary-filters button.active{background:var(--forest,#073f32);border-color:var(--forest,#073f32);color:#fff}
+.diary-entry-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.diary-entry-card{border:1px solid var(--line,#e6eadf);border-radius:16px;padding:17px;background:var(--paper,#fffef9);min-width:0}
+.diary-entry-top{display:flex;justify-content:space-between;gap:12px;align-items:center}
+.diary-entry-top .eyebrow{font-size:9px;letter-spacing:.1em;color:var(--forest,#073f32);font-weight:800}
+.diary-entry-top time{font-size:11px;color:var(--muted,#7b8980)}
+.diary-entry-card h3{font-size:17px;margin:12px 0 5px;color:var(--ink,#12271f)}
+.diary-reference{font-size:12px;color:var(--forest,#073f32)}
+.diary-entry-card p{font-size:13px;line-height:1.65;color:var(--muted,#7b8980);white-space:pre-wrap;margin:10px 0 14px}
+.diary-entry-actions{display:flex;gap:16px;border-top:1px solid var(--line,#e6eadf);padding-top:11px}
+.diary-prayer-status{display:inline-flex;padding:5px 9px;border-radius:999px;background:#f2eddb;color:#876a24;font-size:10px;font-weight:700;margin:0 0 12px}
+.diary-prayer-status.answered{background:#e3f0e6;color:#286a42}
+.diary-editor{max-height:88vh;overflow:auto}
+@media(max-width:760px){.diary-stats{grid-template-columns:1fr 1fr}.diary-entry-list{grid-template-columns:1fr}.diary-panel{padding:14px}}
