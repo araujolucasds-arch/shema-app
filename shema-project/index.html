@@ -42,10 +42,11 @@
         <div class="sidebar-foot"><span id="connectionStatus" class="cloud-status local">Modo local</span><span class="version">v0.5</span></div>
       </div>
     </aside>
+    <button class="mobile-nav-backdrop" id="mobileNavBackdrop" type="button" aria-label="Fechar menu" tabindex="-1"></button>
 
     <main class="main-area">
       <header class="topbar">
-        <button class="mobile-menu" id="mobileMenu" aria-label="Abrir menu"><span data-icon="menu"></span></button>
+        <button class="mobile-menu" id="mobileMenu" aria-label="Abrir menu" aria-expanded="false" aria-controls="sidebar"><span data-icon="menu"></span></button>
         <div class="breadcrumb"><span class="breadcrumb-muted">Shema</span><span class="breadcrumb-slash">/</span><strong id="currentSection">Início</strong></div>
         <div class="top-actions">
           <label class="global-search"><span data-icon="search"></span><input id="globalSearch" type="search" placeholder="Pesquisar na plataforma..."><kbd>⌘ K</kbd></label>
