@@ -813,5 +813,12 @@
     }
   });
 
-  window.SHEMA_BIBLE = { render: render, initialize: initialize, resumePlan: function(id){const p=JSON.parse(localStorage.getItem('shema-reading-plan-history-v1')||'[]').find(x=>x.id===id);if(p)startPlan(p);} };
+  async function openReference(reference){
+    await initialize();
+    const form=document.getElementById('bibleReferenceForm'),input=document.getElementById('bibleReference');
+    if(!form||!input)throw new Error('O leitor bíblico ainda não está pronto.');
+    input.value=String(reference||'').split(';')[0].trim();
+    if(input.value)form.requestSubmit();
+  }
+  window.SHEMA_BIBLE = { render: render, initialize: initialize, openReference: openReference, resumePlan: function(id){const p=JSON.parse(localStorage.getItem('shema-reading-plan-history-v1')||'[]').find(x=>x.id===id);if(p)startPlan(p);} };
 })();
