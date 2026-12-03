@@ -100,6 +100,13 @@
       <form id="studyDetailForm">
         <label class="field-label">Título<input class="field" id="studyDetailName" required></label>
         <p class="study-editor-intro">Seu estudo está organizado por etapas. Clique em cada cartão para expandir, ler e editar o conteúdo.</p>
+        <div class="study-linked-workflow">
+          <div class="study-linked-actions">
+            <button type="button" class="btn btn-ghost" id="studyOpenBible">Abrir passagem na Bíblia</button>
+            <button type="button" class="btn btn-primary" id="studyCreateSermon">Preparar sermão com este estudo</button>
+          </div>
+          <div id="studyRelatedEvents" class="study-related-events"></div>
+        </div>
         <div class="study-section-list">
           <details class="study-section-card" open><summary><span class="study-section-icon">01</span><span><strong>Resumo da passagem</strong><small>Ideia central e visão geral do texto</small></span><span class="study-section-chevron">⌄</span></summary><div class="study-section-body"><textarea class="field textarea" id="studyDetailSummary" rows="5" placeholder="Síntese da passagem..."></textarea></div></details>
           <details class="study-section-card"><summary><span class="study-section-icon">02</span><span><strong>Contexto histórico e cultural</strong><small>Autor, época, cenário e destinatários</small></span><span class="study-section-chevron">⌄</span></summary><div class="study-section-body"><textarea class="field textarea" id="studyDetailHistorical" rows="5" placeholder="Contexto histórico..."></textarea></div></details>
