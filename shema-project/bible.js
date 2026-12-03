@@ -117,7 +117,7 @@
   let selectedTextRange=null;
   function selectionComments(){try{return JSON.parse(localStorage.getItem(SELECTION_COMMENTS_KEY)||'{}')}catch(_){return{}}}
   function selectionKey(){return markKey(currentReference(state.selectedVerse))}
-  function selectedRangeComment(){if(!selectedTextRange)return null;return (selectionComments()[selectionKey()]||[]).find(x=>x.start===selectedTextRange.start&&x.end===selectedTextRange.end)||null}
+  function selectedRangeComment(){if(!selectedTextRange)return null;const local=(selectionComments()[selectionKey()]||[]).find(x=>x.start===selectedTextRange.start&&x.end===selectedTextRange.end);if(local)return local;const ref=currentReference(state.selectedVerse)+' ['+selectedTextRange.text+']';const note=(state.personalNotes||[]).find(x=>x.reference===ref);return note?{comment:note.content}:null}
   function renderMarkedVerseText(text,verseNo){
     const key=markKey(currentReference(verseNo)),all=verseMarks(),legacy=all[key]||[],ranges=Array.isArray(legacy)?legacy.filter(x=>typeof x==='object'&&x.start!=null):[];
     const points=new Set([0,text.length]);ranges.forEach(x=>{points.add(Math.max(0,Math.min(text.length,x.start)));points.add(Math.max(0,Math.min(text.length,x.end)))});const cuts=Array.from(points).sort((x,y)=>x-y);
@@ -156,8 +156,9 @@
     const startVerse=startEl&&startEl.closest('.bible-verse-text'),endVerse=endEl&&endEl.closest('.bible-verse-text');
     if(!startVerse||startVerse!==endVerse)return;
     const verseButton=startVerse.closest('[data-bible-verse]'),text=startVerse.textContent||'';
-    let start=range.startOffset,end=range.endOffset;
-    if(startNode!==startVerse.firstChild||endNode!==startVerse.firstChild)return;
+    const beforeStart=range.cloneRange();beforeStart.selectNodeContents(startVerse);beforeStart.setEnd(startNode,range.startOffset);
+    const beforeEnd=range.cloneRange();beforeEnd.selectNodeContents(startVerse);beforeEnd.setEnd(endNode,range.endOffset);
+    let start=beforeStart.toString().length,end=beforeEnd.toString().length;
     if(end<start){const swap=start;start=end;end=swap}
     const chosen=text.slice(start,end).trim();if(!chosen)return;
     const leading=text.slice(start,end).indexOf(chosen);start+=leading;end=start+chosen.length;
@@ -806,5 +807,5 @@
     }
   });
 
-  window.SHEMA_BIBLE = { render: render, initialize: initialize };
+  window.SHEMA_BIBLE = { render: render, initialize: initialize, resumePlan: function(id){const p=JSON.parse(localStorage.getItem('shema-reading-plan-history-v1')||'[]').find(x=>x.id===id);if(p)startPlan(p);} };
 })();
