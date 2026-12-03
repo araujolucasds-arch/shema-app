@@ -93,6 +93,23 @@
     }
   }
 
+
+  const READING_TIMER_KEY='shema-bible-reading-timer-v1';
+  let readingTimer=null, readingTimerInterval=null;
+  function timerLoad(){try{const raw=JSON.parse(localStorage.getItem(READING_TIMER_KEY)||'null');if(raw&&raw.active)readingTimer=raw;}catch(_){}}
+  function timerSave(){try{if(readingTimer)localStorage.setItem(READING_TIMER_KEY,JSON.stringify(readingTimer));else localStorage.removeItem(READING_TIMER_KEY);}catch(_){}}
+  function timerElapsed(){return readingTimer?Math.max(0,Number(readingTimer.elapsedMs||0)+(readingTimer.running?Date.now()-Number(readingTimer.startedAt||Date.now()):0)):0;}
+  function timerFormat(ms){const t=Math.floor(ms/1000),h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=t%60;return [h,m,s].map(v=>String(v).padStart(2,'0')).join(':');}
+  function timerCurrentReference(){const b=selectedBook(),n=b&&b.name&&(b.name['pt-br']||b.name.pt||b.name.en)||state.book;return n+' '+state.chapter;}
+  function timerTrackChapter(){if(!readingTimer||!readingTimer.running||!state.verses.length)return;const ref=timerCurrentReference();if(!readingTimer.passages.some(p=>p.reference===ref)){readingTimer.passages.push({reference:ref,version:state.version});timerSave();}}
+  function timerTick(){const el=document.getElementById('bibleReadingTimerValue');if(el)el.textContent=timerFormat(timerElapsed());}
+  function renderTimerControls(){const host=document.getElementById('bibleReadingTimerControls');if(!host)return;if(!readingTimer){host.innerHTML='<button type="button" class="btn btn-primary btn-small" data-bible-action="timer-start">▶ Iniciar leitura</button>';return;}host.innerHTML='<span class="bible-timer-value" id="bibleReadingTimerValue">'+timerFormat(timerElapsed())+'</span>'+(readingTimer.running?'<button type="button" class="btn btn-ghost btn-small" data-bible-action="timer-pause">Pausar</button>':'<button type="button" class="btn btn-primary btn-small" data-bible-action="timer-start">Continuar</button>')+'<button type="button" class="btn btn-ghost btn-small" data-bible-action="timer-finish">Finalizar e salvar</button>';timerTick();}
+  function timerStart(){if(readingTimer&&readingTimer.running)return;if(!readingTimer)readingTimer={active:true,running:false,startedAt:null,elapsedMs:0,startedOn:new Date().toISOString(),passages:[],version:state.version};readingTimer.running=true;readingTimer.startedAt=Date.now();timerTrackChapter();timerSave();if(readingTimerInterval)clearInterval(readingTimerInterval);readingTimerInterval=setInterval(timerTick,1000);renderTimerControls();}
+  function timerPause(){if(!readingTimer||!readingTimer.running)return;readingTimer.elapsedMs=timerElapsed();readingTimer.running=false;readingTimer.startedAt=null;timerSave();if(readingTimerInterval)clearInterval(readingTimerInterval);readingTimerInterval=null;renderTimerControls();}
+  function timerFinish(){if(!readingTimer)return;if(readingTimer.running){readingTimer.elapsedMs=timerElapsed();readingTimer.running=false;}const finished={seconds:Math.floor(readingTimer.elapsedMs/1000),passages:readingTimer.passages.slice(),startedOn:readingTimer.startedOn,endedOn:new Date().toISOString(),version:readingTimer.version};readingTimer=null;timerSave();if(readingTimerInterval)clearInterval(readingTimerInterval);readingTimerInterval=null;renderTimerControls();if(finished.seconds>0)window.dispatchEvent(new CustomEvent('shema:bible-reading-finished',{detail:finished}));else if(typeof toast==='function')toast('A sessão foi muito curta e não foi registrada.');}
+  timerLoad();
+  if(readingTimer&&readingTimer.running){readingTimer.startedAt=Date.now();timerSave();readingTimerInterval=setInterval(timerTick,1000);}
+
   const state = {
     versions: [],
     books: [],
@@ -353,6 +370,7 @@
     else if (!state.verses.length) status = '<div class="bible-state">Selecione um livro e capítulo para começar a leitura.</div>';
 
     root.innerHTML =
+      '<div class="bible-reading-timer panel"><div><span class="eyebrow">TEMPO DE LEITURA</span><small>Os capítulos abertos durante a sessão serão registrados automaticamente.</small></div><div id="bibleReadingTimerControls"></div></div>' +
       '<div class="bible-reader-toolbar">' +
         '<label class="bible-control"><span>Tradução</span><select id="bibleVersion" class="field">' +
           state.versions.map(function (version) {
@@ -392,6 +410,7 @@
         '</aside>' +
       '</div>' + renderPersonalPanel();
     // A comparação usa uma única área de rolagem e linhas compartilhadas; os versículos ficam alinhados sem sincronização aproximada.
+    renderTimerControls();
   }
 
   async function loadCatalog() {
@@ -439,7 +458,7 @@
       const localBook = version.books.find(function(b){return b.slug.en===state.book;});
       const verses = localBook && localBook.localChapters[state.chapter-1];
       if (!verses) { state.verses=[]; state.error='Este capítulo não existe no arquivo importado.'; state.loading=false; renderReader(); return; }
-      state.verses=verses; state.copyright=version.copyright || version.license || 'Versão importada localmente'; state.loading=false; state.error=''; state.notice='Versão importada e armazenada localmente neste navegador.'; renderReader(); refreshComparison(); return;
+      state.verses=verses; state.copyright=version.copyright || version.license || 'Versão importada localmente'; state.loading=false; state.error=''; state.notice='Versão importada e armazenada localmente neste navegador.'; renderReader(); timerTrackChapter(); refreshComparison(); return;
     }
     const key = chapterCacheKey();
     try {
@@ -458,6 +477,7 @@
       state.copyright = cached.copyright || '';
       state.loading = false;
       renderReader();
+      timerTrackChapter();
       refreshComparison();
       return;
     }
@@ -473,6 +493,7 @@
       cacheWrite(key, { verses: state.verses, copyright: state.copyright, savedAt: Date.now() });
       state.loading = false;
       renderReader();
+      timerTrackChapter();
       refreshComparison();
     } catch (error) {
       state.loading = false;
@@ -486,7 +507,7 @@
         state.error = error && error.message ? error.message : 'Não foi possível carregar este capítulo.';
       }
       renderReader();
-      if (state.verses.length) refreshComparison();
+      if (state.verses.length) { timerTrackChapter(); refreshComparison(); }
     }
   }
 
@@ -649,7 +670,10 @@
     const action = event.target.closest('[data-bible-action]');
     if (!action) return;
     const command = action.dataset.bibleAction;
-    if (command === 'note') addPersonalRecord('note');
+    if (command === 'timer-start') timerStart();
+    else if (command === 'timer-pause') timerPause();
+    else if (command === 'timer-finish') timerFinish();
+    else if (command === 'note') addPersonalRecord('note');
     else if (command === 'bookmark') addPersonalRecord('bookmark');
     else if (command === 'compare') compareCurrentChapter();
     else if (command === 'compare-close') { state.compareVerses = null; state.compareVersion = ''; renderReader(); }
