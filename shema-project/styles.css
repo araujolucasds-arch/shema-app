@@ -401,3 +401,7 @@
 .sermon-point-card .field-label{margin:0}
 .sermon-point-card textarea{min-height:68px}
 @media(max-width:620px){.sermon-builder-ai,.sermon-points-heading{align-items:stretch;flex-direction:column}.sermon-builder-ai .btn,.sermon-points-heading .btn{width:100%}.sermon-modal{max-height:94vh}}
+
+
+/* Planejamento ministerial — etapa funcional */
+.series-list{display:grid;gap:10px}.series-card{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:16px;border:1px solid var(--line,#e6eadf);border-radius:14px;background:var(--paper,#fffef9)}.series-card strong{display:block}.series-card p{margin:5px 0;color:var(--muted,#7b8980);font-size:12px}.series-card small{color:var(--muted,#7b8980)}.series-status{display:grid;gap:5px;min-width:150px;font-size:11px;color:var(--muted,#7b8980)}.event-card{position:relative}.event-actions{display:flex;gap:12px;align-items:center;margin-left:auto}.text-link.danger{color:#a34b43}.event-info{min-width:0}.event-info small{display:block}.event-info small+small{margin-top:3px}@media(max-width:640px){.series-card{align-items:flex-start;flex-direction:column}.series-status{width:100%}.event-card{flex-wrap:wrap}.event-actions{width:100%;justify-content:flex-end}}
