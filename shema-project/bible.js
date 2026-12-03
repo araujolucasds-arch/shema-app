@@ -608,7 +608,13 @@
   }
 
   async function initialize() {
-    if (state.initialized) return;
+    // A navegação entre abas recria o HTML do leitor, mas preserva o estado em memória.
+    // Se o catálogo já foi inicializado, reconstruímos a interface em vez de deixá-la no skeleton.
+    if (state.initialized) {
+      renderReader();
+      if (!state.verses.length && !state.loading) return loadChapter();
+      return Promise.resolve();
+    }
     if (state.initPromise) return state.initPromise;
     state.initPromise = (async function () {
       try {
