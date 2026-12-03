@@ -265,14 +265,14 @@ async function exportShemaBackup(buttonEl){
  if(buttonEl){buttonEl.disabled=true;buttonEl.textContent='Preparando backup…';}
  try{
   const cloud=Boolean(activeUser&&window.SHEMA_DB?.configured);
-  if(cloud)await refreshShemaData({quiet:true});
+  if(cloud){const synced=await refreshShemaData({quiet:true});if(!synced)throw new Error('A sincronização falhou. Tente novamente antes de exportar para evitar um backup incompleto.');}
   const sermonSections={};
   if(cloud){for(const sermon of sermons){try{sermonSections[String(sermon.id)]=await window.SHEMA_DB.loadSermonSections(sermon.id);}catch(error){sermonSections[String(sermon.id)]={error:error.message||'Não foi possível carregar as divisões'};}}}
   const localKeys=['shema-sermons','shema-bible-personal-v1','shema-bible-reading-history-v1','shema-active-reading-plan-v1','shema-reading-plan-history-v1','shema-reading-plans-v1','shema-verse-annotations-v1','shema-verse-selection-comments-v1','shema-bible-reading-timer-v1','shema-daily-verse-v1','shema-sermons-backup-before-cloud-migration'];
   const localData={};localKeys.forEach(key=>{const value=localStorage.getItem(key);if(value!==null){try{localData[key]=JSON.parse(value);}catch(_){localData[key]=value;}}});
   const backup={app:'Shema',format:'shema-backup',formatVersion:1,exportedAt:new Date().toISOString(),account:activeUser?{id:activeUser.id,email:activeUser.email}:null,scope:cloud?'cloud-and-local':'local-browser-only',data:{sermons:sermons,sermonSections:sermonSections,studies:cloudStudies,events:cloudEvents,sermonSeries:cloudSeries,library:{bibleNotes:libraryData.bibleNotes||[],bookmarks:libraryData.bookmarks||[],studyNotes:libraryData.studyNotes||[],sources:libraryData.sources||[],citations:libraryData.citations||[]},localStorage:localData}};
   const blob=new Blob([JSON.stringify(backup,null,2)],{type:'application/json;charset=utf-8'}),url=URL.createObjectURL(blob),anchor=document.createElement('a');
-  anchor.href=url;anchor.download='shema-backup-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(anchor);anchor.click();anchor.remove();URL.revokeObjectURL(url);toast('Backup exportado. Guarde o arquivo em um local seguro.');
+  anchor.href=url;anchor.download='shema-backup-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(anchor);anchor.click();anchor.remove();window.setTimeout(()=>URL.revokeObjectURL(url),1500);toast('Backup exportado. Guarde o arquivo em um local seguro.');
  }catch(error){toast('Não foi possível exportar o backup: '+(error.message||'erro'));}
  finally{if(buttonEl){buttonEl.disabled=false;buttonEl.innerHTML=svg('download')+' Exportar backup JSON';}}
 }
