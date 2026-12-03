@@ -97,10 +97,12 @@
     if(!source){
      source=await window.SHEMA_DB.createSource({title:String(ref.title||url).slice(0,500),source_type:'website',url,personal_notes:'Fonte identificada pela pesquisa exegética do Shema. Verifique autoria, instituição responsável e pertinência antes de utilizar como referência acadêmica.'});
      sources.unshift(source);created++;
+     if(typeof libraryData!=='undefined'){libraryData.sources=libraryData.sources||[];libraryData.sources=[source,...libraryData.sources.filter(x=>String(x.id)!==String(source.id))];}
     }
     if(citations.some(x=>String(x.source_id)===String(source.id)&&String(x.study_id)===String(studyId))){skipped++;continue;}
     const citation=await window.SHEMA_DB.createSourceCitation({sourceId:source.id,studyId,note:'Fonte retornada na pesquisa exegética. Confira o conteúdo original e registre localização ou citação específica antes de uso acadêmico.'});
     citations.unshift(citation);
+    if(typeof libraryData!=='undefined'){libraryData.citations=libraryData.citations||[];libraryData.citations=[citation,...libraryData.citations.filter(x=>String(x.id)!==String(citation.id))];}
    }catch(err){console.warn('Shema bibliography item skipped',url,err);skipped++;}
   }
   return {created,skipped};
