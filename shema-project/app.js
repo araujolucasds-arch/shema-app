@@ -10,6 +10,7 @@ const iconPaths={
  graduation:'<path d="m2 9 10-5 10 5-10 5L2 9Z"/><path d="M6 11v5c3 3 9 3 12 0v-5M22 9v6"/>',
  settings:'<path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/><path d="m19.4 15 .1.1 1.2 1-1.5 2.6-1.5-.6a8 8 0 0 1-1.5.9l-.3 1.6h-3l-.3-1.6a8 8 0 0 1-1.5-.9l-1.5.6-1.5-2.6 1.2-1a8 8 0 0 1 0-1.8l-1.2-1 1.5-2.6 1.5.6a8 8 0 0 1 1.5-.9l.3-1.6h3l.3 1.6a8 8 0 0 1 1.5.9l1.5-.6 1.5 2.6-1.2 1a8 8 0 0 1 0 1.7Z"/>',
  bell:'<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4"/>',
+ refresh:'<path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9A7 7 0 0 1 18 6l2 6M4 12l2 6a7 7 0 0 0 12.4-3"/>',
  menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',
  chevron:'<path d="m9 18 6-6-6-6"/>',
  'chevron-down':'<path d="m6 9 6 6 6-6"/>',
@@ -715,6 +716,41 @@ async function addLibrarySource(){
 }
 async function saveEvent(e){e.preventDefault();if(!activeUser){toast('Entre na sua conta para salvar compromissos.');return}const title=document.getElementById('eventTitle').value.trim();const starts=document.getElementById('eventStartsAt').value;const ends=document.getElementById('eventEndsAt').value;if(!title||!starts)return;if(ends&&new Date(ends)<new Date(starts)){toast('O término precisa ser posterior ao início.');return}const payload={title,event_type:document.getElementById('eventType').value,location:document.getElementById('eventLocation').value.trim()||null,description:document.getElementById('eventDescription').value.trim()||null,starts_at:new Date(starts).toISOString(),ends_at:ends?new Date(ends).toISOString():null,timezone:Intl.DateTimeFormat().resolvedOptions().timeZone||'America/Sao_Paulo',sermon_id:document.getElementById('eventSermon').value||null,study_id:document.getElementById('eventStudy').value||null};const submit=e.submitter;if(submit){submit.disabled=true;submit.textContent='Salvando...'}try{const saved=editingEventId?await window.SHEMA_DB.updateEvent(editingEventId,payload):await window.SHEMA_DB.createEvent(payload);cloudEvents=editingEventId?cloudEvents.map(x=>String(x.id)===String(editingEventId)?saved:x):[...cloudEvents,saved];cloudEvents.sort((a,b)=>new Date(a.starts_at)-new Date(b.starts_at));closeEventModal();renderPage('agenda');toast(editingEventId?'Compromisso atualizado.':'Compromisso salvo e sincronizado.')}catch(err){toast(`Não foi possível salvar: ${err.message||'erro'}`)}finally{if(submit){submit.disabled=false;submit.textContent='Salvar compromisso'}}}
 
+
+let shemaSyncPromise=null,lastShemaSyncAt=0;
+async function refreshShemaData(options={}){
+ const quiet=Boolean(options.quiet);
+ if(shemaSyncPromise)return shemaSyncPromise;
+ if(!activeUser||!window.SHEMA_DB?.configured){if(!quiet)toast('Entre na sua conta para sincronizar seus dados.');return false;}
+ const buttonEl=document.getElementById('refreshDataButton');
+ shemaSyncPromise=(async()=>{
+  if(buttonEl){buttonEl.disabled=true;buttonEl.classList.add('is-syncing');buttonEl.setAttribute('aria-busy','true')}
+  updateConnectionStatus('','Sincronizando...');
+  try{
+   const [remoteSermons,remoteStudies,remoteEvents,remoteSeries]=await Promise.all([
+    window.SHEMA_DB.loadSermons(),window.SHEMA_DB.loadStudies(),window.SHEMA_DB.loadEvents(),window.SHEMA_DB.loadSermonSeries()
+   ]);
+   sermons=remoteSermons||[];cloudStudies=remoteStudies||[];cloudEvents=remoteEvents||[];cloudSeries=remoteSeries||[];
+   await loadLibraryData();
+   lastShemaSyncAt=Date.now();
+   updateConnectionStatus('','Sincronizado');
+   renderPage(currentPage);
+   window.dispatchEvent(new CustomEvent('shema:data-synced',{detail:{at:lastShemaSyncAt}}));
+   if(!quiet)toast('Seus sermões, estudos, agenda e biblioteca estão atualizados.');
+   return true;
+  }catch(err){
+   updateConnectionStatus('offline','Conexão instável');
+   if(!quiet)toast('Não foi possível atualizar os dados: '+(err.message||'erro'));
+   console.warn('[Shema] sync failed',err);
+   return false;
+  }finally{
+   if(buttonEl){buttonEl.disabled=false;buttonEl.classList.remove('is-syncing');buttonEl.removeAttribute('aria-busy')}
+   shemaSyncPromise=null;
+  }
+ })();
+ return shemaSyncPromise;
+}
+
 async function applyAuthUser(user){
  const nextId=user?.id||null;
  if(nextId===lastAuthUserId)return;
@@ -769,13 +805,14 @@ async function applyAuthUser(user){
  window.dispatchEvent(new CustomEvent('shema:auth-updated',{detail:{user}}));
 }
 
+document.getElementById('refreshDataButton')?.addEventListener('click',()=>refreshShemaData());
 document.getElementById('profileButton').addEventListener('click',()=>{if(activeUser){if(confirm('Deseja sair da sua conta Shema?'))window.SHEMA_DB.signOut().catch(err=>toast(err.message))}else window.SHEMA_AUTH_OPEN?.()});
 document.getElementById('mainNav').addEventListener('click',e=>{const b=e.target.closest('[data-page]');if(b)renderPage(b.dataset.page)});document.getElementById('mobileFooter').addEventListener('click',e=>{const b=e.target.closest('[data-page]');if(b)renderPage(b.dataset.page)});document.getElementById('view').addEventListener('click',e=>{const b=e.target.closest('[data-page]');if(b&&!b.closest('#mainNav'))renderPage(b.dataset.page)});document.getElementById('mobileMenu').addEventListener('click',()=>document.getElementById('sidebar').classList.toggle('open'));document.getElementById('closeModal').addEventListener('click',closeModal);document.getElementById('cancelModal').addEventListener('click',closeModal);document.getElementById('modalBackdrop').addEventListener('click',e=>{if(e.target.id==='modalBackdrop')closeModal()});document.getElementById('newSermonForm').addEventListener('submit',saveSermon);
 document.getElementById('addSermonPoint').addEventListener('click',()=>{const points=collectSermonPoints();points.push({title:'',verse:'',explanation:'',illustration:'',application:''});renderSermonPoints(points);});
 document.getElementById('sermonPoints').addEventListener('click',e=>{const remove=e.target.closest('[data-remove-sermon-point]');if(!remove)return;const cards=[...document.querySelectorAll('#sermonPoints .sermon-point-card')],index=cards.indexOf(remove.closest('.sermon-point-card'));const points=collectSermonPoints();if(index>=0)points.splice(index,1);renderSermonPoints(points);});
 document.getElementById('sermonGenerateAI').addEventListener('click',generateSermonStructure);document.getElementById('newStudyForm').addEventListener('submit',saveStudy);document.getElementById('closeStudyModal').addEventListener('click',closeStudyModal);document.getElementById('cancelStudyModal').addEventListener('click',closeStudyModal);document.getElementById('studyModalBackdrop').addEventListener('click',e=>{if(e.target.id==='studyModalBackdrop')closeStudyModal()});document.getElementById('studyDetailForm').addEventListener('submit',saveStudyDetail);document.getElementById('closeStudyDetail').addEventListener('click',closeStudyDetail);document.getElementById('cancelStudyDetail').addEventListener('click',closeStudyDetail);document.getElementById('studyDetailBackdrop').addEventListener('click',e=>{if(e.target.id==='studyDetailBackdrop')closeStudyDetail()});document.getElementById('newEventForm').addEventListener('submit',saveEvent);document.getElementById('closeEventModal').addEventListener('click',closeEventModal);document.getElementById('cancelEventModal').addEventListener('click',closeEventModal);document.getElementById('eventModalBackdrop').addEventListener('click',e=>{if(e.target.id==='eventModalBackdrop')closeEventModal()});document.getElementById('globalSearch').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.value.trim()){e.preventDefault();if(window.SHEMA_RESEARCH?.open)window.SHEMA_RESEARCH.open(e.target.value.trim());else{renderPage('biblioteca');const f=document.getElementById('librarySearch');if(f){f.value=e.target.value;f.dispatchEvent(new Event('input'))}}}});document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();document.getElementById('globalSearch').focus()}if(e.key==='Escape'){closeModal();closeStudyModal();closeStudyDetail();closeEventModal()}});
 renderPage('inicio');
-if(window.SHEMA_DB?.configured){updateConnectionStatus('offline','Conectando...');window.SHEMA_DB.ready.then(({user})=>applyAuthUser(user)).catch(err=>{updateConnectionStatus('offline','Sem conexão');toast(`Não foi possível conectar ao Shema: ${err.message||'erro'}`)});window.SHEMA_DB.onAuthChange(user=>applyAuthUser(user));}else{updateConnectionStatus('local','Modo local')}
+if(window.SHEMA_DB?.configured){updateConnectionStatus('offline','Conectando...');window.SHEMA_DB.ready.then(({user})=>applyAuthUser(user)).catch(err=>{updateConnectionStatus('offline','Sem conexão');toast(`Não foi possível conectar ao Shema: ${err.message||'erro'}`)});window.SHEMA_DB.onAuthChange(user=>applyAuthUser(user));window.addEventListener('online',()=>{if(activeUser)refreshShemaData({quiet:true})});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&activeUser&&Date.now()-lastShemaSyncAt>120000)refreshShemaData({quiet:true})});}else{updateConnectionStatus('local','Modo local')}
 if('serviceWorker' in navigator && location.protocol!=='file:'){window.addEventListener('load',()=>navigator.serviceWorker.register('service-worker.js').catch(()=>{}))}
 
 
