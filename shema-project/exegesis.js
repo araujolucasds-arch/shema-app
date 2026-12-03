@@ -82,16 +82,42 @@
   }catch(err){status(err?.message||'Não foi possível concluir a pesquisa.','error');}
   finally{busy=false;btn.disabled=false;btn.textContent='Gerar novamente';}
  }
+ async function registerBibliography(studyId){
+  const refs=[...(draft.citations||[]),...(draft.deepResearch||[]).flatMap(x=>x.citations||[])];
+  const unique=[...new Map(refs.filter(x=>x&&/^https?:\/\//i.test(String(x.url||''))).map(x=>[String(x.url).replace(/#.*$/,'').replace(/\/$/,''),x])).values()];
+  if(!unique.length)return {created:0,skipped:0};
+  let sources=[],citations=[];
+  try{[sources,citations]=await Promise.all([window.SHEMA_DB.loadSources(),window.SHEMA_DB.loadSourceCitations({studyId})]);}
+  catch(err){console.warn('Shema bibliography preload failed',err);return {created:0,skipped:unique.length,warning:true};}
+  let created=0,skipped=0;
+  for(const ref of unique){
+   const url=String(ref.url).replace(/#.*$/,'').replace(/\/$/,'');
+   let source=sources.find(x=>String(x.url||'').replace(/#.*$/,'').replace(/\/$/,'')===url);
+   try{
+    if(!source){
+     source=await window.SHEMA_DB.createSource({title:String(ref.title||url).slice(0,500),source_type:'website',url,personal_notes:'Fonte identificada pela pesquisa exegética do Shema. Verifique autoria, instituição responsável e pertinência antes de utilizar como referência acadêmica.'});
+     sources.unshift(source);created++;
+    }
+    if(citations.some(x=>String(x.source_id)===String(source.id)&&String(x.study_id)===String(studyId))){skipped++;continue;}
+    const citation=await window.SHEMA_DB.createSourceCitation({sourceId:source.id,studyId,note:'Fonte retornada na pesquisa exegética. Confira o conteúdo original e registre localização ou citação específica antes de uso acadêmico.'});
+    citations.unshift(citation);
+   }catch(err){console.warn('Shema bibliography item skipped',url,err);skipped++;}
+  }
+  return {created,skipped};
+ }
  async function save(){
   if(!draft?.answer)return;const btn=$('#exegesisSave');btn.disabled=true;btn.textContent='Salvando…';
   try{
    const existing=draft.studyId?(cloudStudies||[]).find(x=>String(x.id)===String(draft.studyId)):null;
    const old=existing?.research_data||existing?.researchData||{};
-   const payload={title:draft.title,passageReference:draft.reference,studyType:'exegetical',summary:draft.answer.slice(0,1800),researchData:{...old,dossier:draft.answer,citations:draft.citations,deepResearch:draft.deepResearch||[],generatedAt:draft.generatedAt,formatVersion:2}};
+   const payload={title:draft.title,passageReference:draft.reference,studyType:'exegetical',summary:draft.answer.slice(0,1800),researchData:{...old,dossier:draft.answer,citations:draft.citations,deepResearch:draft.deepResearch||[],generatedAt:draft.generatedAt,formatVersion:3}};
    const saved=existing?await window.SHEMA_DB.updateStudy(existing.id,payload):await window.SHEMA_DB.createStudy(payload);
    cloudStudies=cloudStudies||[];cloudStudies=cloudStudies.filter(x=>String(x.id)!==String(saved.id));cloudStudies.unshift(saved);
-   draft.studyId=saved.id;status('Dossiê salvo e sincronizado na sua biblioteca. Agora você pode transformá-lo em uma mensagem.','success');btn.hidden=true;$('#exegesisGenerate').hidden=true;$('#exegesisToSermon').hidden=false;
-   if(typeof window.toast==='function')window.toast('Dossiê exegético salvo no acervo.');window.SHEMA_CONNECTIONS?.refresh?.();window.SHEMA_RESEARCH?.refresh?.();
+   draft.studyId=saved.id;
+   const bibliography=await registerBibliography(saved.id);
+   const message=bibliography.warning?'Dossiê salvo. Não foi possível sincronizar a bibliografia automaticamente; as fontes continuam registradas no dossiê.':'Dossiê salvo. '+bibliography.created+' fonte(s) nova(s) cadastrada(s) na Biblioteca; '+bibliography.skipped+' item(ns) já existente(s) ou não sincronizado(s).';
+   status(message+' Você pode transformar a pesquisa em uma mensagem.','success');btn.hidden=true;$('#exegesisGenerate').hidden=true;$('#exegesisToSermon').hidden=false;
+   if(typeof window.toast==='function')window.toast('Dossiê e bibliografia salvos no acervo.');window.SHEMA_CONNECTIONS?.refresh?.();window.SHEMA_RESEARCH?.refresh?.();
   }catch(err){status('Não foi possível salvar: '+(err?.message||'erro de conexão'),'error');btn.disabled=false;btn.textContent='Tentar salvar novamente';}
  }
 
