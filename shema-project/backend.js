@@ -622,6 +622,18 @@
       return data;
     },
 
+    async deleteSermonSeries(id) {
+      const supabase = requireClient();
+
+      const { error } = await supabase
+        .from('sermon_series')
+        .delete()
+        .eq('id', id);
+
+      if (error) throw error;
+      return true;
+    },
+
     // -------------------------------------------------------
     // ESTUDOS BÍBLICOS
     // -------------------------------------------------------
