@@ -29,11 +29,11 @@
   return '';
  }
  function themes(row){
-  const r=raw(row),body=norm([row.title,row.summary,row.reference,r.content,r.objective,r.note,r.theme,r.historical_context,r.literary_context,r.theological_context,r.development,r.research_data?.dossier,r.researchData?.dossier].filter(Boolean).join(' '));
+  const r=raw(row),body=norm([row.title,row.summary,row.reference,r.content,r.objective,r.note,r.theme,r.historical_context,r.literary_context,r.theological_context,r.development,r.research_data?.dossier,r.researchData?.dossier,(r.research_data?.deepResearch||r.researchData?.deepResearch||[]).map(x=>x.answer||'').join(' ')].filter(Boolean).join(' '));
   return themeTerms.filter(t=>t.terms.some(term=>body.includes(norm(term)))).map(t=>t.name);
  }
  function referencesIn(row){
-  const r=raw(row),body=[row.title,row.summary,r.content,r.objective,r.note,r.theme,r.development,r.research_data?.dossier,r.researchData?.dossier].filter(Boolean).join(' ');
+  const r=raw(row),body=[row.title,row.summary,r.content,r.objective,r.note,r.theme,r.development,r.research_data?.dossier,r.researchData?.dossier,(r.research_data?.deepResearch||r.researchData?.deepResearch||[]).map(x=>x.answer||'').join(' ')].filter(Boolean).join(' ');
   const books='Gênesis|Êxodo|Levítico|Números|Deuteronômio|Josué|Juízes|Rute|1 Samuel|2 Samuel|1 Reis|2 Reis|1 Crônicas|2 Crônicas|Esdras|Neemias|Ester|Jó|Salmos?|Provérbios|Eclesiastes|Isaías|Jeremias|Lamentações|Ezequiel|Daniel|Oseias|Joel|Amós|Obadias|Jonas|Miqueias|Naum|Habacuque|Sofonias|Ageu|Zacarias|Malaquias|Mateus|Marcos|Lucas|João|Atos|Romanos|1 Coríntios|2 Coríntios|Gálatas|Efésios|Filipenses|Colossenses|1 Tessalonicenses|2 Tessalonicenses|1 Timóteo|2 Timóteo|Tito|Filemom|Hebreus|Tiago|1 Pedro|2 Pedro|1 João|2 João|3 João|Judas|Apocalipse';
   const re=new RegExp('(?:'+books+')\\s+\\d{1,3}:\\d{1,3}(?:\\s*[-–]\\s*\\d{1,3})?','gi'),out=[];let m;
   while((m=re.exec(body))&&out.length<10){if(!out.some(x=>norm(x)===norm(m[0])))out.push(m[0]);}
