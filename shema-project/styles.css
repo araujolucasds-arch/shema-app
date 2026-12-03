@@ -482,3 +482,70 @@
 .sync-data-button.is-syncing svg{animation:shema-sync-rotate .9s linear infinite}
 @keyframes shema-sync-rotate{to{transform:rotate(360deg)}}
 @media(max-width:700px){.top-actions{gap:7px}.sync-data-button{width:36px;height:36px;flex-basis:36px}.sync-data-button svg{width:16px;height:16px}}
+
+
+/* Etapa 7 — acessibilidade e adaptação mobile transversal */
+:where(button,a,input,select,textarea,[tabindex]):focus-visible{
+ outline:3px solid rgba(132,169,75,.72);
+ outline-offset:3px;
+}
+.mobile-nav-backdrop{display:none}
+@media(max-width:820px){
+ .mobile-nav-backdrop{display:block;position:fixed;inset:0;z-index:19;border:0;border-radius:0;background:rgba(9,25,18,.42);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .22s ease,visibility .22s ease}
+ .mobile-nav-backdrop.visible{opacity:1;visibility:visible;pointer-events:auto}
+ .sidebar{z-index:20;overscroll-behavior:contain;padding-top:max(22px,env(safe-area-inset-top))}
+ .main-area{min-width:0;width:100%;overflow-x:clip}
+ .view,.panel,.surface,.content-grid>*{min-width:0;max-width:100%}
+ .mobile-footer{bottom:0;left:0;right:0;border-radius:17px 17px 0 0;padding:9px 5px calc(9px + env(safe-area-inset-bottom));}
+ .mobile-tab{min-width:0;flex:1;min-height:44px;justify-content:center}
+ .modal-backdrop{padding:12px 10px calc(12px + env(safe-area-inset-bottom));align-items:flex-end}
+ .modal{width:100%;max-width:100%;max-height:min(92dvh,900px);overflow:auto;overscroll-behavior:contain}
+ .form-grid,.dashboard-grid,.lower-grid,.content-grid,.teaching-layout,.content-studio-grid{min-width:0}
+ .field,.textarea,.field-label input,.field-label select,.field-label textarea{width:100%;min-width:0;max-width:100%}
+ .table-wrap,.table-scroll,.data-table-wrap{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+}
+@media(max-width:600px){
+ .main-area{padding-left:12px;padding-right:12px;padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+ .page-heading{gap:12px}
+ .page-heading h1{font-size:clamp(23px,7vw,27px);overflow-wrap:anywhere}
+ .page-heading p{font-size:12px;line-height:1.5}
+ .page-heading>.btn,.page-heading-actions>.btn{width:100%;justify-content:center}
+ .toolbar,.card-heading,.teaching-course-heading,.teaching-course-actions{flex-wrap:wrap}
+ .toolbar>*{min-width:0;max-width:100%}
+ .input-search{width:100%;min-width:0}
+ .segmented{max-width:100%;overflow-x:auto}
+ .segmented button{white-space:nowrap;min-height:38px}
+ .diary-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .diary-stats .panel{padding:14px}
+ .diary-stats strong{font-size:25px}
+ .library-overview{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .library-results,.diary-entry-list,.reading-plan-cards,.diary-plan-list{grid-template-columns:minmax(0,1fr)}
+ .library-heading-actions{display:grid;grid-template-columns:1fr}
+ .library-heading-actions .btn{width:100%}
+ .bible-reader-toolbar{grid-template-columns:minmax(0,1fr)}
+ .bible-reference-form{grid-column:auto}
+ .bible-import-control{align-items:stretch}
+ .bible-import-control .btn{width:100%}
+ .bible-chapter-actions .btn{flex:1}
+ .bible-reading-timer #bibleReadingTimerControls .btn{flex:1}
+ .bible-verse{gap:8px;line-height:1.7;overflow-wrap:anywhere}
+ .bible-comparison-head>div{padding:10px 9px}
+ .bible-comparison-head strong{overflow-wrap:anywhere}
+ .bible-comparison-verse{padding:10px}
+ .answer-content{overflow-wrap:anywhere;word-break:normal}
+ .answer-content pre,.answer-content table{max-width:100%;overflow-x:auto;display:block}
+ .answer-toc{overflow-x:auto;flex-wrap:nowrap}
+ .answer-toc button{flex:0 0 auto}
+ .answer-actions .answer-action{min-width:0}
+ .event-card,.series-card,.teaching-lesson-card{min-width:0}
+ .event-actions,.diary-entry-actions,.content-output-actions{flex-wrap:wrap}
+ .event-actions .btn,.diary-entry-actions>*{min-height:40px}
+ .modal-actions{display:flex;flex-wrap:wrap;gap:8px}
+ .modal-actions .btn{flex:1;min-width:120px}
+ .topbar{gap:6px}
+ .top-actions{gap:5px}
+ .sync-data-button{flex:0 0 36px}
+}
+@media(prefers-reduced-motion:reduce){
+ .mobile-nav-backdrop,.sidebar,.mobile-footer,.nav-item,.btn{scroll-behavior:auto;transition:none!important}
+}
