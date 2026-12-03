@@ -446,3 +446,32 @@
 
 /* Seleção de palavras e acompanhamento dos planos */
 .bible-selection-hint{font-size:11px;line-height:1.5;color:var(--muted,#7b8980);margin:0}.bible-selection-chip{padding:9px 11px;border-radius:9px;background:#edf2e6;color:var(--forest,#073f32);font-size:12px;font-weight:650;line-height:1.5}.bible-verse-text{user-select:text;cursor:text}.bible-verse-text .marked-highlight{background:#ffe58a;border-radius:3px}.bible-verse-text .marked-underline{text-decoration:underline;text-decoration-thickness:2px;text-decoration-color:#78934a;text-underline-offset:3px}.bible-verse-text .marked-circle{outline:1.5px solid #55784b;border-radius:7px;padding:1px 2px}.home-reading-plan{margin:0 0 18px;padding:18px 21px;display:flex;align-items:center;justify-content:space-between;gap:18px;background:linear-gradient(110deg,#f0f5e9,#fffef9)}.home-reading-plan h3{margin:5px 0;font-size:18px}.home-reading-plan p{margin:0;color:var(--muted,#7b8980);font-size:12px}.home-plan-progress,.diary-plan-progress{height:7px;max-width:420px;background:#dce5d8;border-radius:99px;overflow:hidden;margin-top:12px}.home-plan-progress i,.diary-plan-progress i{display:block;height:100%;background:var(--forest,#073f32);border-radius:99px}.diary-reading-plans{padding:19px;margin-bottom:16px}.diary-plan-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.diary-plan-card{padding:15px;border:1px solid var(--line,#e6eadf);border-radius:13px;background:var(--paper,#fffef9)}.diary-plan-card-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.diary-plan-card h3{font-size:14px;margin:5px 0}.diary-plan-status{font-size:10px;font-weight:750;padding:5px 8px;border-radius:99px;background:#e8f0e4;color:#315b3c;white-space:nowrap}.diary-plan-status.paused{background:#f2eee1;color:#806a32}.diary-plan-status.complete{background:#e3eee8;color:#286448}.diary-plan-meta{display:flex;justify-content:space-between;font-size:10px;color:var(--muted,#7b8980);margin:7px 0 10px}.diary-plan-card .text-link{font-size:11px}@media(max-width:800px){.home-reading-plan{align-items:flex-start;flex-direction:column}.diary-plan-list{grid-template-columns:1fr}}
+
+
+/* Home: estatísticas responsivas, mensagens ilustradas e versículo diário */
+.home-ministry-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;gap:0;padding:12px 8px;min-width:0;overflow:hidden}
+.home-ministry-stats>div{display:flex;min-width:0;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:4px 3px;text-align:center}
+.home-ministry-stats>div+div{border-left:1px solid #e8ede3}
+.home-ministry-stats strong{display:block;color:var(--forest);font-size:clamp(17px,2vw,22px);line-height:1.1;font-weight:800;font-variant-numeric:tabular-nums}
+.home-ministry-stats small{display:block;max-width:100%;color:#718078;font-size:clamp(9px,.85vw,11px);line-height:1.25;white-space:normal;overflow-wrap:anywhere;text-transform:capitalize}
+.recent-item{display:flex;min-width:0;flex-direction:column}
+.recent-thumb{height:112px;flex:0 0 112px;background:#e5ebdf}
+.recent-thumb img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .35s ease}
+.recent-item:hover .recent-thumb img{transform:scale(1.045)}
+.recent-body{min-width:0;flex:1}
+.recent-item>.text-link{align-self:flex-start;margin:0 0 10px 12px;padding:5px 0}
+.home-daily-verse{display:grid;grid-template-columns:minmax(190px,.72fr) minmax(0,1.6fr);overflow:hidden;margin:0 0 18px;min-height:190px;background:#f7f8f1}
+.daily-verse-art{position:relative;min-height:190px;background:linear-gradient(135deg,rgba(5,53,40,.15),rgba(5,53,40,.42)),url('https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=900&q=85') center/cover}
+.daily-verse-art:after{content:"";position:absolute;inset:12px;border:1px solid rgba(255,255,255,.45);border-radius:12px}
+.daily-verse-content{display:flex;min-width:0;flex-direction:column;justify-content:center;padding:23px 28px}
+.daily-verse-kicker{display:flex;align-items:center;gap:8px;color:var(--forest);font-size:10px;font-weight:850;letter-spacing:.11em}
+.daily-verse-kicker>span{color:#8da83b;font-size:16px}
+.daily-verse-kicker time{margin-left:auto;color:#89948b;font-size:10px;font-weight:600;letter-spacing:0;text-transform:capitalize}
+.daily-verse-content blockquote{margin:14px 0 10px;color:#263c30;font-family:Georgia,serif;font-size:clamp(17px,2vw,23px);font-style:italic;line-height:1.4}
+.daily-verse-reference{color:var(--forest);font-size:12px;font-weight:800}
+.daily-verse-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;padding-top:11px;border-top:1px solid #e5eade}
+.daily-verse-footer small{color:#89948b;font-size:9px}
+.daily-verse-footer button:disabled{opacity:.45;cursor:wait}
+@media(max-width:1000px){.dashboard-grid{grid-template-columns:minmax(0,1.3fr) minmax(260px,.9fr)}.home-ministry-stats small{font-size:9px}}
+@media(max-width:800px){.home-ministry-stats{padding:10px 5px}.home-ministry-stats>div{padding:4px 2px}.recent-list{grid-template-columns:repeat(2,minmax(0,1fr))}.home-daily-verse{grid-template-columns:1fr}.daily-verse-art{min-height:125px}.daily-verse-content{padding:19px}.daily-verse-kicker{flex-wrap:wrap}.daily-verse-kicker time{margin-left:auto}}
+@media(max-width:480px){.recent-list{grid-template-columns:1fr}.recent-thumb{height:135px;flex-basis:135px}.home-ministry-stats small{font-size:9px}}
