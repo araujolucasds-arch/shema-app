@@ -112,6 +112,59 @@
 
 
   const PLANS_KEY='shema-reading-plans-v1',ACTIVE_PLAN_KEY='shema-active-reading-plan-v1',MARKS_KEY='shema-verse-annotations-v1';
+
+  const SELECTION_COMMENTS_KEY='shema-verse-selection-comments-v1';
+  let selectedTextRange=null;
+  function selectionComments(){try{return JSON.parse(localStorage.getItem(SELECTION_COMMENTS_KEY)||'{}')}catch(_){return{}}}
+  function selectionKey(){return markKey(currentReference(state.selectedVerse))}
+  function selectedRangeComment(){if(!selectedTextRange)return null;return (selectionComments()[selectionKey()]||[]).find(x=>x.start===selectedTextRange.start&&x.end===selectedTextRange.end)||null}
+  function renderMarkedVerseText(text,verseNo){
+    const key=markKey(currentReference(verseNo)),all=verseMarks(),legacy=all[key]||[],ranges=Array.isArray(legacy)?legacy.filter(x=>typeof x==='object'&&x.start!=null):[];
+    const points=new Set([0,text.length]);ranges.forEach(x=>{points.add(Math.max(0,Math.min(text.length,x.start)));points.add(Math.max(0,Math.min(text.length,x.end)))});const cuts=Array.from(points).sort((x,y)=>x-y);
+    return cuts.slice(0,-1).map((start,i)=>{const end=cuts[i+1];if(end<=start)return'';const kinds=ranges.filter(x=>x.start<end&&x.end>start).map(x=>x.kind);const classes=kinds.map(x=>x==='highlight'?'marked-highlight':x==='underline'?'marked-underline':'marked-circle').join(' ');return '<span'+(classes?' class="'+classes+'"':'')+'>'+escape(text.slice(start,end))+'</span>'}).join('');
+  }
+  function addSelectionMark(kind){
+    if(!selectedTextRange)return;
+    const all=verseMarks(),key=selectionKey(),items=all[key]||[],ranges=items.filter(x=>typeof x==='object');
+    const exists=ranges.findIndex(x=>x.start===selectedTextRange.start&&x.end===selectedTextRange.end&&x.kind===kind);
+    if(exists>=0)ranges.splice(exists,1);else ranges.push({start:selectedTextRange.start,end:selectedTextRange.end,kind:kind,text:selectedTextRange.text});
+    all[key]=items.filter(x=>typeof x==='string').concat(ranges);
+    try{localStorage.setItem(MARKS_KEY,JSON.stringify(all));renderReader()}catch(_){toast('Não foi possível salvar a marcação.')}
+  }
+  async function saveSelectedTextComment(){
+    if(!selectedTextRange)return;
+    const field=document.getElementById('bibleSelectionComment'),content=field?field.value.trim():'';
+    if(!content){toast('Escreva seu comentário antes de salvar.');return}
+    const ref=currentReference(state.selectedVerse)+' ['+selectedTextRange.text+']';
+    try{
+      const db=window.SHEMA_DB,existing=(state.personalNotes||[]).find(x=>x.reference===ref);
+      if(db&&db.configured){
+        if(existing&&/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(existing.id)){const saved=await db.updateBibleNote(existing.id,{content:content,translationCode:state.version});existing.content=saved.content}
+        else{const saved=await db.createBibleNote({passageReference:ref,translationCode:state.version,title:'Comentário sobre: '+selectedTextRange.text,content:content});state.personalNotes.unshift({id:saved.id,reference:ref,content:saved.content,createdAt:saved.created_at})}
+      }else{
+        const all=selectionComments(),key=selectionKey(),items=all[key]||[],idx=items.findIndex(x=>x.start===selectedTextRange.start&&x.end===selectedTextRange.end);
+        if(idx>=0)items[idx].comment=content;else items.push({start:selectedTextRange.start,end:selectedTextRange.end,text:selectedTextRange.text,comment:content});
+        all[key]=items;localStorage.setItem(SELECTION_COMMENTS_KEY,JSON.stringify(all));
+      }
+      toast('Comentário salvo na seleção.');renderReader();
+    }catch(e){toast('Não foi possível salvar: '+e.message)}
+  }
+  document.addEventListener('mouseup',function(){
+    const sel=window.getSelection();if(!sel||sel.isCollapsed)return;
+    const range=sel.getRangeAt(0),startNode=range.startContainer,endNode=range.endContainer;
+    const startEl=startNode.nodeType===1?startNode:startNode.parentElement,endEl=endNode.nodeType===1?endNode:endNode.parentElement;
+    const startVerse=startEl&&startEl.closest('.bible-verse-text'),endVerse=endEl&&endEl.closest('.bible-verse-text');
+    if(!startVerse||startVerse!==endVerse)return;
+    const verseButton=startVerse.closest('[data-bible-verse]'),text=startVerse.textContent||'';
+    let start=range.startOffset,end=range.endOffset;
+    if(startNode!==startVerse.firstChild||endNode!==startVerse.firstChild)return;
+    if(end<start){const swap=start;start=end;end=swap}
+    const chosen=text.slice(start,end).trim();if(!chosen)return;
+    const leading=text.slice(start,end).indexOf(chosen);start+=leading;end=start+chosen.length;
+    selectedTextRange={verse:Number(verseButton.dataset.bibleVerse),start:start,end:end,text:chosen};
+    state.selectedVerse=selectedTextRange.verse;renderReader();
+  });
+
   const PRESET_PLANS=[
    {id:'jesus-journey',title:'Conhecendo Jesus',description:'Uma jornada pelos Evangelhos e pela vida de Cristo.',days:21,items:[{book:'matthew',from:1,to:28},{book:'mark',from:1,to:16},{book:'luke',from:1,to:24},{book:'john',from:1,to:21}]},
    {id:'faith-basics',title:'Fundamentos da fé',description:'Salvação, graça, fé e vida cristã.',days:14,items:[{book:'rom',from:1,to:16},{book:'eph',from:1,to:6},{book:'heb',from:1,to:13}]},
@@ -135,9 +188,10 @@
   }
   function planChapterList(plan){const list=[];(plan.items||[]).forEach(item=>{const book=resolvePlanBook(item.book);for(let n=Number(item.from||1);n<=Number(item.to||item.from||1);n++)list.push({book:book,chapter:n})});return list}
   function planProgress(plan){const all=planChapterList(plan),done=plan.completed||[];return{total:all.length,done:all.filter(x=>done.includes(x.book+':'+x.chapter)).length,next:all.find(x=>!done.includes(x.book+':'+x.chapter))||null}}
-  function startPlan(plan){const fresh=Object.assign({},plan,{completed:plan.completed||[],startedAt:new Date().toISOString(),status:'active'});saveActivePlan(fresh);const next=planProgress(fresh).next;if(!next)return;state.book=resolvePlanBook(next.book);state.chapter=next.chapter;state.search='';loadChapter().then(function(){timerStart();renderReader()})}
+  function persistPlanHistory(plan){try{const key='shema-reading-plan-history-v1',items=JSON.parse(localStorage.getItem(key)||'[]'),idx=items.findIndex(x=>x.id===plan.id);if(idx>=0)items[idx]=Object.assign({},items[idx],plan);else items.unshift(plan);localStorage.setItem(key,JSON.stringify(items))}catch(_){}}
+  function startPlan(plan){const fresh=Object.assign({},plan,{completed:plan.completed||[],startedAt:new Date().toISOString(),status:'active'});saveActivePlan(fresh);persistPlanHistory(fresh);const next=planProgress(fresh).next;if(!next)return;state.book=resolvePlanBook(next.book);state.chapter=next.chapter;state.search='';loadChapter().then(function(){timerStart();renderReader()})}
   function continuePlan(){const p=activePlan();if(!p)return;const n=planProgress(p).next;if(!n){p.status='completed';saveActivePlan(p);renderReader();toast('Parabéns! Você concluiu este plano.');return}state.book=resolvePlanBook(n.book);state.chapter=n.chapter;state.search='';loadChapter()}
-  function completePlanPassages(passages){const p=activePlan();if(!p||p.status!=='active')return;const valid=planChapterList(p);(passages||[]).forEach(item=>{const m=String(item.reference||'').match(/^(.*)\s+(\d+)$/);if(!m)return;const book=state.books.find(x=>(x.name&&((x.name['pt-br']||x.name.pt||x.name.en))===m[1]));if(!book)return;const key=book.slug.en+':'+Number(m[2]);if(valid.some(x=>x.book+':'+x.chapter===key)&&!p.completed.includes(key))p.completed.push(key)});const pr=planProgress(p);p.status=pr.done>=pr.total?'completed':'active';p.updatedAt=new Date().toISOString();saveActivePlan(p)}
+  function completePlanPassages(passages){const p=activePlan();if(!p||p.status!=='active')return;const valid=planChapterList(p);(passages||[]).forEach(item=>{const m=String(item.reference||'').match(/^(.*)\s+(\d+)$/);if(!m)return;const book=state.books.find(x=>(x.name&&((x.name['pt-br']||x.name.pt||x.name.en))===m[1]));if(!book)return;const key=book.slug.en+':'+Number(m[2]);if(valid.some(x=>x.book+':'+x.chapter===key)&&!p.completed.includes(key))p.completed.push(key)});const pr=planProgress(p);p.status=pr.done>=pr.total?'completed':'active';p.updatedAt=new Date().toISOString();saveActivePlan(p);persistPlanHistory(p)}
   function renderReadingPlans(){
    const p=activePlan(),pr=p?planProgress(p):null,custom=readPlans();
    const books=state.books.map(x=>{const name=x.name&&(x.name['pt-br']||x.name.pt||x.name.en)||x.slug.en;return '<label class="reading-plan-book"><input type="checkbox" name="planBook" value="'+escape(x.slug.en)+'"><span>'+escape(name)+'</span></label>'}).join('');
@@ -386,7 +440,7 @@
       const mk=verseMarks()[markKey(currentReference(verse.number))]||[];
       return '<button type="button" class="bible-verse' + (active ? ' selected' : '') + (mk.length?' marked-'+mk.join(' marked-'):'') + '" data-bible-verse="' + verse.number + '">' +
         '<span class="bible-verse-number">' + verse.number + '</span>' +
-        '<span class="bible-verse-text">' + escape(verse.text) + '</span>' +
+        '<span class="bible-verse-text">' + renderMarkedVerseText(verse.text,verse.number) + '</span>' +
         '</button>';
     }).join('');
   }
@@ -445,7 +499,7 @@
         '<aside class="bible-side-panel">' +
           '<div class="bible-side-card"><span class="eyebrow">VERSÍCULO SELECIONADO</span>' +
             (selectedText ? '<h3>' + escape(title) + ' ' + state.chapter + ':' + state.selectedVerse + '</h3><p>“' + escape(selectedText) + '”</p><button type="button" class="btn btn-primary btn-small" data-bible-action="copy">Copiar texto</button>' : '<p class="bible-side-muted">Selecione um versículo no texto para visualizá-lo aqui e copiá-lo.</p>') +
-            (selectedText ? '<div class="bible-annotation-tools"><span class="eyebrow">MARCAR VERSÍCULO</span><div class="bible-selected-actions"><button type="button" class="btn btn-ghost btn-small" data-verse-mark="highlight">Marca-texto</button><button type="button" class="btn btn-ghost btn-small" data-verse-mark="underline">Sublinhar</button><button type="button" class="btn btn-ghost btn-small" data-verse-mark="circle">Circular</button></div><label class="field-label bible-note-label">Minha anotação<textarea class="field textarea" id="bibleVerseNote" rows="5" placeholder="O que chamou sua atenção neste versículo?">'+escape((noteForSelectedVerse()||{}).content||'')+'</textarea></label><button type="button" class="btn btn-primary btn-small" data-bible-action="note-save">Salvar anotação</button></div>' : '') +
+            (selectedText ? '<div class="bible-annotation-tools"><span class="eyebrow">SELEÇÃO E ANOTAÇÕES</span><p class="bible-selection-hint">Selecione uma palavra ou arraste sobre um trecho do versículo. As ferramentas serão aplicadas somente ao texto selecionado.</p>'+(selectedTextRange&&selectedTextRange.verse===state.selectedVerse?'<div class="bible-selection-chip">“'+escape(selectedTextRange.text)+'”</div><div class="bible-selected-actions"><button type="button" class="btn btn-ghost btn-small" data-selection-mark="highlight">Marca-texto</button><button type="button" class="btn btn-ghost btn-small" data-selection-mark="underline">Sublinhar</button><button type="button" class="btn btn-ghost btn-small" data-selection-mark="circle">Circular</button></div><label class="field-label bible-note-label">Comentário sobre a seleção<textarea class="field textarea" id="bibleSelectionComment" rows="4" placeholder="Escreva sua observação sobre estas palavras...">'+escape((selectedRangeComment()||{}).comment||'')+'</textarea></label><button type="button" class="btn btn-primary btn-small" data-bible-action="selection-comment-save">Salvar comentário</button>':'<p class="bible-side-muted">Selecione uma palavra ou trecho do texto para destacar, sublinhar, circular ou comentar.</p>')+'<div class="bible-selected-actions"><button type="button" class="btn btn-ghost btn-small" data-bible-action="note">＋ Anotar versículo</button><button type="button" class="btn btn-ghost btn-small" data-bible-action="bookmark">☆ Marcar versículo</button></div><label class="field-label bible-note-label">Anotação do versículo<textarea class="field textarea" id="bibleVerseNote" rows="3" placeholder="Observação geral sobre o versículo...">'+escape((noteForSelectedVerse()||{}).content||'')+'</textarea></label><button type="button" class="btn btn-primary btn-small" data-bible-action="note-save">Salvar anotação</button></div>' : '') +
           '</div>' +
           '<div class="bible-side-card"><span class="eyebrow">NAVEGAÇÃO</span><p class="bible-side-muted">Escolha qualquer livro e capítulo. A lista de capítulos acompanha automaticamente o livro selecionado.</p><div class="bible-testament-label">ANTIGO TESTAMENTO</div><div class="bible-book-count">' + state.books.filter(function (item) { return item.testament === 'old'; }).length + ' livros</div><div class="bible-testament-label">NOVO TESTAMENTO</div><div class="bible-book-count">' + state.books.filter(function (item) { return item.testament === 'new'; }).length + ' livros</div></div>' +
         '</aside>' +
@@ -694,16 +748,17 @@
   document.addEventListener('submit',function(event){if(event.target.id!=='readingPlanForm')return;event.preventDefault();const f=event.target,title=String(new FormData(f).get('planTitle')||'').trim(),selected=Array.from(f.querySelectorAll('input[name="planBook"]:checked')).sort((a,b)=>Number(a.dataset.order||0)-Number(b.dataset.order||0)).map(x=>x.value);if(!title||!selected.length){toast('Informe um nome e selecione ao menos um livro.');return;}const plan={id:'custom-'+Date.now().toString(36),title:title,description:'Plano personalizado',items:selected.map(book=>({book:book,from:1,to:(state.books.find(x=>x.slug.en===book)||{}).chapters||1})),completed:[]};const all=readPlans();all.push(plan);writePlans(all);startPlan(plan);});
   document.addEventListener('click', function (event) {
     const verseButton = event.target.closest('[data-bible-verse]');
-    if (verseButton) {
+    if (verseButton && !(window.getSelection()&&!window.getSelection().isCollapsed)) {
       state.selectedVerse = Number(verseButton.dataset.bibleVerse);
       renderReader();
       return;
     }
     const mark=event.target.closest('[data-verse-mark]');if(mark){toggleVerseMark(mark.dataset.verseMark);return;}
+    const selectionMark=event.target.closest('[data-selection-mark]');if(selectionMark){addSelectionMark(selectionMark.dataset.selectionMark);return;}
     const preset=event.target.closest('[data-plan-preset]');if(preset){const p=PRESET_PLANS.find(x=>x.id===preset.dataset.planPreset);if(p)startPlan(p);return;}
     const custom=event.target.closest('[data-plan-custom]');if(custom){const p=readPlans().find(x=>x.id===custom.dataset.planCustom);if(p)startPlan(p);return;}
     if(event.target.closest('[data-bible-action="plan-next"]')){continuePlan();return;}
-    if(event.target.closest('[data-bible-action="plan-stop"]')){saveActivePlan(null);renderReader();toast('Plano encerrado.');return;}
+    if(event.target.closest('[data-bible-action="plan-stop"]')){const p=activePlan();if(p){p.status='paused';p.updatedAt=new Date().toISOString();persistPlanHistory(p)}saveActivePlan(null);renderReader();toast('Plano pausado. Seu progresso foi preservado.');return;}
     const chapterButton = event.target.closest('[data-bible-chapter]');
     if (chapterButton) {
       state.chapter = Number(chapterButton.dataset.bibleChapter);
@@ -724,6 +779,7 @@
     else if (command === 'timer-finish') timerFinish();
     else if (command === 'note') addPersonalRecord('note');
     else if (command === 'note-save') saveSelectedVerseNote();
+    else if (command === 'selection-comment-save') saveSelectedTextComment();
     else if (command === 'bookmark') addPersonalRecord('bookmark');
     else if (command === 'compare') compareCurrentChapter();
     else if (command === 'compare-close') { state.compareVerses = null; state.compareVersion = ''; renderReader(); }
