@@ -342,13 +342,127 @@
     personalNotes: [],
     personalBookmarks: [],
     personalSyncError: '',
-    personalCloud: false
+    personalCloud: false,
+    originalAnalysisKey: '',
+    originalAnalysis: null
   };
 
   function escape(value) {
     return String(value == null ? '' : value).replace(/[&<>"']/g, function (char) {
       return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char];
     });
+  }
+
+
+  // Análise lexical do versículo selecionado: cache local para evitar chamadas repetidas.
+  const ORIGINAL_LANGUAGE_CACHE_KEY='shema-original-language-analysis-v1';
+  function originalLanguageKey(){
+    return [state.version,state.book,state.chapter,state.selectedVerse].join(':');
+  }
+  function originalLanguageCacheRead(){
+    try{const data=JSON.parse(localStorage.getItem(ORIGINAL_LANGUAGE_CACHE_KEY)||'{}');return data&&typeof data==='object'?data:{};}
+    catch(_){return{};}
+  }
+  function originalLanguageCacheWrite(key,value){
+    try{
+      const cache=originalLanguageCacheRead();
+      cache[key]={...value,savedAt:new Date().toISOString()};
+      const keys=Object.keys(cache).sort((a,b)=>String(cache[a].savedAt||'').localeCompare(String(cache[b].savedAt||'')));
+      while(keys.length>100)delete cache[keys.shift()];
+      localStorage.setItem(ORIGINAL_LANGUAGE_CACHE_KEY,JSON.stringify(cache));
+    }catch(_){/* cache é opcional; a análise continua disponível nesta sessão */}
+  }
+  function parseOriginalLanguageAnswer(raw){
+    let source=String(raw||'').trim().replace(/^\x60{3}(?:json)?\s*/i,'').replace(/\s*\x60{3}$/,'');
+    let data;
+    try{data=JSON.parse(source);}catch(_){
+      const start=source.indexOf('{'),end=source.lastIndexOf('}');
+      if(start<0||end<=start)throw new Error('A análise retornou um formato inesperado.');
+      data=JSON.parse(source.slice(start,end+1));
+    }
+    if(!data||typeof data!=='object')throw new Error('Não foi possível interpretar a análise.');
+    const words=(Array.isArray(data.words)?data.words:[]).slice(0,3).map(function(w){
+      if(!w||typeof w!=='object')return null;
+      const item={
+        original:String(w.original||'').trim(),
+        transliteration:String(w.transliteration||'').trim(),
+        lemma:String(w.lemma||'').trim(),
+        morphology:String(w.morphology||'').trim(),
+        contextualMeaning:String(w.contextual_meaning||w.contextualMeaning||'').trim(),
+        semanticRange:String(w.semantic_range||w.semanticRange||'').trim(),
+        relevance:String(w.relevance||'').trim(),
+        confidence:String(w.confidence||'').trim()
+      };
+      return item.original&&item.contextualMeaning?item:null;
+    }).filter(Boolean);
+    return {languageName:String(data.language_name||data.languageName||data.language||'Idioma original').trim(),summary:String(data.summary||'').trim(),words:words};
+  }
+  function renderOriginalLanguagePanel(){
+    if(!state.selectedVerse)return '';
+    const key=originalLanguageKey();
+    const analysis=state.originalAnalysisKey===key?state.originalAnalysis:null;
+    let body='';
+    if(!analysis||analysis.status==='loading'){
+      body='<div class="bible-original-loading"><span class="loading-dots"><i></i><i></i><i></i></span><span>Verificando se há termos importantes no idioma original...</span></div>';
+    }else if(analysis.status==='error'){
+      body='<p class="bible-original-message">'+escape(analysis.message||'Não foi possível analisar este versículo.')+'</p><button type="button" class="btn btn-ghost btn-small" data-bible-action="original-retry">Tentar novamente</button>';
+    }else{
+      const result=analysis.result||{words:[]};
+      body=result.words.length?'<div class="bible-original-words">'+result.words.map(function(w){
+        return '<article class="bible-original-word"><div class="bible-original-word-head"><strong dir="auto">'+escape(w.original)+'</strong><span>'+escape(w.transliteration||'')+'</span></div>'+
+          (w.lemma?'<small class="bible-original-lemma">Lema: '+escape(w.lemma)+'</small>':'')+
+          (w.morphology?'<p class="bible-original-morphology">'+escape(w.morphology)+'</p>':'')+
+          '<div class="bible-original-meaning"><b>Sentido neste contexto</b><p>'+escape(w.contextualMeaning)+'</p></div>'+
+          (w.semanticRange?'<div class="bible-original-range"><b>Campo de sentido</b><p>'+escape(w.semanticRange)+'</p></div>':'')+
+          (w.relevance?'<div class="bible-original-relevance"><b>Por que merece atenção</b><p>'+escape(w.relevance)+'</p></div>':'')+
+          (w.confidence?'<small class="bible-original-confidence">Confiança da identificação: '+escape(w.confidence)+'</small>':'')+
+        '</article>';
+      }).join('')+'</div>':'<p class="bible-original-message">Neste versículo, a análise não identificou um termo original que mereça destaque especial. Isso evita atribuir importância artificial a palavras comuns.</p>';
+      body+=(result.summary?'<p class="bible-original-summary">'+escape(result.summary)+'</p>':'')+'<button type="button" class="bible-original-refresh" data-bible-action="original-retry">Refazer análise</button>';
+    }
+    return '<section class="bible-original-panel" id="bibleOriginalLanguage"><div class="bible-original-panel-head"><div><span class="eyebrow">HEBRAICO · ARAMAICO · GREGO</span><strong>Palavras no original</strong><small>Somente termos que podem fazer diferença na compreensão do versículo.</small></div>'+(analysis&&analysis.status==='ready'?'<span class="bible-original-language">'+escape((analysis.result||{}).languageName||'')+'</span>':'')+'</div>'+body+'<p class="bible-original-disclaimer">Análise linguística assistida por IA. Use como apoio ao estudo e confira termos decisivos em léxicos e gramáticas.</p></section>';
+  }
+  async function loadOriginalLanguageAnalysis(force){
+    if(!state.selectedVerse||!state.verses[state.selectedVerse-1])return;
+    const key=originalLanguageKey();
+    if(!force&&state.originalAnalysisKey===key&&state.originalAnalysis&&state.originalAnalysis.status==='loading')return;
+    state.originalAnalysisKey=key;
+    if(!force){
+      const cached=originalLanguageCacheRead()[key];
+      if(cached&&Array.isArray(cached.words)){
+        state.originalAnalysis={status:'ready',result:cached};
+        renderReader();
+        return;
+      }
+    }
+    state.originalAnalysis={status:'loading'};
+    renderReader();
+    const verseText=state.verses[state.selectedVerse-1];
+    const book=selectedBook();
+    const bookName=book&&book.name&&(book.name['pt-br']||book.name.pt||book.name.en)||state.book;
+    const reference=bookName+' '+state.chapter+':'+state.selectedVerse;
+    const version=state.versions.find(function(v){return v.slug===state.version;});
+    const prompt=[
+      'Faça uma análise lexical muito criteriosa do versículo bíblico indicado, usando a língua em que ele foi originalmente escrito.',
+      'Identifique se o trecho é hebraico, aramaico ou grego. No Antigo Testamento, não presuma que tudo seja hebraico: reconheça os trechos aramaicos quando aplicável.',
+      'A tradução apresentada é uma tradução de chegada; não trate palavras portuguesas como se fossem palavras originais. Reconstrua a forma original somente quando tiver segurança suficiente.',
+      'Selecione no máximo três termos. Inclua somente palavras cuja forma, construção, campo semântico, ambiguidade de tradução ou função no argumento realmente contribua para entender este versículo. Não destaque palavras comuns apenas para preencher a resposta.',
+      'Para cada termo, informe a forma no texto original, transliteração consistente, lema, morfologia apenas se segura, sentido específico no contexto, campo semântico resumido sem sugerir que todos os sentidos se aplicam simultaneamente, e por que o termo merece atenção neste versículo.',
+      'Não cometa falácia etimológica. Não confunda raiz, lema e forma flexionada. Não invente Strong, variantes textuais, dados gramaticais, consenso acadêmico ou citações de léxicos. Se não puder identificar uma palavra com segurança, omita-a. Se nenhuma for realmente importante, retorne words vazio.',
+      'Responda exclusivamente com JSON válido, sem Markdown, com esta estrutura exata: {"language_name":"Grego koiné, Hebraico bíblico ou Aramaico bíblico","summary":"síntese curta e prudente","words":[{"original":"forma original","transliteration":"transliteração","lemma":"lema","morphology":"morfologia relevante","contextual_meaning":"sentido neste contexto","semantic_range":"campo semântico resumido","relevance":"por que merece atenção","confidence":"alta, média ou baixa"}]}.',
+      'Referência: '+reference+'. Tradução: '+(version?versionName(version):state.version)+'.',
+      'Texto traduzido do versículo: “'+verseText+'”'
+    ].join('\n\n');
+    try{
+      const db=window.SHEMA_DB;
+      if(!db||!db.configured||typeof db.askAssistant!=='function')throw new Error('A análise do idioma original exige conexão com sua conta Shema. Entre na sua conta e tente novamente.');
+      const response=await db.askAssistant({prompt:prompt,taskType:'assist',history:[],context:{passageReference:reference,materialText:JSON.stringify({reference:reference,translation:version?versionName(version):state.version,verseText:verseText})}});
+      const result=parseOriginalLanguageAnswer(response.answer||response.response||'');
+      originalLanguageCacheWrite(key,result);
+      if(originalLanguageKey()===key){state.originalAnalysis={status:'ready',result:result};renderReader();}
+    }catch(error){
+      if(originalLanguageKey()===key){state.originalAnalysis={status:'error',message:error&&error.message?error.message:'Ocorreu um erro ao analisar o idioma original.'};renderReader();}
+    }
   }
 
   function cacheRead() {
@@ -617,6 +731,7 @@
         '<aside class="bible-side-panel">' +
           '<div class="bible-side-card"><span class="eyebrow">VERSÍCULO SELECIONADO</span>' +
             (selectedText ? '<h3>' + escape(title) + ' ' + state.chapter + ':' + state.selectedVerse + '</h3><p>“' + escape(selectedText) + '”</p><button type="button" class="btn btn-primary btn-small" data-bible-action="copy">Copiar texto</button>' : '<p class="bible-side-muted">Selecione um versículo no texto para visualizá-lo aqui e copiá-lo.</p>') +
+            (selectedText ? renderOriginalLanguagePanel() : '') +
             (selectedText ? '<div class="bible-annotation-tools"><span class="eyebrow">SELEÇÃO E ANOTAÇÕES</span><p class="bible-selection-hint">Selecione uma palavra ou arraste sobre um trecho do versículo. As ferramentas serão aplicadas somente ao texto selecionado.</p>'+(selectedTextRange&&selectedTextRange.verse===state.selectedVerse?'<div class="bible-selection-chip">“'+escape(selectedTextRange.text)+'”</div><div class="bible-selected-actions"><button type="button" class="btn btn-ghost btn-small" data-selection-mark="highlight">Marca-texto</button><button type="button" class="btn btn-ghost btn-small" data-selection-mark="underline">Sublinhar</button><button type="button" class="btn btn-ghost btn-small" data-selection-mark="circle">Circular</button></div><label class="field-label bible-note-label">Comentário sobre a seleção<textarea class="field textarea" id="bibleSelectionComment" rows="4" placeholder="Escreva sua observação sobre estas palavras...">'+escape((selectedRangeComment()||{}).comment||'')+'</textarea></label><button type="button" class="btn btn-primary btn-small" data-bible-action="selection-comment-save">Salvar comentário</button>':'<p class="bible-side-muted">Selecione uma palavra ou trecho do texto para destacar, sublinhar, circular ou comentar.</p>')+'<div class="bible-selected-actions"><button type="button" class="btn btn-ghost btn-small" data-bible-action="note">＋ Anotar versículo</button><button type="button" class="btn btn-ghost btn-small" data-bible-action="bookmark">☆ Marcar versículo</button></div><label class="field-label bible-note-label">Anotação do versículo<textarea class="field textarea" id="bibleVerseNote" rows="3" placeholder="Observação geral sobre o versículo...">'+escape((noteForSelectedVerse()||{}).content||'')+'</textarea></label><button type="button" class="btn btn-primary btn-small" data-bible-action="note-save">Salvar anotação</button></div>' : '') +
           '</div>' +
           '<div class="bible-side-card"><span class="eyebrow">NAVEGAÇÃO</span><p class="bible-side-muted">Escolha qualquer livro e capítulo. A lista de capítulos acompanha automaticamente o livro selecionado.</p><div class="bible-testament-label">ANTIGO TESTAMENTO</div><div class="bible-book-count">' + state.books.filter(function (item) { return item.testament === 'old'; }).length + ' livros</div><div class="bible-testament-label">NOVO TESTAMENTO</div><div class="bible-book-count">' + state.books.filter(function (item) { return item.testament === 'new'; }).length + ' livros</div></div>' +
@@ -898,7 +1013,7 @@
     const verseButton = event.target.closest('[data-bible-verse]');
     if (verseButton && !(window.getSelection()&&!window.getSelection().isCollapsed)) {
       state.selectedVerse = Number(verseButton.dataset.bibleVerse);
-      renderReader();
+      loadOriginalLanguageAnalysis(false);
       return;
     }
     const mark=event.target.closest('[data-verse-mark]');if(mark){toggleVerseMark(mark.dataset.verseMark);return;}
@@ -929,6 +1044,7 @@
     else if (command === 'note-save') saveSelectedVerseNote();
     else if (command === 'selection-comment-save') saveSelectedTextComment();
     else if (command === 'bookmark') addPersonalRecord('bookmark');
+    else if (command === 'original-retry') loadOriginalLanguageAnalysis(true);
     else if (command === 'compare') compareCurrentChapter();
     else if (command === 'compare-close') { state.compareVerses = null; state.compareVersion = ''; renderReader(); }
     else if (command === 'previous') moveChapter(-1);
