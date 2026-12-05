@@ -864,7 +864,10 @@ async function refreshShemaData(options={}){
   updateConnectionStatus('','Sincronizando...');
   try{
    let bibleSyncError=null;
-   try{await window.SHEMA_BIBLE?.syncCloudData?.();}catch(syncError){bibleSyncError=syncError;console.warn('[Shema] Falha ao sincronizar Bíblia e planos:',syncError);}
+   try{
+    const bibleResult=await window.SHEMA_BIBLE?.syncCloudData?.();
+    if(!bibleResult||bibleResult.planSynced!==true)throw new Error('A sincronização da Bíblia e dos planos não confirmou a conclusão.');
+   }catch(syncError){bibleSyncError=syncError;console.warn('[Shema] Falha ao sincronizar Bíblia e planos:',syncError);}
    const [remoteSermons,remoteStudies,remoteEvents,remoteSeries]=await Promise.all([
     window.SHEMA_DB.loadSermons(),window.SHEMA_DB.loadStudies(),window.SHEMA_DB.loadEvents(),window.SHEMA_DB.loadSermonSeries()
    ]);
@@ -988,9 +991,20 @@ function renderLibrary(){
  '<div class="modal-backdrop" id="libraryModalBackdrop" hidden><section class="modal library-record-modal" role="dialog" aria-modal="true" aria-labelledby="libraryModalTitle"><div class="modal-head"><div><span class="eyebrow">ACERVO SHEMA</span><h2 id="libraryModalTitle">Novo registro</h2><p class="panel-sub" id="libraryModalSubtitle"></p></div><button type="button" class="icon-button" data-library-close aria-label="Fechar">'+svg('x')+'</button></div><form id="libraryRecordForm"><div id="libraryModalFields"></div><div class="modal-actions"><button type="button" class="btn btn-ghost" data-library-close>Cancelar</button><button type="submit" class="btn btn-primary">Salvar no acervo '+svg('arrow-right')+'</button></div></form></section></div>';
 }
 async function loadLibraryData(){
- if(!activeUser||!window.SHEMA_DB?.configured){try{const local=JSON.parse(localStorage.getItem('shema-bible-personal-v1')||'{}');libraryData={bibleNotes:local.notes||[],bookmarks:local.bookmarks||[],studyNotes:[],sources:[],citations:[]};}catch(_){libraryData={bibleNotes:[],bookmarks:[],studyNotes:[],sources:[],citations:[]};}return;}
- try{const [bibleNotes,bookmarks,studyNotes,sources,citations]=await Promise.all([window.SHEMA_DB.loadBibleNotes(),window.SHEMA_DB.loadBibleBookmarks(),window.SHEMA_DB.loadStudyNotes(),window.SHEMA_DB.loadSources(),window.SHEMA_DB.loadSourceCitations()]);libraryData={bibleNotes:bibleNotes||[],bookmarks:bookmarks||[],studyNotes:studyNotes||[],sources:sources||[],citations:citations||[]};}
- catch(err){console.warn('Shema library load failed',err);toast('Não foi possível carregar todo o acervo da biblioteca.');}
+ if(!activeUser||!window.SHEMA_DB?.configured){
+  try{const local=JSON.parse(localStorage.getItem('shema-bible-personal-v1')||'{}');libraryData={bibleNotes:local.notes||[],bookmarks:local.bookmarks||[],studyNotes:[],sources:[],citations:[]};}
+  catch(_){libraryData={bibleNotes:[],bookmarks:[],studyNotes:[],sources:[],citations:[]};}
+  return true;
+ }
+ try{
+  const [bibleNotes,bookmarks,studyNotes,sources,citations]=await Promise.all([window.SHEMA_DB.loadBibleNotes(),window.SHEMA_DB.loadBibleBookmarks(),window.SHEMA_DB.loadStudyNotes(),window.SHEMA_DB.loadSources(),window.SHEMA_DB.loadSourceCitations()]);
+  libraryData={bibleNotes:bibleNotes||[],bookmarks:bookmarks||[],studyNotes:studyNotes||[],sources:sources||[],citations:citations||[]};
+  return true;
+ }catch(err){
+  console.warn('Shema library load failed',err);
+  toast('Não foi possível carregar todo o acervo da biblioteca.');
+  return false;
+ }
 }
 function openLibraryRecord(kind,id){
  if(!activeUser||!window.SHEMA_DB?.configured){toast('Entre na sua conta para editar o acervo.');window.SHEMA_AUTH_OPEN?.();return;}
