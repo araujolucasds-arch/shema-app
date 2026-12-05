@@ -1296,7 +1296,7 @@
         .list(folder, { limit: 100, sortBy: { column: 'name', order: 'asc' } });
       if (error) throw error;
       return (data || [])
-        .filter(file => file && file.name && /\\.json$/i.test(file.name))
+        .filter(file => file && file.name && /\.json$/i.test(file.name))
         .map(file => ({
           name: file.name,
           path: folder + '/' + file.name,
