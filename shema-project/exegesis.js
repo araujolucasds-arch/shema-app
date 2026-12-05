@@ -133,6 +133,8 @@
   draft.sectionEvidence=collect('[data-section-evidence]','sectionEvidence');
   draft.sectionSources=collect('[data-section-source]','sectionSource');
   draft.sourceReview=collect('[data-source-review]','sourceReview');
+  document.querySelectorAll('[data-research-editor]').forEach(el=>{const item=draft.deepResearch?.[Number(el.dataset.researchEditor)];if(item)item.answer=el.value;});
+  document.querySelectorAll('[data-research-note]').forEach(el=>{const item=draft.deepResearch?.[Number(el.dataset.researchNote)];if(item)item.personalNotes=el.value;});
  }
  async function save(){
   if(!draft?.answer)return;collectStudyAnnotations();const btn=$('#exegesisSave');btn.disabled=true;btn.textContent='Salvando…';
@@ -150,14 +152,14 @@
    const bibliography=await registerBibliography(saved.id);
    const message=bibliography.warning?'Dossiê salvo com '+bibliography.linked+' referência(s) vinculada(s); '+bibliography.failed+' falha(s) de sincronização. Confira o acervo.':'Dossiê salvo. '+bibliography.created+' fonte(s) nova(s), '+bibliography.linked+' referência(s) vinculada(s) e '+bibliography.skipped+' vínculo(s) já existente(s).';
    status(message+' Você pode transformar a pesquisa em uma mensagem.','success');btn.hidden=false;btn.textContent='Salvar alterações';$('#exegesisGenerate').hidden=true;$('#exegesisToSermon').hidden=false;
-   $('#exegesisResult').innerHTML=evidenceGuide()+dossierSections(draft.answer,draft.sectionEdits,draft.sectionNotes,draft.sectionEvidence,draft.sectionSources)+citationMarkup(draft.citations,draft.sourceReview);if(typeof window.toast==='function')window.toast('Dossiê, observações e bibliografia salvos no acervo.');window.SHEMA_CONNECTIONS?.refresh?.();window.SHEMA_RESEARCH?.refresh?.();
+   $('#exegesisResult').innerHTML=evidenceGuide()+dossierSections(draft.answer,draft.sectionEdits,draft.sectionNotes,draft.sectionEvidence,draft.sectionSources)+citationMarkup(draft.citations,draft.sourceReview);renderDeepResearch(draft.deepResearch);if(typeof window.toast==='function')window.toast('Dossiê, observações e bibliografia salvos no acervo.');window.SHEMA_CONNECTIONS?.refresh?.();window.SHEMA_RESEARCH?.refresh?.();
   }catch(err){status('Não foi possível salvar: '+(err?.message||'erro de conexão'),'error');btn.disabled=false;btn.textContent='Tentar salvar novamente';}
  }
 
  const toolTitles={atlas:'Atlas bíblico: lugares, regiões e rotas',historical:'Contexto histórico, cultural e geográfico',archaeology:'História e arqueologia bíblica',languages:'Hebraico e grego',connections:'Referências cruzadas e intertextualidade',review:'Revisão crítica da exegese',sources:'Fontes, evidências e bibliografia',theology:'Síntese teológica e cristocêntrica'};
  function renderDeepResearch(items){
   const root=$('#exegesisToolResults');if(!root)return;
-  root.innerHTML=(Array.isArray(items)?items:[]).map((item,index)=>'<details class="exegesis-tool-card" '+(index===0?'open':'')+'><summary><span>'+esc(toolTitles[item.type]||item.title||'Investigação complementar')+'</span><small>'+(item.generatedAt?new Date(item.generatedAt).toLocaleDateString('pt-BR'):'')+'</small></summary><div class="exegesis-rendered">'+markdown(item.answer||'')+'</div>'+citationMarkup(item.citations||[])+'</details>').join('');
+  root.innerHTML=(Array.isArray(items)?items:[]).map((item,index)=>'<details class="exegesis-tool-card" '+(index===0?'open':'')+' data-research-card="'+index+'"><summary><span>'+esc(toolTitles[item.type]||item.title||'Investigação complementar')+'</span><small>'+(item.generatedAt?new Date(item.generatedAt).toLocaleDateString('pt-BR'):'')+'</small></summary><div class="exegesis-rendered exegesis-research-preview">'+markdown(item.answer||'')+'</div><label class="exegesis-edit-label">Editar investigação<textarea class="field textarea" data-research-editor="'+index+'" rows="8">'+esc(item.answer||'')+'</textarea></label><label class="exegesis-edit-label">Minhas observações<textarea class="field textarea" data-research-note="'+index+'" rows="2" placeholder="Anotações pessoais sobre esta investigação...">'+esc(item.personalNotes||'')+'</textarea></label>'+citationMarkup(item.citations||[],draft?.sourceReview||[])+'</details>').join('');
  }
  function toolPrompt(type){
   const common='Passagem: '+draft.reference+'. Título: '+draft.title+'.\n\nDossiê exegético de base:\n'+draft.answer.slice(0,3800)+'\n\nPROTOCOLO DE RASTREABILIDADE: classifique afirmações como evidência textual (com referência precisa), interpretação (sentido contextual), inferência (conclusão não declarada diretamente) ou aplicação (implicação pastoral). Não misture categorias. Inclua uma matriz com afirmação, categoria, evidência bíblica específica, fonte externa e confiança. Separe links efetivamente citados na resposta de recomendações para leitura. Não invente fontes, páginas, dados ou citações; marque como não verificado quando necessário.';
