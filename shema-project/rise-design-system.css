@@ -132,3 +132,90 @@ body{
 @media(prefers-reduced-motion:reduce){
  .nav-item,.panel,.surface,.sermon-card,.library-tile,.quick-card,.shema-glass-card{transition:none!important}
 }
+
+
+/* Stronger Rise-inspired art direction: neutral canvas, graphite navigation, tactile cards. */
+:root{
+ --forest:#252b27;--forest-2:#303832;--forest-3:#48534a;
+ --lime:#d5e6a2;--lime-2:#e2edc3;
+ --cream:#f1f0eb;--paper:#fbfaf6;--mist:#e8e7e0;--line:#deded5;
+ --ink:#252a26;--muted:#858980;
+ --shadow:0 16px 42px rgba(31,35,29,.075);
+}
+html,body{background:#f1f0eb;color:#252a26}
+body{
+ background:
+  radial-gradient(ellipse at 12% 0%,rgba(255,255,255,.92),transparent 34%),
+  radial-gradient(ellipse at 92% 16%,rgba(224,226,214,.7),transparent 36%),
+  linear-gradient(145deg,#f4f3ee,#eeede7 72%,#f6f5f0);
+}
+.sidebar{
+ background:linear-gradient(155deg,#292f2b 0%,#1e2420 100%);
+ border-color:rgba(255,255,255,.12);
+ box-shadow:0 22px 58px rgba(23,27,23,.18),inset 0 1px 0 rgba(255,255,255,.1);
+}
+.nav-item.active{
+ background:linear-gradient(135deg,#e4edc8,#d5e6a2);
+ color:#252d26;
+ box-shadow:0 8px 22px rgba(190,208,145,.18),inset 0 1px 0 rgba(255,255,255,.8);
+}
+.sidebar-verse{background:rgba(255,255,255,.065);border-color:rgba(255,255,255,.11)}
+.topbar{background:rgba(250,249,245,.78);border-color:rgba(255,255,255,.94)}
+.page-heading h1{color:#292f2a}
+.surface,.panel,.upcoming,.recent-card,.assistant-box,.bible-personal-panel,
+.bible-comparison-shell,.bible-side-card,.bible-original-panel,.knowledge-ask,
+.connections-area,.exegesis-revision-history,.study-section-card,.exegesis-section-card,
+.exegesis-tool-card,.sermon-card,.library-tile,.analysis-card,.event-card,.series-card,
+.teaching-course-card,.teaching-lesson-card,.diary-entry-card,.reading-plan-card,
+.diary-plan-card,.recent-item,.quick-card{
+ background:linear-gradient(145deg,rgba(255,255,252,.94),rgba(244,244,237,.82));
+ border:1px solid rgba(255,255,255,.96);
+ box-shadow:0 12px 30px rgba(35,39,31,.055),inset 0 1px 0 rgba(255,255,255,.98);
+}
+.quick-card{background:linear-gradient(145deg,#fbfbf7,#eeefe7)}
+.quick-icon{background:linear-gradient(145deg,#3b453e,#252c27);color:#f5f5ed}
+.quick-icon.lime{background:linear-gradient(145deg,#e4edc8,#d5e6a2);color:#30382f}
+.insight-card{background:radial-gradient(circle at 90% 5%,rgba(221,235,181,.13),transparent 33%),linear-gradient(145deg,#343d36,#202722)}
+.btn-primary{background:linear-gradient(135deg,#e4edc8,#d5e6a2);color:#293129}
+.btn-dark{background:linear-gradient(145deg,#3b453e,#252c27)}
+.global-search,.icon-button,.field,.input-search,.chat-input{
+ background:rgba(255,255,252,.82);border-color:#e3e3da;
+}
+.mobile-footer{background:rgba(39,46,41,.94);border-color:rgba(255,255,255,.12)}
+.mobile-tab{color:#d7dbd2}.mobile-tab.active{color:#e2edc3}
+.hero-card{box-shadow:0 22px 52px rgba(29,36,30,.18)}
+/* Visible interaction: cards lift and catch a soft highlight on hover. */
+@media(hover:hover) and (pointer:fine){
+ .surface,.panel,.upcoming,.recent-card,.assistant-box,.sermon-card,.library-tile,
+ .analysis-card,.event-card,.series-card,.study-section-card,.exegesis-section-card,
+ .exegesis-tool-card,.teaching-course-card,.teaching-lesson-card,.diary-entry-card,
+ .reading-plan-card,.diary-plan-card,.recent-item,.quick-card,.bible-side-card,
+ .bible-original-panel,.knowledge-ask,.connections-area{
+  transition:transform .34s cubic-bezier(.2,.75,.25,1),box-shadow .34s ease,border-color .34s ease,background .34s ease;
+ }
+ .surface:hover,.panel:hover,.upcoming:hover,.recent-card:hover,.assistant-box:hover,
+ .sermon-card:hover,.library-tile:hover,.analysis-card:hover,.event-card:hover,
+ .series-card:hover,.study-section-card:hover,.exegesis-section-card:hover,
+ .exegesis-tool-card:hover,.teaching-course-card:hover,.teaching-lesson-card:hover,
+ .diary-entry-card:hover,.reading-plan-card:hover,.diary-plan-card:hover,
+ .recent-item:hover,.quick-card:hover,.bible-side-card:hover,.bible-original-panel:hover,
+ .knowledge-ask:hover,.connections-area:hover{
+  transform:translateY(-5px);
+  border-color:rgba(185,198,158,.9);
+  box-shadow:0 22px 48px rgba(35,42,33,.12),inset 0 1px 0 #fff;
+ }
+ .shema-glass-card.shema-glass-active{
+  transform:perspective(1000px) rotateX(var(--shema-tilt-x,0deg)) rotateY(var(--shema-tilt-y,0deg)) translateY(-7px);
+  box-shadow:0 26px 56px rgba(35,42,33,.15),inset 0 1px 0 #fff;
+ }
+ .shema-glass-card.shema-glass-active>.shema-glass-sheen{opacity:.9}
+}
+@media(max-width:820px){
+ .sidebar{background:linear-gradient(155deg,#292f2b,#1e2420)}
+}
+@media(prefers-reduced-motion:reduce){
+ .surface,.panel,.upcoming,.recent-card,.assistant-box,.sermon-card,.library-tile,
+ .analysis-card,.event-card,.series-card,.study-section-card,.exegesis-section-card,
+ .exegesis-tool-card,.teaching-course-card,.teaching-lesson-card,.diary-entry-card,
+ .reading-plan-card,.diary-plan-card,.recent-item,.quick-card{transition:none!important}
+}
