@@ -234,7 +234,7 @@
    if(!result.answer)throw new Error('A IA não retornou o esboço.');
    const saved=await window.SHEMA_DB.createSermon({title:'Mensagem expositiva: '+draft.title,reference:draft.reference,type:'Expositiva',theme:draft.title,note:'Preparado a partir do dossiê exegético salvo no Shema.',development:result.answer,manuscript:result.answer,privateNotes:'Dossiê de origem: '+draft.title+' ('+draft.reference+').'});
    let linked=true;
-   try{await window.SHEMA_DB.createSermonSection({sermonId:saved.id,sectionType:'note',title:'Estudo de origem',content:JSON.stringify({studyId:draft.studyId||null,title:draft.title,reference:draft.reference,formatVersion:6,linkedAt:new Date().toISOString(),source:'exegesis-dossier'}),sortOrder:-1,isPrivate:false});}
+   try{await window.SHEMA_DB.createSermonSection({sermonId:saved.id,sectionType:'note',title:'Estudo de origem',content:JSON.stringify({studyId:draft.studyId||null,title:draft.title,reference:draft.reference,formatVersion:6,linkedAt:new Date().toISOString(),source:'exegesis-dossier',sourceSnapshot:{dossier:draft.answer,sectionEdits:draft.sectionEdits||{},sectionNotes:draft.sectionNotes||{},sectionEvidence:draft.sectionEvidence||{},sectionSources:draft.sectionSources||{},sourceReview:draft.sourceReview||{},citations:draft.citations||[],deepResearch:draft.deepResearch||[],generatedAt:draft.generatedAt||null}}),sortOrder:-1,isPrivate:false});}
    catch(linkError){linked=false;console.warn('Shema sermon source link failed',linkError);}
    sermons.unshift(saved);
    close();if(typeof window.renderPage==='function')window.renderPage('sermoes');
