@@ -213,34 +213,50 @@
   }catch(err){$('#exegesisToolStatus').textContent='Não foi possível concluir: '+(err?.message||'erro inesperado');}
   finally{busy=false;btn.disabled=false;btn.textContent='Investigar esta área ↗';}
  }
+ function parseSermonStructure(raw){
+  const source=String(raw||'').trim();
+  const unfenced=source.replace(/^(?:\x60){3}(?:json)?\s*/i,'').replace(/\s*(?:\x60){3}$/,'').trim();
+  const first=unfenced.indexOf('{'),last=unfenced.lastIndexOf('}');
+  if(first<0||last<=first)return null;
+  try{
+   const parsed=JSON.parse(unfenced.slice(first,last+1));
+   if(!parsed||typeof parsed!=='object'||!Array.isArray(parsed.points))return null;
+   const clean=value=>typeof value==='string'?value.trim():'';
+   const points=parsed.points.map(point=>({title:clean(point?.title),verse:clean(point?.verse),explanation:clean(point?.explanation),illustration:clean(point?.illustration),application:clean(point?.application)})).filter(point=>point.title||point.explanation||point.application);
+   if(!points.length)return null;
+   return {title:clean(parsed.title),reference:clean(parsed.reference),centralIdea:clean(parsed.centralIdea),proposition:clean(parsed.proposition),objective:clean(parsed.objective),introduction:clean(parsed.introduction),points,conclusion:clean(parsed.conclusion),appeal:clean(parsed.appeal),manuscript:clean(parsed.manuscript),traceability:clean(parsed.traceability)};
+  }catch(_){return null;}
+ }
+ function asyncSermonDevelopment(structure){
+  return (structure.points||[]).map((point,index)=>[(index+1)+'. '+(point.title||'Divisão '+(index+1)),point.verse?'Texto: '+point.verse:'',point.explanation?'Exposição: '+point.explanation:'',point.illustration?'Ilustração/conexão: '+point.illustration:'',point.application?'Aplicação: '+point.application:''].filter(Boolean).join('\n')).join('\n\n');
+ }
  async function prepareSermon(){
   if(!draft?.answer||busy)return;
   if(!window.SHEMA_DB?.configured||!activeUser){status('Entre na sua conta para criar e salvar o sermão.','error');return;}
   collectStudyAnnotations();
   busy=true;const btn=$('#exegesisToSermon');btn.disabled=true;btn.textContent='Preparando mensagem…';
-  status('Transformando o dossiê, as evidências e as anotações em uma estrutura homilética.','loading');
+  status('Convertendo o estudo em divisões homiléticas editáveis e preservando as fontes.','loading');
   const editedSections=Object.entries(draft.sectionEdits||{}).map(([key,value])=>'Seção '+(Number(key)+1)+':\n'+value).join('\n\n');
   const personalNotes=Object.entries(draft.sectionNotes||{}).filter(([,value])=>String(value||'').trim()).map(([key,value])=>'Observação da seção '+(Number(key)+1)+': '+value).join('\n');
   const evidence=Object.entries(draft.sectionEvidence||{}).filter(([,value])=>String(value||'').trim()).map(([key,value])=>'Evidência bíblica da seção '+(Number(key)+1)+': '+value).join('\n');
   const sources=Object.entries(draft.sectionSources||{}).filter(([,value])=>String(value||'').trim()).map(([key,value])=>'Fonte complementar da seção '+(Number(key)+1)+': '+value).join('\n');
   const research=(draft.deepResearch||[]).map(item=>'INVESTIGAÇÃO: '+(item.title||toolTitles[item.type]||item.type)+'\n'+(item.answer||'')+'\nAnotações: '+(item.personalNotes||'')).join('\n\n');
   const allCitations=[...(draft.citations||[]),...(draft.deepResearch||[]).flatMap(item=>(item.citations||[]).map(ref=>({...ref,researchModule:item.type||'pesquisa complementar'})))];
-  const bibliography=[...new Map(allCitations.filter(ref=>ref?.url).map(ref=>[ref.url,ref])).values()].map(ref=>{const state=draft.sourceReview?.[ref.url]||'pending';const label=({consulted:'CONFERIDA E CONSULTADA PELO PESQUISADOR',recommended:'LEITURA RECOMENDADA — AINDA NÃO CONSULTADA',not_relevant:'MARCADA COMO NÃO RELEVANTE',pending:'PENDENTE DE CONFERÊNCIA'})[state]||'PENDENTE DE CONFERÊNCIA';return 'FONTE: '+(ref.title||'Sem título')+' | '+ref.url+' | STATUS: '+label;}).join('\\n');
-  const material=[draft.answer,editedSections,personalNotes,evidence,sources,research,'CLASSIFICAÇÃO DAS FONTES E BIBLIOGRAFIA:\\n'+(bibliography||'Nenhuma fonte externa registrada.')].filter(Boolean).join('\\n\\n').slice(0,8500);
+  const bibliography=[...new Map(allCitations.filter(ref=>ref?.url).map(ref=>[ref.url,ref])).values()].map(ref=>{const state=draft.sourceReview?.[ref.url]||'pending';const label=({consulted:'CONFERIDA E CONSULTADA PELO PESQUISADOR',recommended:'LEITURA RECOMENDADA — AINDA NÃO CONSULTADA',not_relevant:'MARCADA COMO NÃO RELEVANTE',pending:'PENDENTE DE CONFERÊNCIA'})[state]||'PENDENTE DE CONFERÊNCIA';return 'FONTE: '+(ref.title||'Sem título')+' | '+ref.url+' | STATUS: '+label;}).join('\n');
+  const material=[draft.answer,editedSections,personalNotes,evidence,sources,research,'CLASSIFICAÇÃO DAS FONTES E BIBLIOGRAFIA:\n'+(bibliography||'Nenhuma fonte externa registrada.')].filter(Boolean).join('\n\n').slice(0,8500);
   try{
-   const result=await window.SHEMA_DB.askAssistant({
-    taskType:'generate',history:[],
-    prompt:'A partir do dossiê exegético e de suas revisões fornecidas, prepare um sermão EXPOSITIVO fiel à perícope. Priorize as seções editadas pelo pesquisador quando houver divergência com o texto original do dossiê, mas sinalize qualquer conflito exegético relevante em vez de reproduzir erro. Considere as observações pessoais como pistas, não como evidência automática. Respeite rigorosamente o status bibliográfico: somente fontes marcadas como conferidas e consultadas podem ser descritas como consultadas; leituras recomendadas são sugestões futuras; fontes pendentes não sustentam afirmações; fontes não relevantes devem ser ignoradas. Não invente conteúdo de fontes nem atribua a elas afirmações não presentes no material. Ao final, apresente uma seção curta de rastreabilidade com o estudo de origem, referências cruzadas fornecidas e fontes classificadas, distinguindo o que foi efetivamente consultado. Em cada divisão, identifique evidência textual, interpretação, inferência e aplicação. Apresente: título pastoralmente comunicável; texto-base; ideia exegética central; proposição homilética; objetivo pastoral; introdução que conduza ao texto; divisões derivadas da estrutura e progressão do próprio texto; em cada divisão, explicação contextual, evidências textuais, conexões bíblicas relevantes e aplicação pastoral; conclusão cristocêntrica e convite coerente com a passagem. Considere uma abordagem pentecostal responsável, sem forçar manifestações ou promessas que o texto não sustente. Separe afirmações do texto, interpretações e sugestões homiléticas. Não invente ilustrações históricas, citações ou detalhes. Produza material organizado, pronto para revisão pastoral.\n\nDOSSIÊ E MATERIAIS DE APOIO:\n'+material,
-    context:{passageReference:draft.reference,studyTitle:draft.title,materialText:material.slice(0,3900)}
-   });
-   if(!result.answer)throw new Error('A IA não retornou o esboço.');
-   const saved=await window.SHEMA_DB.createSermon({title:'Mensagem expositiva: '+draft.title,reference:draft.reference,type:'Expositiva',theme:draft.title,note:'Preparado a partir do dossiê exegético salvo no Shema.',development:result.answer,manuscript:result.answer,privateNotes:'Dossiê de origem: '+draft.title+' ('+draft.reference+').'});
-   let linked=true;
-   try{await window.SHEMA_DB.createSermonSection({sermonId:saved.id,sectionType:'note',title:'Estudo de origem',content:JSON.stringify({studyId:draft.studyId||null,title:draft.title,reference:draft.reference,formatVersion:6,linkedAt:new Date().toISOString(),source:'exegesis-dossier',sourceSnapshot:{dossier:draft.answer,sectionEdits:draft.sectionEdits||{},sectionNotes:draft.sectionNotes||{},sectionEvidence:draft.sectionEvidence||{},sectionSources:draft.sectionSources||{},sourceReview:draft.sourceReview||{},citations:draft.citations||[],deepResearch:draft.deepResearch||[],generatedAt:draft.generatedAt||null}}),sortOrder:-1,isPrivate:false});}
-   catch(linkError){linked=false;console.warn('Shema sermon source link failed',linkError);}
-   sermons.unshift(saved);
-   close();if(typeof window.renderPage==='function')window.renderPage('sermoes');
-   if(typeof window.toast==='function')window.toast(linked?'Sermão criado e vinculado ao dossiê de origem.':'Sermão criado, mas o vínculo com o dossiê não foi salvo. Reabra a mensagem para conferir.');
+   const result=await window.SHEMA_DB.askAssistant({taskType:'generate',history:[],prompt:'Converta o dossiê exegético em um sermão EXPOSITIVO e retorne EXCLUSIVAMENTE um objeto JSON válido, sem Markdown, sem cercas de código e sem texto antes ou depois. Use exatamente este formato: {"title":"...","reference":"...","centralIdea":"...","proposition":"...","objective":"...","introduction":"...","points":[{"title":"...","verse":"...","explanation":"...","illustration":"...","application":"..."}],"conclusion":"...","appeal":"...","manuscript":"...","traceability":"..."}. O array points deve conter de 2 a 5 divisões homiléticas derivadas da estrutura e progressão da perícope, não de tópicos genéricos. Em cada divisão, exponha o sentido no contexto, evidências textuais precisas, conexões bíblicas relevantes e aplicação pastoral. Use illustration apenas quando houver uma ilustração ou conexão real sustentada pelo material; caso contrário, deixe string vazia. Não invente histórias, citações, dados históricos, palavras originais ou conteúdo de fontes. Diferencie evidência textual, interpretação, inferência e aplicação. Respeite rigorosamente o status bibliográfico: somente fontes marcadas como conferidas e consultadas podem ser descritas como consultadas; recomendadas são sugestões futuras; pendentes não sustentam afirmações; não relevantes devem ser ignoradas. A proposição deve expressar a ideia central em uma frase comunicável. O objetivo descreve a resposta esperada dos ouvintes. A conclusão deve ser cristocêntrica e o apelo coerente com a passagem, sem promessas que o texto não sustente. Considere uma abordagem pentecostal responsável. Em traceability, identifique o estudo de origem e diferencie fontes consultadas, recomendadas e pendentes. manuscript deve ser um manuscrito integrado e revisável, não repetir metadados JSON.\n\nDOSSIÊ E MATERIAIS DE APOIO:\n'+material,context:{passageReference:draft.reference,studyTitle:draft.title,materialText:material.slice(0,3900)}});
+   if(!result.answer)throw new Error('A IA não retornou a estrutura do sermão.');
+   const structure=parseSermonStructure(result.answer),fallback=!structure;
+   const manuscript=structure?.manuscript||result.answer,development=structure?asyncSermonDevelopment(structure):result.answer;
+   const saved=await window.SHEMA_DB.createSermon({title:structure?.title||('Mensagem expositiva: '+draft.title),reference:structure?.reference||draft.reference,type:'Expositiva',theme:structure?.centralIdea||draft.title,note:structure?.objective||'Preparado a partir do dossiê exegético salvo no Shema.',proposition:structure?.proposition||'',introduction:structure?.introduction||'',development,conclusion:structure?.conclusion||'',appeal:structure?.appeal||'',manuscript,privateNotes:'Dossiê de origem: '+draft.title+' ('+draft.reference+').'+(structure?.traceability?'\n\nRastreabilidade:\n'+structure.traceability:'')});
+   let linked=true,createdPoints=0;
+   try{
+    await window.SHEMA_DB.createSermonSection({sermonId:saved.id,sectionType:'note',title:'Estudo de origem',content:JSON.stringify({studyId:draft.studyId||null,title:draft.title,reference:draft.reference,formatVersion:6,linkedAt:new Date().toISOString(),source:'exegesis-dossier',sourceSnapshot:{dossier:draft.answer,sectionEdits:draft.sectionEdits||{},sectionNotes:draft.sectionNotes||{},sectionEvidence:draft.sectionEvidence||{},sectionSources:draft.sectionSources||{},sourceReview:draft.sourceReview||{},citations:draft.citations||[],deepResearch:draft.deepResearch||[],generatedAt:draft.generatedAt||null}}),sortOrder:-1,isPrivate:false});
+    if(structure){for(let index=0;index<structure.points.length;index++){const point=structure.points[index];await window.SHEMA_DB.createSermonSection({sermonId:saved.id,sectionType:'point',title:point.title||'Divisão '+(index+1),content:JSON.stringify({verse:point.verse,explanation:point.explanation,illustration:point.illustration,application:point.application}),sortOrder:index,isPrivate:false});createdPoints++;}}
+   }catch(linkError){linked=false;console.warn('Shema sermon source/points creation issue',linkError);}
+   sermons.unshift({...saved,points:[]});close();if(typeof window.renderPage==='function')window.renderPage('sermoes');
+   if(typeof window.toast==='function'){if(fallback)window.toast(linked?'Sermão criado. A resposta foi preservada no manuscrito, mas a IA não retornou divisões estruturadas; você poderá organizá-las no construtor.':'Sermão criado, mas houve uma falha ao salvar o vínculo ou as divisões.');else window.toast(linked?'Sermão criado com '+createdPoints+' divisões editáveis e vínculo ao estudo de origem.':'Sermão criado, mas houve uma falha ao salvar o vínculo ou todas as divisões.');}
   }catch(err){status('Não foi possível preparar o sermão: '+(err?.message||'erro'),'error');btn.disabled=false;btn.textContent='Tentar novamente';}
   finally{busy=false;}
  }
