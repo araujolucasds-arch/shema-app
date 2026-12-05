@@ -34,6 +34,31 @@
   return $('#exegesisModal');
  }
  function markdown(raw){return typeof window.renderAssistantMarkdown==='function'?window.renderAssistantMarkdown(raw):'<p>'+esc(raw).replace(/\n/g,'<br>')+'</p>';}
+ function dossierSections(raw){
+  const source=String(raw||'').trim();
+  if(!source)return '<div class="exegesis-rendered"></div>';
+  const lines=source.split(/\r?\n/),headingIndexes=[];
+  lines.forEach((line,index)=>{if(/^\s{0,3}#{1,3}\s+\S/.test(line))headingIndexes.push(index);});
+  let numbered=false;
+  if(headingIndexes.length<2){
+   const numberedIndexes=[];
+   lines.forEach((line,index)=>{if(/^\s*(?:\*\*)?\d{1,2}[.)]\s+.{4,140}?(?:\*\*)?\s*$/.test(line))numberedIndexes.push(index);});
+   if(numberedIndexes.length>=5){numbered=true;headingIndexes.push(...numberedIndexes);}
+  }
+  if(headingIndexes.length<2)return '<div class="exegesis-rendered">'+markdown(source)+'</div>';
+  headingIndexes.sort((a,b)=>a-b);
+  const sections=[];
+  const preface=lines.slice(0,headingIndexes[0]).join('\n').trim();
+  if(preface)sections.push({title:'Introdução',body:preface});
+  headingIndexes.forEach((lineIndex,index)=>{
+   const line=lines[lineIndex];
+   const title=numbered?line.trim().replace(/^\s*(?:\*\*)?\d{1,2}[.)]\s+/,'').replace(/(?:\*\*)?\s*$/,''):line.trim().replace(/^\s{0,3}#{1,3}\s+/,'').replace(/\s+#+\s*$/,'');
+   const end=headingIndexes[index+1]??lines.length;
+   const body=lines.slice(lineIndex+1,end).join('\n').trim();
+   sections.push({title:title||('Seção '+(index+1)),body});
+  });
+  return '<div class="exegesis-sections"><div class="exegesis-sections-intro"><strong>'+sections.length+' seções de análise</strong><span>Abra cada etapa para consultar o conteúdo da pesquisa.</span></div>'+sections.map((section,index)=>'<details class="exegesis-section-card" '+(index===0?'open':'')+'><summary><span class="exegesis-section-number">'+String(index+1).padStart(2,'0')+'</span><span class="exegesis-section-title">'+esc(section.title)+'</span><span class="exegesis-section-chevron">＋</span></summary><div class="exegesis-section-content">'+(section.body?markdown(section.body):'<p>Esta seção não trouxe conteúdo nesta geração.</p>')+'</div></details>').join('')+'</div>';
+ }
  function status(msg,kind=''){const e=$('#exegesisStatus');if(e){e.className='exegesis-status '+kind;e.textContent=msg;}}
  function close(){const e=$('#exegesisModal');if(e)e.hidden=true;document.body.classList.remove('exegesis-open');draft=null;busy=false;}
  function show(){modal().hidden=false;document.body.classList.add('exegesis-open');}
@@ -53,7 +78,7 @@
   targetStudyId=study.id;draft={studyId:study.id,title:study.title,reference:study.passage_reference,answer:data.dossier,citations:data.citations||[],deepResearch:Array.isArray(data.deepResearch)?data.deepResearch:[],generatedAt:data.generatedAt||null};
   modal();$('#exegesisTitle').textContent=study.title;
   $('#exegesisStudyTitle').value=study.title||'';$('#exegesisReference').value=study.passage_reference||'';
-  $('#exegesisResult').innerHTML='<div class="exegesis-rendered">'+markdown(data.dossier)+'</div>'+citationMarkup(data.citations||[]);
+  $('#exegesisResult').innerHTML=dossierSections(data.dossier)+citationMarkup(data.citations||[]);
   $('#exegesisResult').hidden=false;renderDeepResearch(draft.deepResearch);$('#exegesisLab').hidden=false;$('#exegesisGenerate').hidden=false;$('#exegesisSave').hidden=true;$('#exegesisToSermon').hidden=false;
   $('#exegesisGenerate').textContent='Gerar novamente';
   status(data.generatedAt?'Dossiê salvo · '+new Date(data.generatedAt).toLocaleString('pt-BR'):'Dossiê salvo no acervo.');show();
@@ -74,7 +99,7 @@
    const result=await window.SHEMA_DB.askAssistant({prompt:promptFor(title,reference,$('#exegesisApproach').value,$('#exegesisFocus').value.trim()),taskType:'research',history:[],context:{passageReference:reference,studyTitle:title}});
    draft={studyId:targetStudyId||null,title,reference,answer:result.answer||'',citations:Array.isArray(result.citations)?result.citations:[],deepResearch:draft?.deepResearch||[],generatedAt:new Date().toISOString()};$('#exegesisLab').hidden=false;renderDeepResearch(draft.deepResearch);
    if(!draft.answer)throw new Error('A pesquisa não retornou conteúdo.');
-   $('#exegesisResult').innerHTML='<div class="exegesis-rendered">'+markdown(draft.answer)+'</div>'+citationMarkup(draft.citations);
+   $('#exegesisResult').innerHTML=dossierSections(draft.answer)+citationMarkup(draft.citations);
    $('#exegesisResult').hidden=false;$('#exegesisSave').hidden=false;
    status('Pesquisa concluída. Revise o conteúdo antes de salvar.','success');
   }catch(err){status(err?.message||'Não foi possível concluir a pesquisa.','error');}
