@@ -54,3 +54,16 @@
 .exegesis-section-content>.exegesis-rendered{padding-top:13px}
 .exegesis-section-content .exegesis-rendered h2:first-child,.exegesis-section-content .exegesis-rendered h3:first-child,.exegesis-section-content .exegesis-rendered h4:first-child{margin-top:0}
 @media(max-width:700px){.exegesis-sections-intro{align-items:flex-start;flex-direction:column;gap:3px}.exegesis-section-content{padding:0 12px 13px}.exegesis-section-card summary{gap:8px;padding:10px}.exegesis-section-title{font-size:10px}}
+
+/* Rastreabilidade e classificação das evidências */
+.exegesis-evidence-guide{margin:0 0 18px;padding:15px;border:1px solid #dfe9d5;border-radius:14px;background:#f7faf2}
+.exegesis-evidence-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:11px}
+.exegesis-evidence-head strong{color:#31543a;font-size:11px}
+.exegesis-evidence-head span{color:#7b897b;font-size:9px}
+.exegesis-evidence-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.exegesis-evidence-grid article{padding:10px 11px;border:1px solid #e6eddf;border-radius:10px;background:#fff}
+.exegesis-evidence-grid b{display:block;color:#355a3d;font-size:10px}
+.exegesis-evidence-grid p{margin:5px 0 0;color:#748173;font-size:9px;line-height:1.55}
+.exegesis-evidence-note{margin:10px 0 0;color:#8a7953;font-size:9px;line-height:1.55}
+.exegesis-citation-disclaimer{margin:0 0 5px;color:#8a7953;font-size:9px;line-height:1.55}
+@media(max-width:700px){.exegesis-evidence-head{align-items:flex-start;flex-direction:column;gap:3px}.exegesis-evidence-grid{grid-template-columns:1fr}}
