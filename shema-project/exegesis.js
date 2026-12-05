@@ -125,8 +125,17 @@
   }catch(err){console.warn('Shema bibliography item skipped',url,err);failed++;}}
   return {created,linked,skipped,failed,warning:failed>0};
  }
+ function collectStudyAnnotations(){
+  if(!draft)return;
+  const collect=(selector,key)=>{const values={};document.querySelectorAll(selector).forEach(el=>{values[el.dataset[key]]=el.value;});return values;};
+  draft.sectionEdits=collect('[data-section-editor]','sectionEditor');
+  draft.sectionNotes=collect('[data-section-note]','sectionNote');
+  draft.sectionEvidence=collect('[data-section-evidence]','sectionEvidence');
+  draft.sectionSources=collect('[data-section-source]','sectionSource');
+  draft.sourceReview=collect('[data-source-review]','sourceReview');
+ }
  async function save(){
-  if(!draft?.answer)return;const btn=$('#exegesisSave');btn.disabled=true;btn.textContent='Salvando…';
+  if(!draft?.answer)return;collectStudyAnnotations();const btn=$('#exegesisSave');btn.disabled=true;btn.textContent='Salvando…';
   try{
    const existing=draft.studyId?(cloudStudies||[]).find(x=>String(x.id)===String(draft.studyId)):null;
    const old=existing?.research_data||existing?.researchData||{};
@@ -134,14 +143,14 @@
    const bookPattern='Gênesis|Êxodo|Levítico|Números|Deuteronômio|Josué|Juízes|Rute|1 Samuel|2 Samuel|1 Reis|2 Reis|1 Crônicas|2 Crônicas|Esdras|Neemias|Ester|Jó|Salmos?|Provérbios|Eclesiastes|Isaías|Jeremias|Lamentações|Ezequiel|Daniel|Oseias|Joel|Amós|Obadias|Jonas|Miqueias|Naum|Habacuque|Sofonias|Ageu|Zacarias|Malaquias|Mateus|Marcos|Lucas|João|Atos|Romanos|1 Coríntios|2 Coríntios|Gálatas|Efésios|Filipenses|Colossenses|1 Tessalonicenses|2 Tessalonicenses|1 Timóteo|2 Timóteo|Tito|Filemom|Hebreus|Tiago|1 Pedro|2 Pedro|1 João|2 João|3 João|Judas|Apocalipse';
    const referencePattern=new RegExp('(?:'+bookPattern+')\\s+\\d{1,3}:\\d{1,3}(?:\\s*[-–]\\s*\\d{1,3})?','gi'),references=[];
    let refMatch;while((refMatch=referencePattern.exec(bodyForIndex))&&references.length<120){if(!references.some(value=>value.toLocaleLowerCase('pt-BR')===refMatch[0].toLocaleLowerCase('pt-BR')))references.push(refMatch[0]);}
-   const researchIndex={version:1,modules:(draft.deepResearch||[]).map(item=>({type:item.type||'research',title:item.title||toolTitles[item.type]||'Pesquisa complementar',generatedAt:item.generatedAt||null,citationCount:(item.citations||[]).length})),references,bibliography:[...(draft.citations||[]),...(draft.deepResearch||[]).flatMap(item=>item.citations||[])].filter(item=>normalizeResearchUrl(item.url)).map(item=>({title:item.title||'Fonte sem título',url:normalizeResearchUrl(item.url)}))};researchIndex.bibliography=[...new Map(researchIndex.bibliography.map(item=>[item.url,item])).values()];const payload={title:draft.title,passageReference:draft.reference,studyType:'exegetical',summary:draft.answer.slice(0,1800),researchData:{...old,dossier:draft.answer,citations:draft.citations,deepResearch:draft.deepResearch||[],researchIndex,generatedAt:draft.generatedAt,formatVersion:4}};
+   const researchIndex={version:1,modules:(draft.deepResearch||[]).map(item=>({type:item.type||'research',title:item.title||toolTitles[item.type]||'Pesquisa complementar',generatedAt:item.generatedAt||null,citationCount:(item.citations||[]).length})),references,bibliography:[...(draft.citations||[]),...(draft.deepResearch||[]).flatMap(item=>item.citations||[])].filter(item=>normalizeResearchUrl(item.url)).map(item=>({title:item.title||'Fonte sem título',url:normalizeResearchUrl(item.url)}))};researchIndex.bibliography=[...new Map(researchIndex.bibliography.map(item=>[item.url,item])).values()];const payload={title:draft.title,passageReference:draft.reference,studyType:'exegetical',summary:draft.answer.slice(0,1800),researchData:{...old,dossier:draft.answer,citations:draft.citations,deepResearch:draft.deepResearch||[],sectionEdits:draft.sectionEdits||{},sectionNotes:draft.sectionNotes||{},sectionEvidence:draft.sectionEvidence||{},sectionSources:draft.sectionSources||{},sourceReview:draft.sourceReview||{},researchIndex,generatedAt:draft.generatedAt,formatVersion:5}};
    const saved=existing?await window.SHEMA_DB.updateStudy(existing.id,payload):await window.SHEMA_DB.createStudy(payload);
    cloudStudies=cloudStudies||[];cloudStudies=cloudStudies.filter(x=>String(x.id)!==String(saved.id));cloudStudies.unshift(saved);
    draft.studyId=saved.id;
    const bibliography=await registerBibliography(saved.id);
    const message=bibliography.warning?'Dossiê salvo com '+bibliography.linked+' referência(s) vinculada(s); '+bibliography.failed+' falha(s) de sincronização. Confira o acervo.':'Dossiê salvo. '+bibliography.created+' fonte(s) nova(s), '+bibliography.linked+' referência(s) vinculada(s) e '+bibliography.skipped+' vínculo(s) já existente(s).';
-   status(message+' Você pode transformar a pesquisa em uma mensagem.','success');btn.hidden=true;$('#exegesisGenerate').hidden=true;$('#exegesisToSermon').hidden=false;
-   if(typeof window.toast==='function')window.toast('Dossiê e bibliografia salvos no acervo.');window.SHEMA_CONNECTIONS?.refresh?.();window.SHEMA_RESEARCH?.refresh?.();
+   status(message+' Você pode transformar a pesquisa em uma mensagem.','success');btn.hidden=false;btn.textContent='Salvar alterações';$('#exegesisGenerate').hidden=true;$('#exegesisToSermon').hidden=false;
+   $('#exegesisResult').innerHTML=evidenceGuide()+dossierSections(draft.answer,draft.sectionEdits,draft.sectionNotes,draft.sectionEvidence,draft.sectionSources)+citationMarkup(draft.citations,draft.sourceReview);if(typeof window.toast==='function')window.toast('Dossiê, observações e bibliografia salvos no acervo.');window.SHEMA_CONNECTIONS?.refresh?.();window.SHEMA_RESEARCH?.refresh?.();
   }catch(err){status('Não foi possível salvar: '+(err?.message||'erro de conexão'),'error');btn.disabled=false;btn.textContent='Tentar salvar novamente';}
  }
 
