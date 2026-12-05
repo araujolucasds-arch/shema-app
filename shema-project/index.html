@@ -8,6 +8,12 @@
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="assets/shema-icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="polish.css">
+  <link rel="stylesheet" href="glass-ui.css">
+  <link rel="stylesheet" href="exegesis.css">
+  <link rel="stylesheet" href="knowledge.css">
+  <link rel="stylesheet" href="connections.css">
+  <link rel="stylesheet" href="research.css">
   <title>Shema — Estude. Prepare. Ensine.</title>
 </head>
 <body>
@@ -26,6 +32,7 @@
         <div class="nav-separator"></div>
         <button class="nav-item" data-page="conteudo"><span class="ico" data-icon="layers"></span><span>Conteúdo</span><span class="soon-dot"></span></button>
         <button class="nav-item" data-page="ensino"><span class="ico" data-icon="graduation"></span><span>Ensino</span><span class="soon-dot"></span></button>
+        <button class="nav-item" data-page="diario"><span class="ico" data-icon="bookMarked"></span><span>Diário espiritual</span></button>
       </nav>
       <div class="sidebar-bottom">
         <div class="sidebar-verse">
@@ -37,13 +44,15 @@
         <div class="sidebar-foot"><span id="connectionStatus" class="cloud-status local">Modo local</span><span class="version">v0.5</span></div>
       </div>
     </aside>
+    <button class="mobile-nav-backdrop" id="mobileNavBackdrop" type="button" aria-label="Fechar menu" tabindex="-1"></button>
 
     <main class="main-area">
       <header class="topbar">
-        <button class="mobile-menu" id="mobileMenu" aria-label="Abrir menu"><span data-icon="menu"></span></button>
+        <button class="mobile-menu" id="mobileMenu" aria-label="Abrir menu" aria-expanded="false" aria-controls="sidebar"><span data-icon="menu"></span></button>
         <div class="breadcrumb"><span class="breadcrumb-muted">Shema</span><span class="breadcrumb-slash">/</span><strong id="currentSection">Início</strong></div>
         <div class="top-actions">
           <label class="global-search"><span data-icon="search"></span><input id="globalSearch" type="search" placeholder="Pesquisar na plataforma..."><kbd>⌘ K</kbd></label>
+          <button class="icon-button sync-data-button" id="refreshDataButton" type="button" title="Sincronizar dados" aria-label="Sincronizar dados"><span data-icon="refresh"></span></button>
           <button class="icon-button notification-button" title="Notificações"><span data-icon="bell"></span><i></i></button>
           <button class="profile-button" id="profileButton"><span class="avatar">LA</span><span class="profile-name">Lucas Araújo</span><span data-icon="chevron-down"></span></button>
         </div>
@@ -93,11 +102,25 @@
       <div class="modal-head"><div><span class="eyebrow">PESQUISA SALVA</span><h2 id="studyDetailTitle">Editar estudo</h2><p class="panel-sub" id="studyDetailReference"></p></div><button class="icon-button" id="closeStudyDetail" aria-label="Fechar"><span data-icon="x"></span></button></div>
       <form id="studyDetailForm">
         <label class="field-label">Título<input class="field" id="studyDetailName" required></label>
-        <label class="field-label">Resumo da passagem<textarea class="field textarea" id="studyDetailSummary" rows="3"></textarea></label>
-        <label class="field-label">Contexto histórico e cultural<textarea class="field textarea" id="studyDetailHistorical" rows="3"></textarea></label>
-        <label class="field-label">Contexto literário<textarea class="field textarea" id="studyDetailLiterary" rows="3"></textarea></label>
-        <label class="field-label">Estrutura e progressão do texto<textarea class="field textarea" id="studyDetailStructure" rows="3"></textarea></label>
-        <label class="field-label">Aplicação pastoral<textarea class="field textarea" id="studyDetailApplication" rows="3"></textarea></label>
+        <p class="study-editor-intro">Seu estudo está organizado por etapas. Clique em cada cartão para expandir, ler e editar o conteúdo.</p>
+        <div class="study-linked-workflow">
+          <div class="study-linked-actions">
+            <button type="button" class="btn btn-ghost" id="studyOpenBible">Abrir passagem na Bíblia</button>
+            <button type="button" class="btn btn-primary" id="studyCreateSermon">Preparar sermão com este estudo</button>
+          </div>
+          <div id="studyRelatedEvents" class="study-related-events"></div>
+        </div>
+        <div class="study-section-list">
+          <details class="study-section-card" open><summary><span class="study-section-icon">01</span><span><strong>Resumo da passagem</strong><small>Ideia central e visão geral do texto</small></span><span class="study-section-chevron">⌄</span></summary><div class="study-section-body"><textarea class="field textarea" id="studyDetailSummary" rows="5" placeholder="Síntese da passagem..."></textarea></div></details>
+          <details class="study-section-card"><summary><span class="study-section-icon">02</span><span><strong>Contexto histórico e cultural</strong><small>Autor, época, cenário e destinatários</small></span><span class="study-section-chevron">⌄</span></summary><div class="study-section-body"><textarea class="field textarea" id="studyDetailHistorical" rows="5" placeholder="Contexto histórico..."></textarea></div></details>
+          <details class="study-section-card"><summary><span class="study-section-icon">03</span><span><strong>Contexto literário</strong><small>Gênero, contexto imediato e fluxo do argumento</small></span><span class="study-section-chevron">⌄</span></summary><div class="study-section-body"><textarea class="field textarea" id="studyDetailLiterary" rows="5" placeholder="Contexto literário..."></textarea></div></details>
+          <details class="study-section-card"><summary><span class="study-section-icon">04</span><span><strong>Estrutura e progressão do texto</strong><small>Divisões, movimentos e desenvolvimento</small></span><span class="study-section-chevron">⌄</span></summary><div class="study-section-body"><textarea class="field textarea" id="studyDetailStructure" rows="6" placeholder="Estrutura do texto..."></textarea></div></details>
+          <details class="study-section-card"><summary><span class="study-section-icon">05</span><span><strong>Hebraico e grego</strong><small>Termos originais e observações linguísticas</small></span><span class="study-section-chevron">⌄</span></summary><div class="study-section-body"><textarea class="field textarea" id="studyDetailLanguages" rows="5" placeholder="Termos e análises..."></textarea></div></details>
+          <details class="study-section-card"><summary><span class="study-section-icon">06</span><span><strong>Conexões bíblicas</strong><small>Referências cruzadas e relações canônicas</small></span><span class="study-section-chevron">⌄</span></summary><div class="study-section-body"><textarea class="field textarea" id="studyDetailConnections" rows="5" placeholder="Referências e conexões..."></textarea></div></details>
+          <details class="study-section-card"><summary><span class="study-section-icon">07</span><span><strong>Temas teológicos</strong><small>Ênfases doutrinárias e cristológicas</small></span><span class="study-section-chevron">⌄</span></summary><div class="study-section-body"><textarea class="field textarea" id="studyDetailTheology" rows="5" placeholder="Temas teológicos..."></textarea></div></details>
+          <details class="study-section-card"><summary><span class="study-section-icon">08</span><span><strong>Aplicação pastoral</strong><small>Implicações e aplicações para a igreja</small></span><span class="study-section-chevron">⌄</span></summary><div class="study-section-body"><textarea class="field textarea" id="studyDetailApplication" rows="5" placeholder="Aplicação pastoral..."></textarea></div></details>
+          <details class="study-section-card"><summary><span class="study-section-icon">09</span><span><strong>Outras observações</strong><small>Conteúdo complementar e notas adicionais</small></span><span class="study-section-chevron">⌄</span></summary><div class="study-section-body"><textarea class="field textarea" id="studyDetailOther" rows="4" placeholder="Observações adicionais..."></textarea></div></details>
+        </div>
         <div class="modal-actions"><button type="button" class="btn btn-ghost" id="cancelStudyDetail">Fechar</button><button type="submit" class="btn btn-primary">Salvar pesquisa <span data-icon="arrow-right"></span></button></div>
       </form>
     </section>
@@ -116,6 +139,7 @@
           <label class="field-label">Término (opcional)<input class="field" id="eventEndsAt" type="datetime-local"></label>
         </div>
         <label class="field-label">Observações<textarea class="field textarea" id="eventDescription" rows="3" placeholder="Informações adicionais"></textarea></label>
+        <div class="form-grid"><label class="field-label">Mensagem vinculada<select class="field" id="eventSermon"><option value="">Nenhuma mensagem vinculada</option></select></label><label class="field-label">Estudo vinculado<select class="field" id="eventStudy"><option value="">Nenhum estudo vinculado</option></select></label></div>
         <div class="modal-actions"><button type="button" class="btn btn-ghost" id="cancelEventModal">Cancelar</button><button type="submit" class="btn btn-primary">Salvar compromisso <span data-icon="arrow-right"></span></button></div>
       </form>
     </section>
@@ -127,16 +151,28 @@
         <label class="field-label">Título da mensagem<input class="field" id="sermonTitle" required placeholder="Ex.: A mão fiel"></label>
         <div class="form-grid">
           <label class="field-label">Texto bíblico<input class="field" id="sermonReference" placeholder="Ex.: Gênesis 26:1-12"></label>
-          <label class="field-label">Tipo de mensagem<select class="field" id="sermonType"><option>Expositiva</option><option>Textual</option><option>Temática</option><option>Narrativa</option><option>Devocional</option><option>Evangelística</option></select></label>
+          <label class="field-label">Tipo de mensagem<select class="field" id="sermonType"><option>Expositiva</option><option>Textual</option><option>Temática</option><option>Narrativa</option><option>Devocional</option><option>Evangelística</option><option>Ensino</option></select></label>
         </div>
-        <label class="field-label">Objetivo pastoral<textarea class="field textarea" id="sermonNote" rows="2" placeholder="O que você deseja comunicar com esta mensagem?"></textarea></label>
+        <div class="form-grid">
+          <label class="field-label">Status<select class="field" id="sermonStatus"><option value="Em construção">Em construção</option><option value="Rascunho">Rascunho</option><option value="Concluído">Concluído</option><option value="Pregado">Pregado</option><option value="Arquivado">Arquivado</option></select></label>
+          <label class="field-label">Série de mensagens<select class="field" id="sermonSeries"><option value="">Sem série vinculada</option></select></label>
+        </div>
+        <label class="field-label">Objetivo pastoral<textarea class="field textarea" id="sermonNote" rows="2" placeholder="O que você deseja que a igreja compreenda, creia ou pratique?"></textarea></label>
         <div class="form-grid">
           <label class="field-label">Tema<input class="field" id="sermonTheme" placeholder="Tema central"></label>
-          <label class="field-label">Proposição central<input class="field" id="sermonProposition" placeholder="A verdade principal do texto"></label>
+          <label class="field-label">Proposição central<input class="field" id="sermonProposition" placeholder="A verdade principal que governa a mensagem"></label>
         </div>
-        <label class="field-label">Introdução<textarea class="field textarea" id="sermonIntroduction" rows="3" placeholder="Apresente o assunto e conduza o ouvinte ao texto."></textarea></label>
-        <label class="field-label">Desenvolvimento<textarea class="field textarea" id="sermonDevelopment" rows="5" placeholder="Organize as divisões, explicações e aplicações da passagem."></textarea></label>
-        <label class="field-label">Conclusão<textarea class="field textarea" id="sermonConclusion" rows="3" placeholder="Retome a verdade central e conclua a mensagem."></textarea></label>
+        <label class="field-label">Estudo de origem<select class="field" id="sermonSourceStudy"><option value="">Nenhum estudo vinculado como contexto</option></select></label>
+        <div class="sermon-builder-ai"><div><strong>Assistente de construção</strong><small>Use o texto-base e, se desejar, um estudo exegético salvo para propor uma estrutura editável.</small></div><button type="button" class="btn btn-ghost" id="sermonGenerateAI">Gerar estrutura com IA</button></div>
+        <label class="field-label">Introdução<textarea class="field textarea" id="sermonIntroduction" rows="3" placeholder="Gancho, problema humano, contexto imediato e transição para a proposição."></textarea></label>
+        <section class="sermon-points-section">
+          <div class="sermon-points-heading"><div><strong>Divisões principais</strong><small>Organize cada movimento do texto com explicação, ilustração e aplicação.</small></div><button type="button" class="btn btn-ghost" id="addSermonPoint">+ Adicionar divisão</button></div>
+          <div id="sermonPoints" class="sermon-points-list"></div>
+        </section>
+        <label class="field-label">Desenvolvimento complementar<textarea class="field textarea" id="sermonDevelopment" rows="3" placeholder="Observações, transições e conexões que complementam as divisões acima."></textarea></label>
+        <label class="field-label">Conclusão<textarea class="field textarea" id="sermonConclusion" rows="3" placeholder="Retome a proposição, conduza ao clímax do texto e conclua em Cristo."></textarea></label>
+        <label class="field-label">Apelo / resposta pastoral<textarea class="field textarea" id="sermonAppeal" rows="2" placeholder="Convite à fé, arrependimento, obediência, consagração ou resposta coerente com o texto."></textarea></label>
+        <label class="field-label">Manuscrito completo<textarea class="field textarea" id="sermonManuscript" rows="6" placeholder="Opcional: desenvolva a mensagem em formato de texto corrido."></textarea></label>
         <label class="field-label">Notas privadas<textarea class="field textarea" id="sermonPrivateNotes" rows="2" placeholder="Anotações que pertencem somente a você."></textarea></label>
         <div class="modal-actions"><button type="button" class="btn btn-ghost" id="cancelModal">Cancelar</button><button type="submit" class="btn btn-primary">Criar mensagem <span data-icon="arrow-right"></span></button></div>
       </form>
@@ -146,7 +182,13 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
   <script src="supabase-config.js"></script>
   <script src="backend.js"></script>
+  <script src="bible.js"></script>
   <script src="app.js"></script>
   <script src="auth-ui.js"></script>
+  <script src="exegesis.js"></script>
+  <script src="knowledge.js"></script>
+  <script src="connections.js"></script>
+  <script src="research.js"></script>
+  <script src="glass-ui.js"></script>
 </body>
 </html>

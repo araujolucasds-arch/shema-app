@@ -96,19 +96,70 @@
     return types[value] || value;
   }
 
+  function normalizeSermonStatus(status) {
+    const value = String(status || 'draft').toLowerCase().trim();
+    const statuses = {
+      'rascunho': 'draft',
+      'draft': 'draft',
+      'em construção': 'in_progress',
+      'em construcao': 'in_progress',
+      'in_progress': 'in_progress',
+      'em andamento': 'in_progress',
+      'concluído': 'ready',
+      'concluido': 'ready',
+      'ready': 'ready',
+      'pregado': 'preached',
+      'preached': 'preached',
+      'arquivado': 'archived',
+      'archived': 'archived'
+    };
+    return statuses[value] || 'draft';
+  }
+
+  function displaySermonStatus(status) {
+    return ({
+      draft: 'Rascunho',
+      in_progress: 'Em construção',
+      ready: 'Concluído',
+      preached: 'Pregado',
+      archived: 'Arquivado'
+    })[status] || 'Rascunho';
+  }
+
+  function displaySermonType(type) {
+    return ({
+      expository: 'Expositiva',
+      textual: 'Textual',
+      topical: 'Temática',
+      narrative: 'Narrativa',
+      devotional: 'Devocional',
+      evangelistic: 'Evangelística',
+      teaching: 'Ensino',
+      other: 'Outro'
+    })[type] || type || 'Expositiva';
+  }
+
   function mapSermon(row) {
     if (!row) return null;
+    const createdAt = firstDefined(row.created_at, row.createdAt, null);
+    const sermonType = firstDefined(row.sermon_type, row.sermonType, 'expository');
 
     return {
       ...row,
+      reference: firstDefined(row.base_reference, row.baseReference, ''),
       baseReference: firstDefined(row.base_reference, row.baseReference, ''),
-      sermonType: firstDefined(row.sermon_type, row.sermonType, 'expository'),
+      type: displaySermonType(sermonType),
+      sermonType,
+      status: displaySermonStatus(row.status),
+      proposition: firstDefined(row.central_proposition, row.centralProposition, ''),
       centralProposition: firstDefined(row.central_proposition, row.centralProposition, ''),
+      note: firstDefined(row.objective, ''),
       objective: row.objective || '',
       privateNotes: firstDefined(row.private_notes, row.privateNotes, ''),
       preachedAt: firstDefined(row.preached_at, row.preachedAt, null),
       seriesId: firstDefined(row.series_id, row.seriesId, null),
-      createdAt: firstDefined(row.created_at, row.createdAt, null),
+      createdAt,
+      date: createdAt ? new Date(createdAt).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' }) : '',
       updatedAt: firstDefined(row.updated_at, row.updatedAt, null)
     };
   }
@@ -151,17 +202,18 @@
     return omitUndefined({
       title: sermon.title,
       subtitle: sermon.subtitle,
-      base_reference: firstDefined(sermon.baseReference, sermon.base_reference),
+      base_reference: firstDefined(sermon.baseReference, sermon.base_reference, sermon.reference),
       sermon_type: normalizeSermonType(
-        firstDefined(sermon.sermonType, sermon.sermon_type)
+        firstDefined(sermon.sermonType, sermon.sermon_type, sermon.type)
       ),
-      status: sermon.status,
+      status: normalizeSermonStatus(sermon.status),
       theme: sermon.theme,
       central_proposition: firstDefined(
         sermon.centralProposition,
-        sermon.central_proposition
+        sermon.central_proposition,
+        sermon.proposition
       ),
-      objective: sermon.objective,
+      objective: firstDefined(sermon.objective, sermon.note),
       introduction: sermon.introduction,
       development: sermon.development,
       conclusion: sermon.conclusion,
@@ -568,6 +620,18 @@
 
       if (error) throw error;
       return data;
+    },
+
+    async deleteSermonSeries(id) {
+      const supabase = requireClient();
+
+      const { error } = await supabase
+        .from('sermon_series')
+        .delete()
+        .eq('id', id);
+
+      if (error) throw error;
+      return true;
     },
 
     // -------------------------------------------------------
@@ -1118,8 +1182,156 @@
     },
 
     // -------------------------------------------------------
+    // CADERNO BÍBLICO
+    // -------------------------------------------------------
+
+    async loadBibleNotes() {
+      const supabase = requireClient();
+      await getUserId();
+      return runQuery(
+        supabase.from('bible_notes').select('*').order('updated_at', { ascending: false })
+      );
+    },
+
+    async createBibleNote(note) {
+      const supabase = requireClient();
+      await getUserId();
+      const payload = omitUndefined({
+        passage_reference: firstDefined(note.passageReference, note.passage_reference),
+        translation_code: firstDefined(note.translationCode, note.translation_code),
+        title: note.title,
+        content: note.content,
+        color: note.color
+      });
+      const { data, error } = await supabase.from('bible_notes').insert(payload).select().single();
+      if (error) throw error;
+      return data;
+    },
+
+    async deleteBibleNote(id) {
+      const supabase = requireClient();
+      await getUserId();
+      const { error } = await supabase.from('bible_notes').delete().eq('id', id);
+      if (error) throw error;
+      return true;
+    },
+
+    async loadBibleBookmarks() {
+      const supabase = requireClient();
+      await getUserId();
+      return runQuery(
+        supabase.from('bible_bookmarks').select('*').order('created_at', { ascending: false })
+      );
+    },
+
+    async createBibleBookmark(bookmark) {
+      const supabase = requireClient();
+      await getUserId();
+      const payload = omitUndefined({
+        passage_reference: firstDefined(bookmark.passageReference, bookmark.passage_reference),
+        label: bookmark.label,
+        color: bookmark.color
+      });
+      const { data, error } = await supabase.from('bible_bookmarks').insert(payload).select().single();
+      if (error) throw error;
+      return data;
+    },
+
+    async deleteBibleBookmark(id) {
+      const supabase = requireClient();
+      await getUserId();
+      const { error } = await supabase.from('bible_bookmarks').delete().eq('id', id);
+      if (error) throw error;
+      return true;
+    },
+
+    // -------------------------------------------------------
     // PERFIL
     // -------------------------------------------------------
+
+    async loadBibleReadingData() {
+      const supabase = requireClient();
+      const userId = await getUserId();
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('app_preferences')
+        .eq('id', userId)
+        .maybeSingle();
+      if (error) throw error;
+      const preferences = data && data.app_preferences && typeof data.app_preferences === 'object'
+        ? data.app_preferences : {};
+      return preferences.bibleReading || null;
+    },
+
+    async saveBibleReadingData(value) {
+      const supabase = requireClient();
+      const userId = await getUserId();
+      const { data: current, error: readError } = await supabase
+        .from('profiles')
+        .select('app_preferences')
+        .eq('id', userId)
+        .maybeSingle();
+      if (readError) throw readError;
+      const preferences = current && current.app_preferences && typeof current.app_preferences === 'object'
+        ? current.app_preferences : {};
+      const { data, error } = await supabase
+        .from('profiles')
+        .update({
+          app_preferences: Object.assign({}, preferences, { bibleReading: value }),
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', userId)
+        .select('app_preferences')
+        .single();
+      if (error) throw error;
+      return data && data.app_preferences ? data.app_preferences.bibleReading : value;
+    },
+
+    async listBibleVersionFiles() {
+      const supabase = requireClient();
+      const userId = await getUserId();
+      const folder = userId + '/bible-versions';
+      const { data, error } = await supabase.storage
+        .from('shema-private')
+        .list(folder, { limit: 100, sortBy: { column: 'name', order: 'asc' } });
+      if (error) throw error;
+      return (data || [])
+        .filter(file => file && file.name && /\.json$/i.test(file.name))
+        .map(file => ({
+          name: file.name,
+          path: folder + '/' + file.name,
+          updatedAt: file.updated_at || file.created_at || null
+        }));
+    },
+
+    async uploadBibleVersion(version) {
+      const supabase = requireClient();
+      const userId = await getUserId();
+      if (!version || typeof version.slug !== 'string' || !Array.isArray(version.books)) {
+        throw new Error('A versão bíblica está em um formato inválido para sincronização.');
+      }
+      const safeSlug = version.slug.replace(/[^a-z0-9-]/gi, '-');
+      const path = userId + '/bible-versions/' + safeSlug + '.json';
+      const payload = Object.assign({}, version, { updatedAt: version.updatedAt || new Date().toISOString() });
+      const file = new Blob([JSON.stringify(payload)], { type: 'text/plain;charset=utf-8' });
+      const { error } = await supabase.storage
+        .from('shema-private')
+        .upload(path, file, { contentType: 'text/plain', upsert: true });
+      if (error) throw error;
+      return { path, version: payload };
+    },
+
+    async downloadBibleVersion(path) {
+      const supabase = requireClient();
+      await getUserId();
+      const { data, error } = await supabase.storage.from('shema-private').download(path);
+      if (error) throw error;
+      const version = JSON.parse(await data.text());
+      if (!version || typeof version.slug !== 'string' || !Array.isArray(version.books) || !version.books.length) {
+        throw new Error('Uma tradução sincronizada está em formato inválido.');
+      }
+      return version;
+    },
 
     async loadProfile() {
       const supabase = requireClient();
