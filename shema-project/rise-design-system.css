@@ -331,3 +331,9 @@ body{
 @media(prefers-reduced-motion:reduce){
  .home-module-card,.home-module-card img,.module-arrow{transition:none!important}
 }
+
+/* Final interaction tuning: square module tiles and consistent expansion for every tile. */
+.home-module-card{aspect-ratio:1/1}
+@media(hover:hover) and (pointer:fine){
+ .home-module-grid:hover .home-module-card:nth-child(even):hover{transform:translateY(-5px) scale(1.035)}
+}
