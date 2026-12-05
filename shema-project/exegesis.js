@@ -34,7 +34,7 @@
   return $('#exegesisModal');
  }
  function markdown(raw){return typeof window.renderAssistantMarkdown==='function'?window.renderAssistantMarkdown(raw):'<p>'+esc(raw).replace(/\n/g,'<br>')+'</p>';}
- function dossierSections(raw){
+ function dossierSections(raw,edits={},notes={},evidence={},sectionSources={}){
   const source=String(raw||'').trim();
   if(!source)return '<div class="exegesis-rendered"></div>';
   const lines=source.split(/\r?\n/),headingIndexes=[];
@@ -57,7 +57,7 @@
    const body=lines.slice(lineIndex+1,end).join('\n').trim();
    sections.push({title:title||('Seção '+(index+1)),body});
   });
-  return '<div class="exegesis-sections"><div class="exegesis-sections-intro"><strong>'+sections.length+' seções de análise</strong><span>Abra cada etapa para consultar o conteúdo da pesquisa.</span></div>'+sections.map((section,index)=>'<details class="exegesis-section-card" '+(index===0?'open':'')+'><summary><span class="exegesis-section-number">'+String(index+1).padStart(2,'0')+'</span><span class="exegesis-section-title">'+esc(section.title)+'</span><span class="exegesis-section-chevron">＋</span></summary><div class="exegesis-section-content">'+(section.body?markdown(section.body):'<p>Esta seção não trouxe conteúdo nesta geração.</p>')+'</div></details>').join('')+'</div>';
+  return '<div class="exegesis-sections"><div class="exegesis-sections-intro"><strong>'+sections.length+' seções de análise</strong><span>Edite o conteúdo, registre observações e vincule evidências em cada etapa.</span></div>'+sections.map((section,index)=>{const key=String(index),body=Object.prototype.hasOwnProperty.call(edits,key)?edits[key]:section.body;return '<details class="exegesis-section-card" data-dossier-section="'+key+'" '+(index===0?'open':'')+'><summary><span class="exegesis-section-number">'+String(index+1).padStart(2,'0')+'</span><span class="exegesis-section-title">'+esc(section.title)+'</span><span class="exegesis-section-chevron">＋</span></summary><div class="exegesis-section-content"><div class="exegesis-section-preview">'+(body?markdown(body):'<p>Esta seção não trouxe conteúdo nesta geração.</p>')+'</div><label class="exegesis-edit-label">Editar conteúdo da seção<textarea class="field textarea exegesis-section-editor" data-section-editor="'+key+'" rows="7">'+esc(body||'')+'</textarea></label><div class="exegesis-personal-fields"><label>Minhas observações<textarea class="field textarea" data-section-note="'+key+'" rows="2" placeholder="Dúvidas, reflexões e aplicações...">'+esc(notes[key]||'')+'</textarea></label><div class="exegesis-personal-field-grid"><label>Evidência bíblica / versículos<input class="field" data-section-evidence="'+key+'" value="'+esc(evidence[key]||'')+'" placeholder="Ex.: Lucas 24:25-27"></label><label>Fonte / página / localização<input class="field" data-section-source="'+key+'" value="'+esc(sectionSources[key]||'')+'" placeholder="Autor, obra, p. 42 ou URL"></label></div></div></div></details>';}).join('')+'</div>';
  }
  function status(msg,kind=''){const e=$('#exegesisStatus');if(e){e.className='exegesis-status '+kind;e.textContent=msg;}}
  function close(){const e=$('#exegesisModal');if(e)e.hidden=true;document.body.classList.remove('exegesis-open');draft=null;busy=false;}
