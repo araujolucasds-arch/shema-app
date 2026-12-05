@@ -37,3 +37,20 @@
 .exegesis-tool-card>.exegesis-rendered{padding:0 15px 15px}
 .exegesis-tool-card .exegesis-citations{margin:0 15px 15px}
 @media(max-width:700px){.exegesis-lab-controls{grid-template-columns:1fr}.exegesis-lab-controls label{grid-column:auto}.exegesis-lab-controls .btn{width:100%;justify-content:center}.exegesis-tool-card summary{align-items:flex-start}}
+
+/* Dossiê organizado em etapas expansíveis */
+.exegesis-sections{display:grid;gap:9px}
+.exegesis-sections-intro{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:2px 2px 7px;color:#728071;font-size:10px}
+.exegesis-sections-intro strong{color:#31543a;font-size:11px}
+.exegesis-section-card{overflow:hidden;border:1px solid #e5ebdf;border-radius:13px;background:#fff;transition:border-color .18s,box-shadow .18s}
+.exegesis-section-card[open]{border-color:#cbdcba;box-shadow:0 5px 18px rgba(25,57,35,.045)}
+.exegesis-section-card summary{display:flex;align-items:center;gap:11px;min-height:52px;padding:10px 13px;cursor:pointer;list-style:none}
+.exegesis-section-card summary::-webkit-details-marker{display:none}
+.exegesis-section-number{display:grid;place-items:center;width:29px;height:29px;flex:0 0 29px;border-radius:9px;background:#eff5e8;color:#557443;font-size:10px;font-weight:800}
+.exegesis-section-title{flex:1;color:#31513a;font-size:11px;font-weight:800;line-height:1.45}
+.exegesis-section-chevron{color:#8aa66b;font-size:16px;transition:transform .18s}
+.exegesis-section-card[open] .exegesis-section-chevron{transform:rotate(45deg)}
+.exegesis-section-content{padding:0 16px 16px 53px;border-top:1px solid #f0f3ec}
+.exegesis-section-content>.exegesis-rendered{padding-top:13px}
+.exegesis-section-content .exegesis-rendered h2:first-child,.exegesis-section-content .exegesis-rendered h3:first-child,.exegesis-section-content .exegesis-rendered h4:first-child{margin-top:0}
+@media(max-width:700px){.exegesis-sections-intro{align-items:flex-start;flex-direction:column;gap:3px}.exegesis-section-content{padding:0 12px 13px}.exegesis-section-card summary{gap:8px;padding:10px}.exegesis-section-title{font-size:10px}}
