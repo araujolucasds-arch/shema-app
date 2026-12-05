@@ -598,7 +598,7 @@
               (item.testament === 'old' ? 'AT · ' : 'NT · ') + escape(name) + '</option>';
           }).join('') +
         '</select></label>' +
-        '<div class="bible-import-control"><button type="button" class="btn btn-ghost btn-small" data-bible-action="import">＋ Importar versão JSON</button><input id="bibleImportFile" type="file" accept=".json,application/json" hidden><small>Arquivo salvo somente neste navegador</small></div>' +
+        '<div class="bible-import-control"><button type="button" class="btn btn-ghost btn-small" data-bible-action="import">＋ Importar versão JSON</button><input id="bibleImportFile" type="file" accept=".json,application/json" hidden><small>Traduções importadas ficam locais e são enviadas à sua conta quando a sessão está ativa</small></div>' +
         '<form id="bibleReferenceForm" class="bible-reference-form"><label class="bible-control"><span>Ir para referência</span><div class="bible-reference-input"><input id="bibleReference" placeholder="Ex.: João 3:16" autocomplete="off"><button type="submit" aria-label="Abrir referência">Ir</button></div></label></form>' +
       '</div>' +
       '<div class="bible-reading-layout">' +
@@ -859,17 +859,27 @@
       version.updatedAt=new Date().toISOString();
       await saveLocalVersion(version);
       let syncedToCloud=false;
-      if(window.SHEMA_DB?.configured&&window.SHEMA_CURRENT_USER){
-        try{await window.SHEMA_DB.uploadBibleVersion(version);syncedToCloud=true;}
-        catch(syncError){console.warn('[Shema] Falha ao enviar tradução para a nuvem:',syncError);}
+      let syncErrorMessage='';
+      if(window.SHEMA_DB?.configured){
+        try{
+          await window.SHEMA_DB.uploadBibleVersion(version);
+          syncedToCloud=true;
+        }catch(syncError){
+          syncErrorMessage=syncError&&syncError.message?syncError.message:'erro desconhecido ao enviar para a nuvem';
+          console.warn('[Shema] Falha ao enviar tradução para a nuvem:',syncError);
+        }
+      }else{
+        syncErrorMessage='o serviço de sincronização não está configurado neste endereço do aplicativo';
       }
       const existing=state.versions.findIndex(function(v){return v.slug===version.slug;});
       if(existing>=0) state.versions[existing]=version; else state.versions.push(version);
       state.version=version.slug; state.books=version.books; state.book=version.books[0].slug.en; state.chapter=1; state.initialized=true;
       try{localStorage.setItem('shema-bible-version',state.version);}catch(_){}
-      state.notice=syncedToCloud?'Versão "'+version.name+'" importada e sincronizada com sua conta Shema.':'Versão "'+version.name+'" importada neste aparelho. Entre na conta e sincronize para disponibilizá-la nos outros dispositivos.';
+      state.notice=syncedToCloud
+        ? 'Versão "'+version.name+'" importada e sincronizada com sua conta Shema.'
+        : 'Versão "'+version.name+'" salva neste aparelho, mas não foi sincronizada: '+syncErrorMessage+'. Seus dados locais foram preservados.';
       state.error=''; await loadChapter();
-      if(typeof toast==='function') toast(syncedToCloud?'Versão bíblica importada e sincronizada.':'Versão bíblica importada neste aparelho.');
+      if(typeof toast==='function') toast(syncedToCloud?'Versão bíblica importada e sincronizada.':'Importação local concluída; sincronização pendente.');
     } catch(error) {
       state.error=error && error.message ? error.message : 'Não foi possível importar este JSON.'; renderReader();
     } finally { event.target.value=''; }
@@ -953,7 +963,7 @@
   }
   async function syncCloudData(){
     const db=window.SHEMA_DB;
-    if(!db||!db.configured||!window.SHEMA_CURRENT_USER)return {versions:0,plans:false};
+    if(!db||!db.configured)return {versions:0,plans:false};
     const [localVersions,remoteFiles,remotePlan]=await Promise.all([
       localVersionList(),db.listBibleVersionFiles(),db.loadBibleReadingData()
     ]);
