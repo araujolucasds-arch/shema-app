@@ -564,3 +564,5 @@
 .bible-selection-popover-note{display:grid;gap:8px;margin-top:10px}
 .bible-selection-popover-note textarea{width:100%;min-height:66px;padding:9px;border:1px solid #dce6d7;border-radius:9px;background:white;color:#1c4735;font:12px/1.5 Inter,ui-sans-serif,sans-serif;resize:vertical}
 @media(max-width:600px){.bible-selection-popover{width:min(320px,calc(100vw - 20px));padding:10px}.bible-selection-popover-actions button{min-height:40px;font-size:12px}}
+
+.sermon-point-actions{display:flex;align-items:center;gap:8px}.sermon-point-actions button{min-width:28px;padding:4px 7px}.sermon-point-actions button:focus-visible{outline:2px solid var(--lime,#c9f34a);outline-offset:2px}
