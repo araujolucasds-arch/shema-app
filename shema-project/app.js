@@ -300,7 +300,7 @@ async function restoreShemaBackup(file){
  if(data.importedBibleVersions!==undefined&&!Array.isArray(data.importedBibleVersions))throw new Error('Lista de traduções importadas inválida.');
  const cloud=Boolean(activeUser&&window.SHEMA_DB?.configured);
  const summary='Backup de '+(raw.exportedAt||'data não informada')+'\n\nSermões: '+(data.sermons||[]).length+'\nEstudos: '+(data.studies||[]).length+'\nEventos: '+(data.events||[]).length+'\nSéries: '+(data.sermonSeries||[]).length+'\nAnotações bíblicas: '+(library.bibleNotes||[]).length+'\nMarcadores: '+(library.bookmarks||[]).length+'\nAnotações de estudo: '+(library.studyNotes||[]).length+'\nFontes: '+(library.sources||[]).length+'\nCitações: '+(library.citations||[]).length+'\nTraduções importadas: '+imported.length+'\n\n'+(cloud?'Os registros da nuvem serão adicionados à conta conectada.':'Sem conta conectada: somente dados locais e traduções serão restaurados.');
- if(!window.confirm(summary+'\n\nA restauração adiciona os registros ao conteúdo atual; não apaga os dados existentes. Deseja continuar?'))return;
+ if(!window.confirm(summary+'\n\nA restauração adiciona os registros ao conteúdo atual; não apaga os dados existentes.\n\nIMPORTANTE: não selecione o mesmo backup novamente se a restauração for interrompida. Os registros já importados permanecem na conta e uma nova tentativa pode criar duplicatas. Se houver interrupção, pare e confira os dados antes de tentar outra vez.\n\nDeseja continuar?'))return;
  const button=view.querySelector('[data-settings-restore]');if(button){button.disabled=true;button.textContent='Restaurando…';}
  let count={local:0,versions:0,cloud:0};
  try{
