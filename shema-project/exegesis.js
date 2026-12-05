@@ -76,11 +76,11 @@
  function viewSaved(id){
   const study=(cloudStudies||[]).find(x=>String(x.id)===String(id)),data=study?.research_data||study?.researchData||{};
   if(!study||!data.dossier)return;
-  targetStudyId=study.id;draft={studyId:study.id,title:study.title,reference:study.passage_reference,answer:data.dossier,citations:data.citations||[],deepResearch:Array.isArray(data.deepResearch)?data.deepResearch:[],generatedAt:data.generatedAt||null};
+  targetStudyId=study.id;draft={studyId:study.id,title:study.title,reference:study.passage_reference,answer:data.dossier,citations:data.citations||[],deepResearch:Array.isArray(data.deepResearch)?data.deepResearch:[],sectionEdits:data.sectionEdits||{},sectionNotes:data.sectionNotes||{},sectionEvidence:data.sectionEvidence||{},sectionSources:data.sectionSources||{},sourceReview:data.sourceReview||{},generatedAt:data.generatedAt||null};
   modal();$('#exegesisTitle').textContent=study.title;
   $('#exegesisStudyTitle').value=study.title||'';$('#exegesisReference').value=study.passage_reference||'';
-  $('#exegesisResult').innerHTML=evidenceGuide()+dossierSections(data.dossier)+citationMarkup(data.citations||[]);
-  $('#exegesisResult').hidden=false;renderDeepResearch(draft.deepResearch);$('#exegesisLab').hidden=false;$('#exegesisGenerate').hidden=false;$('#exegesisSave').hidden=true;$('#exegesisToSermon').hidden=false;
+  $('#exegesisResult').innerHTML=evidenceGuide()+dossierSections(data.dossier,draft.sectionEdits,draft.sectionNotes,draft.sectionEvidence,draft.sectionSources)+citationMarkup(data.citations||[],draft.sourceReview);
+  $('#exegesisResult').hidden=false;renderDeepResearch(draft.deepResearch);$('#exegesisLab').hidden=false;$('#exegesisGenerate').hidden=false;$('#exegesisSave').hidden=false;$('#exegesisSave').textContent='Salvar alterações';$('#exegesisToSermon').hidden=false;
   $('#exegesisGenerate').textContent='Gerar novamente';
   status(data.generatedAt?'Dossiê salvo · '+new Date(data.generatedAt).toLocaleString('pt-BR'):'Dossiê salvo no acervo.');show();
  }
@@ -98,9 +98,9 @@
   status('Analisando a passagem, verificando o contexto e reunindo fontes. Isso pode levar alguns instantes.','loading');
   try{
    const result=await window.SHEMA_DB.askAssistant({prompt:promptFor(title,reference,$('#exegesisApproach').value,$('#exegesisFocus').value.trim()),taskType:'research',history:[],context:{passageReference:reference,studyTitle:title}});
-   draft={studyId:targetStudyId||null,title,reference,answer:result.answer||'',citations:Array.isArray(result.citations)?result.citations:[],deepResearch:draft?.deepResearch||[],generatedAt:new Date().toISOString()};$('#exegesisLab').hidden=false;renderDeepResearch(draft.deepResearch);
+   draft={studyId:targetStudyId||null,title,reference,answer:result.answer||'',citations:Array.isArray(result.citations)?result.citations:[],deepResearch:draft?.deepResearch||[],sectionEdits:draft?.sectionEdits||{},sectionNotes:draft?.sectionNotes||{},sectionEvidence:draft?.sectionEvidence||{},sectionSources:draft?.sectionSources||{},sourceReview:draft?.sourceReview||{},generatedAt:new Date().toISOString()};$('#exegesisLab').hidden=false;renderDeepResearch(draft.deepResearch);
    if(!draft.answer)throw new Error('A pesquisa não retornou conteúdo.');
-   $('#exegesisResult').innerHTML=evidenceGuide()+dossierSections(draft.answer)+citationMarkup(draft.citations);
+   $('#exegesisResult').innerHTML=evidenceGuide()+dossierSections(draft.answer,draft.sectionEdits,draft.sectionNotes,draft.sectionEvidence,draft.sectionSources)+citationMarkup(draft.citations,draft.sourceReview);
    $('#exegesisResult').hidden=false;$('#exegesisSave').hidden=false;
    status('Pesquisa concluída. Revise o conteúdo antes de salvar.','success');
   }catch(err){status(err?.message||'Não foi possível concluir a pesquisa.','error');}
