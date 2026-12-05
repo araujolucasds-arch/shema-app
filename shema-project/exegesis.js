@@ -117,24 +117,14 @@
   if(!unique.length)return {created:0,linked:0,skipped:0,failed:0};
   let sources=[],citations=[];try{[sources,citations]=await Promise.all([window.SHEMA_DB.loadSources(),window.SHEMA_DB.loadSourceCitations({studyId})]);}catch(err){console.warn('Shema bibliography preload failed',err);return {created:0,linked:0,skipped:0,failed:unique.length,warning:true};}
   let created=0,linked=0,skipped=0,failed=0;
-  for(const ref of unique){const url=ref.url;let source=sources.find(item=>normalizeResearchUrl(item.url)===url);try{
-   if(!source){source=await window.SHEMA_DB.createSource({title:String(ref.title||url).slice(0,500),source_type:'website',url,personal_notes:'Fonte identificada pela pesquisa do Shema. Confira autoria, instituição e conteúdo original antes de citar academicamente.'});sources.unshift(source);created++;}
+  for(const ref of unique){const url=ref.url,classification=draft.sourceReview?.[url]||'pending';if(classification==='pending'||classification==='not_relevant'){skipped++;continue;}let source=sources.find(item=>normalizeResearchUrl(item.url)===url);try{
+   if(!source){source=await window.SHEMA_DB.createSource({title:String(ref.title||url).slice(0,500),source_type:'website',url,personal_notes:classification==='consulted'?'Fonte conferida e marcada como consultada pelo usuário no dossiê exegético.':'Fonte marcada pelo usuário como leitura recomendada; ainda não deve ser citada como consultada.'});sources.unshift(source);created++;}
    if(typeof libraryData!=='undefined'){libraryData.sources=libraryData.sources||[];if(!libraryData.sources.some(item=>String(item.id)===String(source.id)))libraryData.sources.unshift(source);}
+   if(classification!=='consulted'){skipped++;continue;}
    if(citations.some(item=>String(item.source_id)===String(source.id)&&String(item.study_id)===String(studyId))){skipped++;continue;}
-   const citation=await window.SHEMA_DB.createSourceCitation({sourceId:source.id,studyId,note:'Associada automaticamente pelo Shema à pesquisa exegética. Confira a fonte original e registre página ou trecho específico antes de uso acadêmico.'});citations.unshift(citation);linked++;if(typeof libraryData!=='undefined'){libraryData.citations=libraryData.citations||[];libraryData.citations.unshift(citation);}
+   const citation=await window.SHEMA_DB.createSourceCitation({sourceId:source.id,studyId,note:'Fonte conferida e marcada como consultada pelo usuário. Registre página, capítulo ou trecho específico antes de utilizá-la em trabalho acadêmico.'});citations.unshift(citation);linked++;if(typeof libraryData!=='undefined'){libraryData.citations=libraryData.citations||[];libraryData.citations.unshift(citation);}
   }catch(err){console.warn('Shema bibliography item skipped',url,err);failed++;}}
   return {created,linked,skipped,failed,warning:failed>0};
- }
- function collectStudyAnnotations(){
-  if(!draft)return;
-  const collect=(selector,key)=>{const values={};document.querySelectorAll(selector).forEach(el=>{values[el.dataset[key]]=el.value;});return values;};
-  draft.sectionEdits=collect('[data-section-editor]','sectionEditor');
-  draft.sectionNotes=collect('[data-section-note]','sectionNote');
-  draft.sectionEvidence=collect('[data-section-evidence]','sectionEvidence');
-  draft.sectionSources=collect('[data-section-source]','sectionSource');
-  draft.sourceReview=collect('[data-source-review]','sourceReview');
-  document.querySelectorAll('[data-research-editor]').forEach(el=>{const item=draft.deepResearch?.[Number(el.dataset.researchEditor)];if(item)item.answer=el.value;});
-  document.querySelectorAll('[data-research-note]').forEach(el=>{const item=draft.deepResearch?.[Number(el.dataset.researchNote)];if(item)item.personalNotes=el.value;});
  }
  async function save(){
   if(!draft?.answer)return;collectStudyAnnotations();const btn=$('#exegesisSave');btn.disabled=true;btn.textContent='Salvando…';
