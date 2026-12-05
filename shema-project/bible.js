@@ -422,10 +422,13 @@
     }
     return '<section class="bible-original-panel" id="bibleOriginalLanguage"><div class="bible-original-panel-head"><div><span class="eyebrow">HEBRAICO · ARAMAICO · GREGO</span><strong>Palavras no original</strong><small>Somente termos que podem fazer diferença na compreensão do versículo.</small></div>'+(analysis&&analysis.status==='ready'?'<span class="bible-original-language">'+escape((analysis.result||{}).languageName||'')+'</span>':'')+'</div>'+body+'<p class="bible-original-disclaimer">Análise linguística assistida por IA. Use como apoio ao estudo e confira termos decisivos em léxicos e gramáticas.</p></section>';
   }
+
+  let originalLanguageAnalysisTimer=null;
   async function loadOriginalLanguageAnalysis(force){
     if(!state.selectedVerse||!state.verses[state.selectedVerse-1])return;
     const key=originalLanguageKey();
     if(!force&&state.originalAnalysisKey===key&&state.originalAnalysis&&state.originalAnalysis.status==='loading')return;
+    if(originalLanguageAnalysisTimer){clearTimeout(originalLanguageAnalysisTimer);originalLanguageAnalysisTimer=null;}
     state.originalAnalysisKey=key;
     if(!force){
       const cached=originalLanguageCacheRead()[key];
@@ -453,16 +456,21 @@
       'Referência: '+reference+'. Tradução: '+(version?versionName(version):state.version)+'.',
       'Texto traduzido do versículo: “'+verseText+'”'
     ].join('\n\n');
-    try{
-      const db=window.SHEMA_DB;
-      if(!db||!db.configured||typeof db.askAssistant!=='function')throw new Error('A análise do idioma original exige conexão com sua conta Shema. Entre na sua conta e tente novamente.');
-      const response=await db.askAssistant({prompt:prompt,taskType:'assist',history:[],context:{passageReference:reference,materialText:JSON.stringify({reference:reference,translation:version?versionName(version):state.version,verseText:verseText})}});
-      const result=parseOriginalLanguageAnswer(response.answer||response.response||'');
-      originalLanguageCacheWrite(key,result);
-      if(originalLanguageKey()===key){state.originalAnalysis={status:'ready',result:result};renderReader();}
-    }catch(error){
-      if(originalLanguageKey()===key){state.originalAnalysis={status:'error',message:error&&error.message?error.message:'Ocorreu um erro ao analisar o idioma original.'};renderReader();}
-    }
+    // Pequeno atraso: evita gastar chamadas de IA quando o usuário percorre vários versículos rapidamente.
+    originalLanguageAnalysisTimer=setTimeout(async function(){
+      originalLanguageAnalysisTimer=null;
+      if(originalLanguageKey()!==key)return;
+      try{
+        const db=window.SHEMA_DB;
+        if(!db||!db.configured||typeof db.askAssistant!=='function')throw new Error('A análise do idioma original exige conexão com sua conta Shema. Entre na sua conta e tente novamente.');
+        const response=await db.askAssistant({prompt:prompt,taskType:'assist',history:[],context:{passageReference:reference,materialText:JSON.stringify({reference:reference,translation:version?versionName(version):state.version,verseText:verseText})}});
+        const result=parseOriginalLanguageAnswer(response.answer||response.response||'');
+        originalLanguageCacheWrite(key,result);
+        if(originalLanguageKey()===key){state.originalAnalysis={status:'ready',result:result};renderReader();}
+      }catch(error){
+        if(originalLanguageKey()===key){state.originalAnalysis={status:'error',message:error&&error.message?error.message:'Ocorreu um erro ao analisar o idioma original.'};renderReader();}
+      }
+    },450);
   }
 
   function cacheRead() {
