@@ -73,7 +73,7 @@
   document.querySelectorAll('#exegesisResult [data-section-note]').forEach(el=>{draft.sectionNotes[el.dataset.sectionNote]=el.value;});
   document.querySelectorAll('#exegesisResult [data-section-evidence]').forEach(el=>{draft.sectionEvidence[el.dataset.sectionEvidence]=el.value;});
   document.querySelectorAll('#exegesisResult [data-section-source]').forEach(el=>{draft.sectionSources[el.dataset.sectionSource]=el.value;});
-  document.querySelectorAll('#exegesisResult [data-source-review]').forEach(el=>{draft.sourceReview[el.dataset.sourceReview]=el.value;});
+  document.querySelectorAll('#exegesisResult [data-source-review],#exegesisToolResults [data-source-review]').forEach(el=>{draft.sourceReview[el.dataset.sourceReview]=el.value;});
   document.querySelectorAll('#exegesisToolResults [data-research-editor]').forEach(el=>{const item=draft.deepResearch?.[Number(el.dataset.researchEditor)];if(item)item.answer=el.value;});
   document.querySelectorAll('#exegesisToolResults [data-research-note]').forEach(el=>{const item=draft.deepResearch?.[Number(el.dataset.researchNote)];if(item)item.personalNotes=el.value;});
  }
@@ -216,19 +216,29 @@
  async function prepareSermon(){
   if(!draft?.answer||busy)return;
   if(!window.SHEMA_DB?.configured||!activeUser){status('Entre na sua conta para criar e salvar o sermão.','error');return;}
+  collectStudyAnnotations();
   busy=true;const btn=$('#exegesisToSermon');btn.disabled=true;btn.textContent='Preparando mensagem…';
-  status('Transformando a pesquisa em uma estrutura homilética expositiva.','loading');
+  status('Transformando o dossiê, as evidências e as anotações em uma estrutura homilética.','loading');
+  const editedSections=Object.entries(draft.sectionEdits||{}).map(([key,value])=>'Seção '+(Number(key)+1)+':\n'+value).join('\n\n');
+  const personalNotes=Object.entries(draft.sectionNotes||{}).filter(([,value])=>String(value||'').trim()).map(([key,value])=>'Observação da seção '+(Number(key)+1)+': '+value).join('\n');
+  const evidence=Object.entries(draft.sectionEvidence||{}).filter(([,value])=>String(value||'').trim()).map(([key,value])=>'Evidência bíblica da seção '+(Number(key)+1)+': '+value).join('\n');
+  const sources=Object.entries(draft.sectionSources||{}).filter(([,value])=>String(value||'').trim()).map(([key,value])=>'Fonte complementar da seção '+(Number(key)+1)+': '+value).join('\n');
+  const research=(draft.deepResearch||[]).map(item=>'INVESTIGAÇÃO: '+(item.title||toolTitles[item.type]||item.type)+'\n'+(item.answer||'')+'\nAnotações: '+(item.personalNotes||'')).join('\n\n');
+  const material=[draft.answer,editedSections,personalNotes,evidence,sources,research].filter(Boolean).join('\n\n').slice(0,7600);
   try{
    const result=await window.SHEMA_DB.askAssistant({
     taskType:'generate',history:[],
-    prompt:'A partir do dossiê exegético fornecido, prepare um sermão EXPOSITIVO fiel à perícope. Apresente: título pastoralmente comunicável; texto-base; ideia exegética central; proposição homilética; objetivo pastoral; introdução que conduza ao texto; divisões derivadas da estrutura e progressão do próprio texto; em cada divisão, explicação contextual, evidências textuais, conexões bíblicas relevantes e aplicação pastoral; conclusão cristocêntrica e convite coerente com a passagem. Considere uma abordagem pentecostal responsável, sem forçar manifestações ou promessas que o texto não sustente. Separe claramente afirmações do texto e sugestões homiléticas. Não invente ilustrações históricas, citações ou detalhes. Produza um material organizado, pronto para revisão pastoral.',
-    context:{passageReference:draft.reference,studyTitle:draft.title,materialText:draft.answer.slice(0,4000)}
+    prompt:'A partir do dossiê exegético e de suas revisões fornecidas, prepare um sermão EXPOSITIVO fiel à perícope. Priorize as seções editadas pelo pesquisador quando houver divergência com o texto original do dossiê, mas sinalize qualquer conflito exegético relevante em vez de reproduzir erro. Considere as observações pessoais como pistas, não como evidência automática. Apresente: título pastoralmente comunicável; texto-base; ideia exegética central; proposição homilética; objetivo pastoral; introdução que conduza ao texto; divisões derivadas da estrutura e progressão do próprio texto; em cada divisão, explicação contextual, evidências textuais, conexões bíblicas relevantes e aplicação pastoral; conclusão cristocêntrica e convite coerente com a passagem. Considere uma abordagem pentecostal responsável, sem forçar manifestações ou promessas que o texto não sustente. Separe afirmações do texto, interpretações e sugestões homiléticas. Não invente ilustrações históricas, citações ou detalhes. Produza material organizado, pronto para revisão pastoral.\n\nDOSSIÊ E MATERIAIS DE APOIO:\n'+material,
+    context:{passageReference:draft.reference,studyTitle:draft.title,materialText:material.slice(0,3900)}
    });
    if(!result.answer)throw new Error('A IA não retornou o esboço.');
    const saved=await window.SHEMA_DB.createSermon({title:'Mensagem expositiva: '+draft.title,reference:draft.reference,type:'Expositiva',theme:draft.title,note:'Preparado a partir do dossiê exegético salvo no Shema.',development:result.answer,manuscript:result.answer,privateNotes:'Dossiê de origem: '+draft.title+' ('+draft.reference+').'});
+   let linked=true;
+   try{await window.SHEMA_DB.createSermonSection({sermonId:saved.id,sectionType:'note',title:'Estudo de origem',content:JSON.stringify({studyId:draft.studyId||null,title:draft.title,reference:draft.reference,formatVersion:6,linkedAt:new Date().toISOString(),source:'exegesis-dossier'}),sortOrder:-1,isPrivate:false});}
+   catch(linkError){linked=false;console.warn('Shema sermon source link failed',linkError);}
    sermons.unshift(saved);
    close();if(typeof window.renderPage==='function')window.renderPage('sermoes');
-   if(typeof window.toast==='function')window.toast('Sermão criado a partir do dossiê exegético.');
+   if(typeof window.toast==='function')window.toast(linked?'Sermão criado e vinculado ao dossiê de origem.':'Sermão criado, mas o vínculo com o dossiê não foi salvo. Reabra a mensagem para conferir.');
   }catch(err){status('Não foi possível preparar o sermão: '+(err?.message||'erro'),'error');btn.disabled=false;btn.textContent='Tentar novamente';}
   finally{busy=false;}
  }
