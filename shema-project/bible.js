@@ -463,14 +463,14 @@
       try{
         const db=window.SHEMA_DB;
         if(!db||!db.configured||typeof db.askAssistant!=='function')throw new Error('A análise do idioma original exige conexão com sua conta Shema. Entre na sua conta e tente novamente.');
-        const response=await db.askAssistant({prompt:prompt,taskType:'assist',history:[],context:{passageReference:reference,materialText:JSON.stringify({reference:reference,translation:version?versionName(version):state.version,verseText:verseText})}});
+        const response=await db.askAssistant({prompt:prompt,taskType:'lexical',history:[],context:{passageReference:reference,materialText:JSON.stringify({reference:reference,translation:version?versionName(version):state.version,verseText:verseText})}});
         const result=parseOriginalLanguageAnswer(response.answer||response.response||'');
         originalLanguageCacheWrite(key,result);
         if(originalLanguageKey()===key){state.originalAnalysis={status:'ready',result:result};renderReader();}
       }catch(error){
         if(originalLanguageKey()===key){state.originalAnalysis={status:'error',message:error&&error.message?error.message:'Ocorreu um erro ao analisar o idioma original.'};renderReader();}
       }
-    },450);
+    },100);
   }
 
   function cacheRead() {
