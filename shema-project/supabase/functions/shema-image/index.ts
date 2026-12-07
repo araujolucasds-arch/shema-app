@@ -36,7 +36,7 @@ Deno.serve(async (req: Request) => {
     let body: Record<string, unknown>;
     try { body = await req.json(); } catch { return jsonResponse(400, { error: 'Solicitação inválida.' }); }
     const prompt = typeof body.prompt === 'string' ? body.prompt.trim() : '';
-    const aspectRatio = body.aspectRatio === '1:1' ? '1:1' : '3:4';
+    const aspectRatio = body.aspectRatio === '1:1' ? '1:1' : '4:5';
     if (!prompt || prompt.length > 1400) return jsonResponse(400, { error: 'A descrição visual precisa ter entre 1 e 1.400 caracteres.' });
 
     const apiKey = (Deno.env.get('GEMINI_API_KEY') || '').trim();
@@ -59,12 +59,20 @@ Deno.serve(async (req: Request) => {
     const payload = await response.json().catch(() => ({}));
     if (!response.ok) {
       console.error('Gemini image generation failed', response.status, payload?.error?.message || 'unknown');
-      const message = response.status === 429
-        ? 'O limite de geração de imagens do Gemini foi atingido. Aguarde um pouco e tente novamente.'
-        : response.status === 400 || response.status === 404
-          ? 'O modelo de imagem não está disponível para esta chave ou solicitação. Confira o modelo configurado no servidor.'
-          : 'O Gemini não conseguiu gerar esta ilustração. Tente novamente.';
-      return jsonResponse(response.status === 429 ? 429 : 502, { error: message });
+      const providerMessage = String(payload?.error?.message || '');
+      const zeroFreeTierQuota = /limit:\s*0/i.test(providerMessage) && /free.?tier/i.test(providerMessage);
+      if (response.status === 429) {
+        return jsonResponse(429, {
+          code: zeroFreeTierQuota ? 'IMAGE_BILLING_REQUIRED' : 'IMAGE_QUOTA_EXCEEDED',
+          error: zeroFreeTierQuota
+            ? 'O Google Gemini está retornando cota gratuita igual a zero para geração de imagens neste projeto. Habilite o faturamento ou créditos no projeto da chave GEMINI_API_KEY e confirme que a chave pertence a esse projeto no Google AI Studio.'
+            : 'A cota de geração de imagens do Gemini foi atingida temporariamente. Verifique os limites do projeto no Google AI Studio antes de tentar novamente.',
+        });
+      }
+      const message = response.status === 400 || response.status === 404
+        ? 'O modelo de imagem não está disponível para esta chave ou solicitação. Confira o modelo configurado no servidor.'
+        : 'O Gemini não conseguiu gerar esta ilustração. Tente novamente.';
+      return jsonResponse(502, { code: 'IMAGE_PROVIDER_ERROR', error: message });
     }
 
     const parts = payload?.candidates?.[0]?.content?.parts || [];
