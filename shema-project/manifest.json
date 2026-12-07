@@ -4,7 +4,7 @@
   "description": "Plataforma de estudo bíblico e preparação ministerial.",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#f6f7ef",
-  "theme_color": "#073f32",
+  "background_color": "#f5f3ef",
+  "theme_color": "#f5f3ef",
   "icons": [{"src":"assets/shema-icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
 }
