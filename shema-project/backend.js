@@ -1128,7 +1128,7 @@
       const supabase = requireClient();
       if (!prompt || !String(prompt).trim()) throw new Error('Descreva a ilustração antes de gerar.');
       const { data, error } = await supabase.functions.invoke('shema-image', {
-        body: { prompt: String(prompt).trim().slice(0, 1400), aspectRatio: aspectRatio === '1:1' ? '1:1' : '3:4' }
+        body: { prompt: String(prompt).trim().slice(0, 1400), aspectRatio: aspectRatio === '1:1' ? '1:1' : '4:5' }
       });
       if (error) {
         let detail = error.message || 'Não foi possível gerar a ilustração.';
