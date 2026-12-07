@@ -1106,6 +1106,26 @@
     // ASSISTENTE DE IA
     // -------------------------------------------------------
 
+    async generateCarouselImage({ prompt, aspectRatio = '3:4' }) {
+      const supabase = requireClient();
+      if (!prompt || !String(prompt).trim()) throw new Error('Descreva a ilustração antes de gerar.');
+      const { data, error } = await supabase.functions.invoke('shema-image', {
+        body: { prompt: String(prompt).trim().slice(0, 1400), aspectRatio: aspectRatio === '1:1' ? '1:1' : '3:4' }
+      });
+      if (error) {
+        let detail = error.message || 'Não foi possível gerar a ilustração.';
+        try {
+          if (error.context && typeof error.context.json === 'function') {
+            const body = await error.context.clone().json();
+            detail = body.error || body.message || detail;
+          }
+        } catch (_) {}
+        throw new Error(detail);
+      }
+      if (!data?.imageData) throw new Error(data?.error || 'O gerador não retornou uma imagem.');
+      return { dataUrl: 'data:' + (data.mimeType || 'image/png') + ';base64,' + data.imageData, model: data.model || 'Gemini Image' };
+    },
+
     async askAssistant({ prompt, taskType = 'general', history = [], context = {} }) {
       const supabase = requireClient();
 
