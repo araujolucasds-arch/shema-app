@@ -418,10 +418,26 @@ function renderCarouselWorkspace(){
  host.querySelectorAll('[data-slide-field]').forEach(input=>input.addEventListener('input',()=>{const i=Number(input.dataset.slideIndex);contentCarouselSlides[i][input.dataset.slideField]=input.value;const preview=host.querySelectorAll('.carousel-slide-preview')[i];const field=input.dataset.slideField;const target=field==='title'?preview.querySelector('h4'):field==='text'?preview.querySelector('p'):preview.querySelector('.carousel-slide-reference');if(target)target.textContent=input.value;}));
  host.querySelectorAll('[data-slide-image]').forEach(input=>input.addEventListener('change',()=>{const file=input.files?.[0];if(!file)return;if(!file.type.startsWith('image/')){toast('Selecione um arquivo de imagem.');return}const reader=new FileReader();reader.onload=()=>{contentCarouselSlides[Number(input.dataset.slideImage)].image=reader.result;renderCarouselWorkspace()};reader.readAsDataURL(file)}));
  host.querySelectorAll('[data-copy-image-prompt]').forEach(button=>button.addEventListener('click',async()=>{const p=contentCarouselSlides[Number(button.dataset.copyImagePrompt)].imagePrompt||'';try{await navigator.clipboard.writeText(p);toast('Direção visual copiada.')}catch(_){toast('Não foi possível copiar o prompt.')}})); host.querySelector('#carouselGenerateAll')?.addEventListener('click',()=>generateCarouselIllustrations());
- host.querySelectorAll('[data-generate-slide]').forEach(button=>button.addEventListener('click',()=>generateCarouselIllustration(Number(button.dataset.generateSlide))));
+ host.querySelectorAll('[data-generate-slide]').forEach(button=>button.addEventListener('click',async()=>{
+  if(button.disabled)return;button.disabled=true;button.textContent='Gerando...';
+  try{await generateCarouselIllustration(Number(button.dataset.generateSlide));}
+  catch(error){reportCarouselImageError(error,Number(button.dataset.generateSlide));}
+  finally{button.disabled=false;button.textContent='Gerar arte';}
+ }));
 
  host.querySelectorAll('[data-export-slide]').forEach(button=>button.addEventListener('click',()=>exportCarouselSlide(Number(button.dataset.exportSlide))));
  host.querySelector('#carouselExportAll')?.addEventListener('click',async()=>{for(let i=0;i<contentCarouselSlides.length;i++){await exportCarouselSlide(i);await new Promise(resolve=>setTimeout(resolve,350))}toast('Exportação das páginas iniciada.')});
+}
+function isCarouselQuotaError(error){
+ return Number(error?.status)===429||error?.code==='IMAGE_BILLING_REQUIRED'||error?.code==='IMAGE_QUOTA_EXCEEDED'||/cota.*(gemini|imagem)|free tier|billing|limite.*requisições/i.test(String(error?.message||''));
+}
+function reportCarouselImageError(error,index){
+ const status=document.getElementById('contentStatus');
+ const message=isCarouselQuotaError(error)
+  ? 'A geração de imagens está bloqueada pela cota do projeto Gemini. Confira o faturamento e a chave usada pelo Shema no Google AI Studio.'
+  : (error?.message||'Não foi possível gerar esta ilustração.');
+ if(status)status.textContent='Página '+(index+1)+': '+message;
+ toast(message);
 }
 async function generateCarouselIllustration(index){
  const slide=contentCarouselSlides[index];if(!slide)return;
@@ -432,25 +448,49 @@ async function generateCarouselIllustration(index){
   cinematic:'Arte bíblica cinematográfica, iluminação dramática natural, profundidade atmosférica, paleta quente, composição de filme, realismo pictórico e emoção contida.'
  };
  const prompt='Crie uma ilustração vertical para uma página de carrossel cristão. Estilo visual: '+styles[contentCarouselStyle]+'. Cena específica: '+(slide.imagePrompt||slide.title||'Cena bíblica simbólica')+'. A imagem deve comunicar visualmente a ideia sem depender de palavras. Mantenha a mesma linguagem artística e coerência de personagens com as demais páginas do carrossel. Deixe áreas de respiro para que o texto seja diagramado depois. Não desenhe letras, palavras, números, versículos, logotipos nem marcas d’água. Evite aparência plástica, estereótipos e anacronismos bíblicos.';
- const result=await window.SHEMA_DB.generateCarouselImage({prompt,aspectRatio:contentCarouselRatio==='1:1'?'1:1':'3:4'});
- slide.image=result.dataUrl;
- const card=document.querySelectorAll('.carousel-slide-editor')[index],art=card?.querySelector('.carousel-slide-art');
- if(art)art.innerHTML='<img src="'+result.dataUrl+'" alt="Ilustração gerada para a página '+(index+1)+'">';
- if(status)status.textContent='Ilustração '+(index+1)+' de '+contentCarouselSlides.length+' pronta';
- return result;
+ try{
+  const result=await window.SHEMA_DB.generateCarouselImage({prompt,aspectRatio:contentCarouselRatio==='1:1'?'1:1':'3:4'});
+  slide.image=result.dataUrl;
+  const card=document.querySelectorAll('.carousel-slide-editor')[index],art=card?.querySelector('.carousel-slide-art');
+  if(art)art.innerHTML='<img src="'+result.dataUrl+'" alt="Ilustração gerada para a página '+(index+1)+'">';
+  if(status)status.textContent='Ilustração '+(index+1)+' de '+contentCarouselSlides.length+' pronta';
+  return result;
+ }catch(error){
+  if(status)status.textContent=isCarouselQuotaError(error)
+   ? 'A geração foi bloqueada: a cota de imagens do Gemini está zerada para este projeto.'
+   : 'Falha ao gerar a ilustração: '+(error?.message||'erro desconhecido');
+  throw error;
+ }
 }
 async function generateCarouselIllustrations(){
  if(!contentCarouselSlides.length)return;
  const button=document.getElementById('carouselGenerateAll');if(button)button.disabled=true;
- let done=0,failed=0;
- for(let i=0;i<contentCarouselSlides.length;i++){
-  if(contentCarouselSlides[i].image){done++;continue}
-  try{await generateCarouselIllustration(i);done++}catch(error){failed++;const status=document.getElementById('contentStatus');if(status)status.textContent='Falha na página '+(i+1)+': '+(error.message||'erro');}
+ let done=0,failed=0,quotaBlocked=false;
+ try{
+  for(let i=0;i<contentCarouselSlides.length;i++){
+   if(contentCarouselSlides[i].image){done++;continue}
+   try{
+    await generateCarouselIllustration(i);done++;
+   }catch(error){
+    failed++;
+    if(isCarouselQuotaError(error)){quotaBlocked=true;break;}
+   }
+  }
+ }finally{if(button)button.disabled=false;}
+ const status=document.getElementById('contentStatus');
+ if(quotaBlocked){
+  const message='O Gemini está sem cota de imagens neste projeto. O roteiro foi criado, mas as ilustrações não podem ser geradas até liberar o acesso pago/cota no Google AI Studio.';
+  if(status)status.textContent=message;
+  toast(message);
+ }else if(failed){
+  if(status)status.textContent=done+' ilustrações prontas · '+failed+' falharam';
+  toast('Algumas ilustrações não foram geradas. Você pode tentar novamente.');
+ }else{
+  if(status)status.textContent='Todas as '+done+' ilustrações foram geradas';
+  toast('Ilustrações geradas para todas as páginas.');
  }
- if(button)button.disabled=false;
- const status=document.getElementById('contentStatus');if(status)status.textContent=failed?done+' ilustrações prontas · '+failed+' falharam':'Todas as '+done+' ilustrações foram geradas';
- toast(failed?'Algumas ilustrações não foram geradas. Você pode tentar novamente.':'Ilustrações geradas para todas as páginas.');
 }
+
 async function exportCarouselSlide(index){
  const slide=contentCarouselSlides[index];if(!slide)return;
  const canvas=document.createElement('canvas'),size=contentCarouselRatio==='1:1'?1080:1080,height=contentCarouselRatio==='1:1'?1080:1350;canvas.width=size;canvas.height=height;
