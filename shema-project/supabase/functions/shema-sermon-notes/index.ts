@@ -33,10 +33,10 @@ Deno.serve(async (req: Request) => {
       if (!data || !['image/jpeg','image/png','image/webp','application/pdf'].includes(mimeType)) return respond(400, { error: 'Formato não suportado. Use imagens JPG, PNG, WEBP ou PDF.' });
       const bytes = Math.floor(data.length * 0.75);
       totalBytes += bytes;
-      if (bytes > 5 * 1024 * 1024) return respond(413, { error: 'Cada arquivo deve ter no máximo 5 MB após a preparação.' });
+      if (bytes > 4 * 1024 * 1024) return respond(413, { error: 'Cada arquivo deve ter no máximo 4 MB após a preparação.' });
       parts.push({ inlineData: { mimeType, data } });
     }
-    if (totalBytes > 8 * 1024 * 1024) return respond(413, { error: 'O conjunto de arquivos ficou muito grande. Envie menos páginas por vez.' });
+    if (totalBytes > 4 * 1024 * 1024) return respond(413, { error: 'O conjunto de arquivos ficou muito grande. Envie menos páginas ou reduza o PDF por vez.' });
 
     const apiKey = (Deno.env.get('GEMINI_API_KEY') || '').trim();
     if (!apiKey) return respond(503, { error: 'A chave do Gemini não está configurada no servidor.' });
