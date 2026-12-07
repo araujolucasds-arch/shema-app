@@ -1106,6 +1106,24 @@
     // ASSISTENTE DE IA
     // -------------------------------------------------------
 
+    async transcribeSermonNotes({ files }) {
+      const supabase = requireClient();
+      if (!Array.isArray(files) || !files.length) throw new Error('Selecione ao menos um arquivo.');
+      const { data, error } = await supabase.functions.invoke('shema-sermon-notes', { body: { files } });
+      if (error) {
+        let detail = error.message || 'Não foi possível ler suas anotações.';
+        try {
+          if (error.context && typeof error.context.json === 'function') {
+            const body = await error.context.clone().json();
+            detail = body.error || body.message || detail;
+          }
+        } catch (_) {}
+        throw new Error(detail);
+      }
+      if (!data?.transcription) throw new Error(data?.error || 'A leitura não retornou texto.');
+      return { transcription: data.transcription, model: data.model || 'Gemini Vision' };
+    },
+
     async generateCarouselImage({ prompt, aspectRatio = '3:4' }) {
       const supabase = requireClient();
       if (!prompt || !String(prompt).trim()) throw new Error('Descreva a ilustração antes de gerar.');
