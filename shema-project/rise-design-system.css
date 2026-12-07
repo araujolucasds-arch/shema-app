@@ -419,3 +419,30 @@ body blockquote,body figcaption,body summary,body dt,body dd{
  .home-module-stage .home-module-card[data-position="far-left"]{transform:translate(-137%,calc(-50% + 54px)) translateZ(-180px) rotateY(17deg) scale(.54)}
  .home-module-stage .home-module-card[data-position="far-right"]{transform:translate(37%,calc(-50% + 54px)) translateZ(-180px) rotateY(-17deg) scale(.54)}
 }
+
+/* SHEMA CONTENT STUDIO — illustrated carousel workspace */
+.carousel-options{padding:16px;border:1px solid #f0d7c4;border-radius:16px;background:linear-gradient(145deg,#fff8f1,#fffdfa);display:grid;gap:12px}
+.carousel-options[hidden],.content-carousel-workspace[hidden]{display:none!important}
+.carousel-options .panel-sub{margin:0;line-height:1.55}
+.content-carousel-workspace{margin-top:20px;padding-top:20px;border-top:1px solid #e9e2d9}
+.carousel-workspace-head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:18px}
+.carousel-workspace-head h3{margin:5px 0;color:#242321}
+.carousel-slide-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.carousel-slide-editor{min-width:0;padding:13px;border:1px solid #e9e2d9;border-radius:18px;background:rgba(255,255,253,.8);box-shadow:0 10px 28px rgba(49,40,32,.045)}
+.carousel-slide-preview{position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;min-height:300px;padding:25px;color:#292724;background:var(--slide-bg);border-radius:13px;isolation:isolate}
+.carousel-slide-preview:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(20,20,20,.03),rgba(20,20,20,.12) 45%,rgba(20,20,20,.7))}
+.carousel-slide-art{position:absolute;inset:0;z-index:-2;background:radial-gradient(circle at 25% 30%,rgba(255,255,255,.55),transparent 34%),linear-gradient(145deg,var(--slide-bg),#b7a28e)}
+.carousel-slide-art img{width:100%;height:100%;object-fit:cover}
+.carousel-art-symbol{position:absolute;top:22%;left:50%;transform:translate(-50%,-50%);font-size:clamp(76px,9vw,130px);color:rgba(255,255,255,.62);text-shadow:0 10px 28px rgba(0,0,0,.08)}
+.carousel-slide-art small{position:absolute;top:42%;left:0;right:0;text-align:center;font-size:9px;letter-spacing:.2em;color:rgba(255,255,255,.72)}
+.carousel-slide-kicker{font-size:9px;letter-spacing:.16em;font-weight:800;color:#fff;margin-bottom:13px}
+.carousel-slide-preview h4{font-size:clamp(23px,2.3vw,34px);line-height:1.02;letter-spacing:-.05em;color:#fff;margin:0 0 12px;font-weight:800;text-wrap:balance}
+.carousel-slide-preview p{font-size:clamp(12px,1.1vw,15px);line-height:1.48;color:rgba(255,255,255,.94);margin:0;max-width:95%}
+.carousel-slide-reference{font-size:10px;font-weight:700;color:#fff;margin-top:15px}
+.carousel-slide-number{position:absolute;right:20px;top:20px;color:#fff;font-size:10px;letter-spacing:.12em;font-weight:750}
+.carousel-slide-fields{display:grid;gap:10px;padding-top:14px}
+.carousel-slide-fields .field-label{margin:0;font-size:11px}
+.carousel-slide-fields .field{margin-top:5px;font-size:12px}
+.carousel-slide-actions{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.carousel-slide-actions .btn{font-size:11px;padding:8px 11px}
+@media(max-width:720px){.carousel-slide-grid{grid-template-columns:1fr}.carousel-workspace-head{align-items:flex-start;flex-direction:column}.carousel-workspace-head .btn{width:100%;justify-content:center}.carousel-slide-preview{min-height:420px}}
