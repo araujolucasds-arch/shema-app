@@ -1,7 +1,7 @@
-const CACHE='shema-static-v61';
+const CACHE='shema-static-v62';
 const ASSETS=[
  './','./index.html','./styles.css','./polish.css','./glass-ui.css','./rise-design-system.css','./exegesis.css','./knowledge.css','./connections.css','./research.css','./app.js','./bible.js','./auth-ui.js','./backend.js',
- './supabase-config.js','./manifest.json','./exegesis.js','./exegesis.css','./knowledge.js','./knowledge.css','./connections.js','./connections.css','./research.js','./research.css','./assets/shema-logo.svg','./assets/shema-icon.svg'
+ './supabase-config.js','./manifest.json','./exegesis.js','./exegesis.css','./knowledge.js','./knowledge.css','./connections.js','./connections.css','./research.js','./research.css','./assets/shema-logo.svg','./assets/shema-icon.svg','./assets/shema-app-icon.svg'
 ];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('shema-static-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
