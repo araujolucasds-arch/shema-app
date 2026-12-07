@@ -49,7 +49,7 @@ Deno.serve(async (req: Request) => {
       body: JSON.stringify({
         contents: [{ role: 'user', parts: [{ text: prompt + '\n\nCrie somente a ilustração, sem texto, letras, números, tipografia, logotipos ou marcas d’água.' }] }],
         generationConfig: {
-          responseModalities: ['IMAGE'],
+          responseModalities: ['TEXT', 'IMAGE'],
           imageConfig: { aspectRatio },
         },
       }),
