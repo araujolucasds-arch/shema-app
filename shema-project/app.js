@@ -257,7 +257,7 @@ function openAiSaveModal(content){
  const ref=aiMaterialDraft.match(/(?:passagem|texto bíblico|referência)\s*[:—-]\s*([^\n.]+)/i);
  document.getElementById('aiSaveReference').value=ref?.[1]?.trim()||'';
  document.getElementById('aiSaveContent').value=aiMaterialDraft;
- document.getElementById('aiSaveKind').value=/\bdevocional\b/i.test(first)?'devotional':/\bsermão\b|\besboço\b/i.test(first)?'sermon':'study';
+ document.getElementById('aiSaveKind').value='study';
  document.getElementById('aiSaveBackdrop').hidden=false;
  document.getElementById('aiSaveName').focus();
 }
@@ -741,6 +741,20 @@ function parseAssistantStudyContent(content){
  if(recognized===0){result.summary=source;result.other='';}
  return result;
 }
+function sanitizeStudyHtml(value){
+ const doc=new DOMParser().parseFromString(String(value||''),'text/html');
+ const allowed=new Set(['B','STRONG','I','EM','U','MARK','P','BR','UL','OL','LI','H3','H4','BLOCKQUOTE','SPAN']);
+ const walk=node=>[...node.childNodes].forEach(child=>{if(child.nodeType===1){if(!allowed.has(child.tagName)){child.replaceWith(...child.childNodes);return;}[...child.attributes].forEach(attr=>child.removeAttribute(attr.name));walk(child);}else if(child.nodeType!==3)child.remove();});
+ walk(doc.body);return doc.body.innerHTML;
+}
+function setStudyEditorContent(id,value){
+ const el=document.getElementById(id);if(!el)return;
+ const raw=String(value??'');
+ if(/<\/?(?:b|strong|i|em|u|mark|p|br|ul|ol|li|h[34]|blockquote)\b/i.test(raw))el.innerHTML=sanitizeStudyHtml(raw);
+ else el.innerHTML=escapeHTML(raw).replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/\*(.+?)\*/g,'<em>$1</em>').replace(/__(.+?)__/g,'<u>$1</u>').replace(/\n/g,'<br>');
+}
+function studyEditorText(id){const el=document.getElementById(id);return (el?.innerText||el?.textContent||'').replace(/\u00a0/g,' ').trim();}
+function studyEditorHtml(id){const el=document.getElementById(id);return el?sanitizeStudyHtml(el.innerHTML):'';}
 function openStudyDetail(id){
  const study=cloudStudies.find(x=>String(x.id)===String(id));if(!study)return;
  editingStudyId=study.id;
@@ -751,15 +765,15 @@ function openStudyDetail(id){
  document.getElementById('studyDetailTitle').textContent=study.title;
  document.getElementById('studyDetailReference').textContent=study.passage_reference||study.passageReference||'Passagem não definida';
  document.getElementById('studyDetailName').value=study.title||'';
- document.getElementById('studyDetailSummary').value=val('summary','summary');
- document.getElementById('studyDetailHistorical').value=val('historical','historical_context');
- document.getElementById('studyDetailLiterary').value=val('literary','literary_context');
- document.getElementById('studyDetailStructure').value=val('structure','structure_analysis');
- document.getElementById('studyDetailLanguages').value=listValue('original_languages','originalLanguages','languages');
- document.getElementById('studyDetailConnections').value=listValue('biblical_connections','biblicalConnections','connections');
- document.getElementById('studyDetailTheology').value=listValue('theological_themes','theologicalThemes','theology');
- document.getElementById('studyDetailApplication').value=val('application','pastoral_application');
- document.getElementById('studyDetailOther').value=parsed.other||rd.otherContent||'';
+ setStudyEditorContent('studyDetailSummary',rd.formattedSections?.summary??val('summary','summary'));
+ setStudyEditorContent('studyDetailHistorical',rd.formattedSections?.historical??val('historical','historical_context'));
+ setStudyEditorContent('studyDetailLiterary',rd.formattedSections?.literary??val('literary','literary_context'));
+ setStudyEditorContent('studyDetailStructure',rd.formattedSections?.structure??val('structure','structure_analysis'));
+ setStudyEditorContent('studyDetailLanguages',rd.formattedSections?.languages??listValue('original_languages','originalLanguages','languages'));
+ setStudyEditorContent('studyDetailConnections',rd.formattedSections?.connections??listValue('biblical_connections','biblicalConnections','connections'));
+ setStudyEditorContent('studyDetailTheology',rd.formattedSections?.theology??listValue('theological_themes','theologicalThemes','theology'));
+ setStudyEditorContent('studyDetailApplication',rd.formattedSections?.application??val('application','pastoral_application'));
+ setStudyEditorContent('studyDetailOther',rd.formattedSections?.other??parsed.other??rd.otherContent??'');
  const studyReference=study.passage_reference||study.passageReference||'';
  const relatedEvents=cloudEvents.filter(function(event){return String(event.study_id||event.studyId||'')===String(study.id)});
  const relatedHost=document.getElementById('studyRelatedEvents');
@@ -938,7 +952,26 @@ async function saveStudy(e){
   const saved=await window.SHEMA_DB.createStudy(payload);cloudStudies.unshift(saved);closeStudyModal();renderPage('estudo');toast('Pesquisa criada e sincronizada.');
  }catch(err){toast(`Não foi possível criar o estudo: ${err.message||'erro de conexão'}`)}
 }
-async function saveStudyDetail(e){e.preventDefault();if(!editingStudyId||!activeUser)return;const submit=e.submitter;if(submit){submit.disabled=true;submit.textContent='Salvando...'}try{const current=cloudStudies.find(x=>String(x.id)===String(editingStudyId))||{};const previous=current.research_data||current.researchData||{};const updated=await window.SHEMA_DB.updateStudy(editingStudyId,{title:document.getElementById('studyDetailName').value.trim(),summary:document.getElementById('studyDetailSummary').value.trim(),historical_context:document.getElementById('studyDetailHistorical').value.trim(),literary_context:document.getElementById('studyDetailLiterary').value.trim(),structure_analysis:document.getElementById('studyDetailStructure').value.trim(),original_languages:document.getElementById('studyDetailLanguages').value.split('\\n').map(x=>x.trim()).filter(Boolean),biblical_connections:document.getElementById('studyDetailConnections').value.split('\\n').map(x=>x.trim()).filter(Boolean),theological_themes:document.getElementById('studyDetailTheology').value.split('\\n').map(x=>x.trim()).filter(Boolean),pastoral_application:document.getElementById('studyDetailApplication').value.trim(),research_data:{...previous,origin:previous.origin||'assistant',format:'structured',otherContent:document.getElementById('studyDetailOther').value.trim()}});cloudStudies=cloudStudies.map(x=>String(x.id)===String(updated.id)?updated:x);closeStudyDetail();renderPage('estudo');toast('Estudo organizado, atualizado e sincronizado.')}catch(err){toast(`Não foi possível atualizar a pesquisa: ${err.message||'erro'}`)}finally{if(submit){submit.disabled=false;submit.textContent='Salvar pesquisa'}}}
+async function saveStudyDetail(e){
+ e.preventDefault();if(!editingStudyId||!activeUser)return;
+ const submit=e.submitter;if(submit){submit.disabled=true;submit.textContent='Salvando...'}
+ try{
+  const current=cloudStudies.find(x=>String(x.id)===String(editingStudyId))||{},previous=current.research_data||current.researchData||{};
+  const ids={summary:'studyDetailSummary',historical:'studyDetailHistorical',literary:'studyDetailLiterary',structure:'studyDetailStructure',languages:'studyDetailLanguages',connections:'studyDetailConnections',theology:'studyDetailTheology',application:'studyDetailApplication',other:'studyDetailOther'};
+  const formattedSections=Object.fromEntries(Object.entries(ids).map(([key,id])=>[key,studyEditorHtml(id)]));
+  const updated=await window.SHEMA_DB.updateStudy(editingStudyId,{
+   title:document.getElementById('studyDetailName').value.trim(),
+   summary:studyEditorText(ids.summary),historical_context:studyEditorText(ids.historical),literary_context:studyEditorText(ids.literary),structure_analysis:studyEditorText(ids.structure),
+   original_languages:studyEditorText(ids.languages).split('\n').map(x=>x.trim()).filter(Boolean),
+   biblical_connections:studyEditorText(ids.connections).split('\n').map(x=>x.trim()).filter(Boolean),
+   theological_themes:studyEditorText(ids.theology).split('\n').map(x=>x.trim()).filter(Boolean),
+   pastoral_application:studyEditorText(ids.application),
+   research_data:{...previous,origin:previous.origin||'assistant',format:'structured',otherContent:studyEditorText(ids.other),formattedSections}
+  });
+  cloudStudies=cloudStudies.map(x=>String(x.id)===String(updated.id)?updated:x);closeStudyDetail();renderPage('estudo');toast('Estudo atualizado e sincronizado com suas marcações.');
+ }catch(err){toast('Não foi possível atualizar a pesquisa: '+(err.message||'erro'));}
+ finally{if(submit){submit.disabled=false;submit.textContent='Salvar pesquisa';}}
+}
 async function loadLibraryData(){
  if(!activeUser||!window.SHEMA_DB?.configured){
   try{const local=JSON.parse(localStorage.getItem('shema-bible-personal-v1')||'{}');libraryData={bibleNotes:local.notes||[],bookmarks:local.bookmarks||[],studyNotes:[],sources:[],citations:[]};}catch(_){libraryData={bibleNotes:[],bookmarks:[],studyNotes:[],sources:[],citations:[]};}
