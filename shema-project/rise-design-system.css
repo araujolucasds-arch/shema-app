@@ -450,3 +450,21 @@ body blockquote,body figcaption,body summary,body dt,body dd{
 .carousel-head-actions{display:flex;gap:8px;flex-wrap:wrap}
 .carousel-head-actions .btn{white-space:nowrap}
 @media(max-width:720px){.carousel-head-actions{width:100%;display:grid;grid-template-columns:1fr}.carousel-head-actions .btn{justify-content:center}}
+
+/* Sermon notes import and transformation */
+.sermon-import-panel{margin:18px 0 22px;padding:18px;border:1px solid rgba(237,123,53,.2);border-radius:20px;background:linear-gradient(145deg,rgba(255,248,241,.96),rgba(255,255,253,.96));display:grid;gap:13px}
+.sermon-import-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.sermon-import-heading strong{display:block;margin:5px 0;font-size:15px;color:#282522}
+.sermon-import-heading small{display:block;max-width:560px;color:#77716b;line-height:1.5}
+.sermon-import-icon{display:grid;place-items:center;flex:0 0 38px;height:38px;border-radius:13px;background:#fce7d8;color:#d66a2b;font-size:21px}
+.sermon-import-hint{margin:-5px 0 0;font-size:11px;line-height:1.55;color:#81786f}
+.sermon-source-file-list{display:flex;flex-wrap:wrap;gap:7px}
+.sermon-source-file{padding:7px 10px;border-radius:9px;background:#f1ece6;color:#5b554e;font-size:11px;overflow-wrap:anywhere}
+.sermon-import-action{display:flex;flex-direction:column;justify-content:flex-end;gap:6px}
+.sermon-import-action>span{font-size:12px;font-weight:650;color:#615b54}
+.sermon-import-status{min-height:16px;margin:0;font-size:12px;line-height:1.5;color:#8b542f}
+#sermonSourceReview{display:grid;gap:10px;padding-top:12px;border-top:1px solid #eadfd5}
+#sermonSourceReview[hidden]{display:none}
+#sermonSourceReview .field-label{margin:0}
+#sermonSourceReview .btn{justify-self:start}
+@media(max-width:650px){.sermon-import-panel{padding:14px;border-radius:16px}.sermon-import-action .btn{width:100%;justify-content:center}.sermon-import-heading{gap:8px}}
