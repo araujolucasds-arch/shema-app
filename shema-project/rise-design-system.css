@@ -468,3 +468,30 @@ body blockquote,body figcaption,body summary,body dt,body dd{
 #sermonSourceReview .field-label{margin:0}
 #sermonSourceReview .btn{justify-self:start}
 @media(max-width:650px){.sermon-import-panel{padding:14px;border-radius:16px}.sermon-import-action .btn{width:100%;justify-content:center}.sermon-import-heading{gap:8px}}
+
+
+/* Study workspace: document-first reading and rich-text annotations */
+.study-document-modal{width:min(1180px,calc(100vw - 40px));max-width:1180px;max-height:94vh;overflow-y:auto;padding:clamp(22px,3vw,42px)}
+.study-document-modal .modal-head{position:sticky;top:-1px;z-index:5;background:rgba(255,253,250,.94);backdrop-filter:blur(18px);padding:10px 0 18px;border-bottom:1px solid #e9e3da}
+.study-document-modal #studyDetailForm{max-width:940px;margin:0 auto}
+.study-document-modal #studyDetailName{font-size:1.45rem;font-weight:650;padding:15px 17px}
+.study-document-modal .study-editor-intro{max-width:760px;line-height:1.7;color:#777067;margin:14px 0 20px}
+.study-format-toolbar{position:sticky;top:82px;z-index:4;display:flex;align-items:center;flex-wrap:wrap;gap:7px;padding:11px 13px;margin:18px 0;background:rgba(255,253,249,.96);border:1px solid #e8e0d7;border-radius:14px;box-shadow:0 8px 22px rgba(49,40,32,.07)}
+.study-format-toolbar>span{font-size:10px;letter-spacing:.1em;font-weight:750;color:#91877c;margin-right:6px}
+.study-format-toolbar button{border:1px solid #e5ded4;background:#fffdfa;color:#37332f;border-radius:8px;min-width:36px;height:34px;padding:0 10px;cursor:pointer}
+.study-format-toolbar button:hover{background:#fff0e5;border-color:#f0b58e}
+.study-format-toolbar small{color:#8a837a;font-size:11px;margin-left:auto}
+.study-document-modal .study-linked-workflow{margin:20px 0 26px}
+.study-document-modal .study-section-list{display:flex;flex-direction:column;gap:15px}
+.study-document-modal .study-section-card{background:#fffefa;border:1px solid #e9e3da;border-radius:15px;box-shadow:0 5px 18px rgba(45,38,30,.035);overflow:hidden}
+.study-document-modal .study-section-card>summary{padding:17px 20px;cursor:pointer}
+.study-document-modal .study-section-body{padding:0 22px 22px}
+.study-rich-editor{min-height:190px;max-height:none;overflow:visible;padding:23px 26px;background:#fff;border:1px solid #e8e2d9;border-radius:12px;color:#302d29;font:400 16px/1.85 Georgia,serif;white-space:normal;outline:none;overflow-wrap:anywhere}
+.study-rich-editor:focus{border-color:#e99a67;box-shadow:0 0 0 3px rgba(237,123,53,.12)}
+.study-rich-editor:empty:before{content:attr(data-placeholder);color:#aaa39a;pointer-events:none}
+.study-rich-editor p{margin:0 0 1em}
+.study-rich-editor ul,.study-rich-editor ol{padding-left:1.6em;margin:.8em 0}
+.study-rich-editor blockquote{margin:1em 0;padding:10px 16px;border-left:3px solid #e98a4d;background:#fff6ef;color:#62564b}
+.study-rich-editor mark{background:#fff0a6;color:inherit;padding:.04em .12em;border-radius:3px}
+.study-document-modal .modal-actions{position:sticky;bottom:-1px;z-index:4;background:rgba(255,253,250,.96);backdrop-filter:blur(18px);padding:16px 0 4px;border-top:1px solid #e9e3da}
+@media(max-width:700px){.study-document-modal{width:100vw;max-width:none;max-height:100dvh;border-radius:0;padding:18px 13px}.study-format-toolbar{top:64px}.study-format-toolbar small{width:100%;margin-left:0}.study-document-modal .study-section-body{padding:0 12px 14px}.study-rich-editor{min-height:170px;padding:16px;font-size:15px}}
