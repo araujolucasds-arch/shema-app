@@ -165,6 +165,22 @@
         </div>
         <label class="field-label">Estudo de origem<select class="field" id="sermonSourceStudy"><option value="">Nenhum estudo vinculado como contexto</option></select></label>
         <div class="sermon-builder-ai"><div><strong>Assistente de construção</strong><small>Use o texto-base e, se desejar, um estudo exegético salvo para propor uma estrutura editável.</small></div><button type="button" class="btn btn-ghost" id="sermonGenerateAI">Gerar estrutura com IA</button></div>
+        <section class="sermon-import-panel">
+          <div class="sermon-import-heading"><div><span class="eyebrow">NOVO · IMPORTAR ANOTAÇÕES</span><strong>Transformar minhas anotações em sermão</strong><small>Envie fotos de caderno, imagens ou um PDF. O Shema transcreve o material para você revisar antes de organizar.</small></div><span class="sermon-import-icon">✦</span></div>
+          <label class="field-label">Fotos ou documento<input class="field" id="sermonSourceFiles" type="file" accept="image/jpeg,image/png,image/webp,application/pdf,.pdf" multiple></label>
+          <p class="sermon-import-hint">Até 6 arquivos por vez. Imagens JPG, PNG ou WEBP e PDF. Para páginas manuscritas, fotografe com boa iluminação e mantenha a folha inteira visível.</p>
+          <div id="sermonSourceFileList" class="sermon-source-file-list" hidden></div>
+          <div class="form-grid">
+            <label class="field-label">Como deseja transformar?<select class="field" id="sermonTransformMode"><option value="organize">Organizar sem acrescentar conteúdo</option><option value="develop">Organizar e desenvolver as ideias</option><option value="expository">Transformar em sermão expositivo</option></select></label>
+            <div class="field-label sermon-import-action"><span>Leitura do material</span><button type="button" class="btn btn-primary" id="sermonReadSource">Ler minhas anotações</button></div>
+          </div>
+          <div id="sermonSourceReview" hidden>
+            <label class="field-label">Transcrição reconhecida — revise possíveis dúvidas<textarea class="field textarea" id="sermonSourceTranscript" rows="9" placeholder="A transcrição aparecerá aqui para sua revisão..."></textarea></label>
+            <p class="sermon-import-hint">Confira nomes, referências bíblicas e trechos manuscritos antes de transformar. O Shema não deve adivinhar partes ilegíveis.</p>
+            <button type="button" class="btn btn-primary" id="sermonTransformSource">Organizar e preencher o sermão</button>
+          </div>
+          <p class="sermon-import-status" id="sermonImportStatus" role="status" aria-live="polite"></p>
+        </section>
         <label class="field-label">Introdução<textarea class="field textarea" id="sermonIntroduction" rows="3" placeholder="Gancho, problema humano, contexto imediato e transição para a proposição."></textarea></label>
         <section class="sermon-points-section">
           <div class="sermon-points-heading"><div><strong>Divisões principais</strong><small>Organize cada movimento do texto com explicação, ilustração e aplicação.</small></div><button type="button" class="btn btn-ghost" id="addSermonPoint">+ Adicionar divisão</button></div>
