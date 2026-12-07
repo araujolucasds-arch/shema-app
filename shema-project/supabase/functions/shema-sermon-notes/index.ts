@@ -1,0 +1,65 @@
+import { createClient } from 'npm:@supabase/supabase-js@2';
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+};
+function respond(status: number, body: Record<string, unknown>) {
+  return new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+}
+Deno.serve(async (req: Request) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+  if (req.method !== 'POST') return respond(405, { error: 'Método não permitido.' });
+  try {
+    const authHeader = req.headers.get('Authorization') || '';
+    const token = authHeader.replace(/^Bearer\s+/i, '').trim();
+    if (!token) return respond(401, { error: 'Entre na sua conta para processar suas anotações.' });
+    const url = Deno.env.get('SUPABASE_URL') || '';
+    const key = Deno.env.get('SUPABASE_ANON_KEY') || Deno.env.get('SUPABASE_PUBLISHABLE_KEY') || '';
+    if (!url || !key) return respond(503, { error: 'Configuração de autenticação indisponível.' });
+    const supabase = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false }, global: { headers: { Authorization: authHeader } } });
+    const { data: userData, error: authError } = await supabase.auth.getUser(token);
+    if (authError || !userData.user) return respond(401, { error: 'Sua sessão expirou. Entre novamente.' });
+
+    const body = await req.json().catch(() => ({}));
+    const files = Array.isArray(body.files) ? body.files : [];
+    if (!files.length || files.length > 6) return respond(400, { error: 'Envie de 1 a 6 arquivos por vez.' });
+    let totalBytes = 0;
+    const parts: Array<Record<string, unknown>> = [];
+    for (const file of files) {
+      const mimeType = typeof file?.mimeType === 'string' ? file.mimeType : '';
+      const data = typeof file?.data === 'string' ? file.data : '';
+      if (!data || !['image/jpeg','image/png','image/webp','application/pdf'].includes(mimeType)) return respond(400, { error: 'Formato não suportado. Use imagens JPG, PNG, WEBP ou PDF.' });
+      const bytes = Math.floor(data.length * 0.75);
+      totalBytes += bytes;
+      if (bytes > 5 * 1024 * 1024) return respond(413, { error: 'Cada arquivo deve ter no máximo 5 MB após a preparação.' });
+      parts.push({ inlineData: { mimeType, data } });
+    }
+    if (totalBytes > 8 * 1024 * 1024) return respond(413, { error: 'O conjunto de arquivos ficou muito grande. Envie menos páginas por vez.' });
+
+    const apiKey = (Deno.env.get('GEMINI_API_KEY') || '').trim();
+    if (!apiKey) return respond(503, { error: 'A chave do Gemini não está configurada no servidor.' });
+    const model = (Deno.env.get('GEMINI_VISION_MODEL') || 'gemini-2.5-flash').trim();
+    const instruction = `Leia cuidadosamente este material de preparação de sermão, que pode conter escrita manual, páginas fotografadas, tópicos, setas, abreviações e referências bíblicas. Transcreva fielmente o que for legível, respeitando a ordem dos arquivos. Preserve títulos, tópicos, citações, referências, observações e a sequência lógica. Não complete frases por suposição, não corrija silenciosamente ideias teológicas e não acrescente conteúdo. Marque trechos incertos como [DÚVIDA: possível leitura ...] e partes ilegíveis como [ILEGÍVEL]. Se identificar uma referência bíblica, transcreva-a como aparece, sem presumir que esteja correta. Organize apenas a apresentação da transcrição com títulos e listas, sem transformar ainda em sermão. Ao final, inclua uma seção "PONTOS A CONFIRMAR" com dúvidas de leitura e referências incompletas. Responda em português brasileiro.`;
+    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+      body: JSON.stringify({ contents: [{ role: 'user', parts: [...parts, { text: instruction }] }], generationConfig: { temperature: 0.1, maxOutputTokens: 10000 } }),
+      signal: AbortSignal.timeout(120000),
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      console.error('Sermon notes transcription failed', response.status, payload?.error?.message || 'unknown');
+      const message = response.status === 429 ? 'O limite de uso do Gemini foi atingido. Aguarde e tente novamente.' : 'Não foi possível ler os arquivos. Verifique o tamanho e tente novamente.';
+      return respond(response.status === 429 ? 429 : 502, { error: message });
+    }
+    const answer = (payload?.candidates?.[0]?.content?.parts || []).filter((part: any) => typeof part.text === 'string').map((part: any) => part.text).join('\n').trim();
+    if (!answer) return respond(502, { error: 'A IA não conseguiu reconhecer texto neste material. Tente uma foto mais nítida.' });
+    return respond(200, { transcription: answer, model });
+  } catch (error) {
+    console.error('shema-sermon-notes error', error);
+    const message = error instanceof Error && error.name === 'TimeoutError' ? 'A leitura demorou demais. Tente enviar menos páginas.' : 'Não foi possível processar suas anotações.';
+    return respond(500, { error: message });
+  }
+});
