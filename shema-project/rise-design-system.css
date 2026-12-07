@@ -446,3 +446,7 @@ body blockquote,body figcaption,body summary,body dt,body dd{
 .carousel-slide-actions{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .carousel-slide-actions .btn{font-size:11px;padding:8px 11px}
 @media(max-width:720px){.carousel-slide-grid{grid-template-columns:1fr}.carousel-workspace-head{align-items:flex-start;flex-direction:column}.carousel-workspace-head .btn{width:100%;justify-content:center}.carousel-slide-preview{min-height:420px}}
+
+.carousel-head-actions{display:flex;gap:8px;flex-wrap:wrap}
+.carousel-head-actions .btn{white-space:nowrap}
+@media(max-width:720px){.carousel-head-actions{width:100%;display:grid;grid-template-columns:1fr}.carousel-head-actions .btn{justify-content:center}}
