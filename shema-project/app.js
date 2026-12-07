@@ -449,7 +449,7 @@ async function generateCarouselIllustration(index){
  };
  const prompt='Crie uma ilustração vertical para uma página de carrossel cristão. Estilo visual: '+styles[contentCarouselStyle]+'. Cena específica: '+(slide.imagePrompt||slide.title||'Cena bíblica simbólica')+'. A imagem deve comunicar visualmente a ideia sem depender de palavras. Mantenha a mesma linguagem artística e coerência de personagens com as demais páginas do carrossel. Deixe áreas de respiro para que o texto seja diagramado depois. Não desenhe letras, palavras, números, versículos, logotipos nem marcas d’água. Evite aparência plástica, estereótipos e anacronismos bíblicos.';
  try{
-  const result=await window.SHEMA_DB.generateCarouselImage({prompt,aspectRatio:contentCarouselRatio==='1:1'?'1:1':'3:4'});
+  const result=await window.SHEMA_DB.generateCarouselImage({prompt,aspectRatio:contentCarouselRatio==='1:1'?'1:1':'4:5'});
   slide.image=result.dataUrl;
   const card=document.querySelectorAll('.carousel-slide-editor')[index],art=card?.querySelector('.carousel-slide-art');
   if(art)art.innerHTML='<img src="'+result.dataUrl+'" alt="Ilustração gerada para a página '+(index+1)+'">';
