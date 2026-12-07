@@ -4,9 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f5f3ef">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Shema">
+  <meta name="application-name" content="Shema">
+  <meta name="apple-touch-icon" href="assets/shema-app-icon.svg">
   <meta name="description" content="Shema — estudo bíblico, pesquisa exegética, preparação de sermões e ensino.">
   <link rel="manifest" href="manifest.json">
-  <link rel="icon" href="assets/shema-icon.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/shema-app-icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="polish.css">
   <link rel="stylesheet" href="glass-ui.css">
@@ -209,5 +214,14 @@
   <script src="connections.js"></script>
   <script src="research.js"></script>
   <script src="glass-ui.js"></script>
+  <script>
+    // Registra o Shema como PWA para instalação no Windows (Edge/Chrome) e dispositivos móveis.
+    if ("serviceWorker" in navigator && location.protocol === "https:") {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./service-worker.js", { scope: "./" })
+          .catch(error => console.error("Shema: falha ao registrar o modo instalável.", error));
+      });
+    }
+  </script>
 </body>
 </html>

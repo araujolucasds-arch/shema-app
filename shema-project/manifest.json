@@ -1,10 +1,28 @@
 {
+  "id": "./",
   "name": "Shema — Estude. Prepare. Ensine.",
   "short_name": "Shema",
-  "description": "Plataforma de estudo bíblico e preparação ministerial.",
+  "description": "Estudo bíblico, pesquisa exegética, preparação de sermões e ensino.",
   "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "orientation": "any",
   "background_color": "#f5f3ef",
   "theme_color": "#f5f3ef",
-  "icons": [{"src":"assets/shema-icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
+  "categories": [
+    "education",
+    "productivity"
+  ],
+  "icons": [
+    {
+      "src": "assets/shema-app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
 }
