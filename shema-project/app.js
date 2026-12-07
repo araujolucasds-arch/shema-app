@@ -127,6 +127,42 @@ async function loadDailyVerse(){
  }
 }
 
+let homeModuleCarouselTimer=null;
+function initializeHomeModuleCarousel(){
+ const host=document.getElementById('homeModuleCarousel');if(!host)return;
+ if(homeModuleCarouselTimer){clearInterval(homeModuleCarouselTimer);homeModuleCarouselTimer=null;}
+ const cards=Array.from(host.querySelectorAll('[data-module-index]')),dots=Array.from(host.querySelectorAll('[data-module-dot]'));
+ if(!cards.length)return;
+ let active=0;
+ const setActive=function(next){
+  active=(next+cards.length)%cards.length;
+  cards.forEach(function(card,index){
+   let offset=(index-active+cards.length)%cards.length;if(offset>cards.length/2)offset-=cards.length;
+   const position=offset===0?'center':offset===1?'right':offset===-1?'left':offset>0?'far-right':'far-left';
+   card.dataset.position=position;card.setAttribute('aria-pressed',offset===0?'true':'false');
+   card.tabIndex=offset===0?0:-1;
+  });
+  dots.forEach(function(dot,index){dot.classList.toggle('active',index===active);dot.setAttribute('aria-current',index===active?'true':'false')});
+ };
+ cards.forEach(function(card,index){card.addEventListener('click',function(){
+  if(index!==active){setActive(index);return;}
+  if(card.dataset.modulePage)renderPage(card.dataset.modulePage);
+  else if(card.dataset.moduleAction==='new-sermon')openSermonModal();
+ })});
+ host.querySelector('[data-module-prev]')?.addEventListener('click',function(){setActive(active-1)});
+ host.querySelector('[data-module-next]')?.addEventListener('click',function(){setActive(active+1)});
+ dots.forEach(function(dot){dot.addEventListener('click',function(){setActive(Number(dot.dataset.moduleDot))})});
+ setActive(0);
+ const reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+ if(!reduced){
+  let paused=false;
+  host.addEventListener('mouseenter',function(){paused=true});
+  host.addEventListener('mouseleave',function(){paused=false});
+  host.addEventListener('focusin',function(){paused=true});
+  host.addEventListener('focusout',function(event){if(!host.contains(event.relatedTarget))paused=false});
+  homeModuleCarouselTimer=setInterval(function(){if(!paused&&!document.hidden)setActive(active+1)},3800);
+ }
+}
 function renderHome(){
  const studies=cloudStudies.filter(function(x){var d=x.researchData||x.research_data||{};return !['devotional_entry','prayer_entry','reading_entry'].includes(d.shemaKind)}).slice().sort(function(a,b){return new Date(b.updated_at||b.created_at||0)-new Date(a.updated_at||a.created_at||0)});
  const latestStudy=studies[0],latestSermon=sermons.slice().sort(function(a,b){return new Date(b.updated_at||b.created_at||b.date||0)-new Date(a.updated_at||a.created_at||a.date||0)})[0];
@@ -141,14 +177,14 @@ function renderHome(){
  '<section class="surface home-ministry-stats" aria-label="Registros do diário espiritual"><div><strong>'+readings+'</strong><small>leituras</small></div><div><strong>'+devotionals+'</strong><small>devocionais</small></div><div><strong>'+prayers+'</strong><small>orações</small></div></section></div></section>'+
  renderHomeReadingPlan()+
  renderDailyVerse()+
- '<section class="home-module-section" aria-label="Módulos do Shema"><div class="home-module-heading"><div><span class="eyebrow">SEU ESPAÇO DE ESTUDO</span><h2>Explore o Shema</h2><p>Ferramentas para ler, investigar, preparar e compartilhar a Palavra.</p></div><span class="home-module-count">06 MÓDULOS</span></div><div class="home-module-grid">'+
- '<button class="home-module-card module-bible" data-page="biblia"><img src="https://images.unsplash.com/photo-1507842217343-583bb7270b66?auto=format&fit=crop&w=900&q=85" alt="" loading="lazy"><span class="module-index">01 / LEITURA</span><span class="module-card-copy"><strong>Bíblia</strong><small>Leia e compare traduções</small></span><span class="module-arrow">↗</span></button>'+
- '<button class="home-module-card module-study" data-page="estudo"><img src="https://images.unsplash.com/photo-1455390582262-044cdead277a?auto=format&fit=crop&w=900&q=85" alt="" loading="lazy"><span class="module-index">02 / PESQUISA</span><span class="module-card-copy"><strong>Estudo bíblico</strong><small>Investigue o texto em profundidade</small></span><span class="module-arrow">↗</span></button>'+
- '<button class="home-module-card module-sermons" data-action="new-sermon"><img src="https://images.unsplash.com/photo-1475721027785-f74eccf877e2?auto=format&fit=crop&w=900&q=85" alt="" loading="lazy"><span class="module-index">03 / PREPARAÇÃO</span><span class="module-card-copy"><strong>Sermões</strong><small>Estruture e organize mensagens</small></span><span class="module-arrow">↗</span></button>'+
- '<button class="home-module-card module-library" data-page="biblioteca"><img src="https://images.unsplash.com/photo-1495446815901-a7297e633e8d?auto=format&fit=crop&w=900&q=85" alt="" loading="lazy"><span class="module-index">04 / REFERÊNCIA</span><span class="module-card-copy"><strong>Biblioteca</strong><small>Reúna estudos e materiais</small></span><span class="module-arrow">↗</span></button>'+
- '<button class="home-module-card module-assistant" data-page="assistente"><img src="https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=900&q=85" alt="" loading="lazy"><span class="module-index">05 / INTELIGÊNCIA</span><span class="module-card-copy"><strong>Assistente IA</strong><small>Desenvolva ideias com apoio contextual</small></span><span class="module-arrow">↗</span></button>'+
- '<button class="home-module-card module-teaching" data-page="ensino"><img src="https://images.unsplash.com/photo-1529390079861-591de354faf5?auto=format&fit=crop&w=900&q=85" alt="" loading="lazy"><span class="module-index">06 / FORMAÇÃO</span><span class="module-card-copy"><strong>Ensino</strong><small>Organize conteúdos e discipulado</small></span><span class="module-arrow">↗</span></button>'+
- '</div></section>'+
+ '<section class="home-module-section" aria-label="Módulos do Shema"><div class="home-module-heading"><div><span class="eyebrow">SEU ESPAÇO DE ESTUDO</span><h2>Explore o Shema</h2><p>Ferramentas para ler, investigar, preparar e compartilhar a Palavra.</p></div><span class="home-module-count">06 MÓDULOS</span></div><div class="home-module-carousel" id="homeModuleCarousel"><div class="home-module-stage">'+
+ '<button class="home-module-card module-bible" data-module-index="0" data-module-page="biblia" aria-label="Bíblia: leia e compare traduções"><img src="https://images.unsplash.com/photo-1507842217343-583bb7270b66?auto=format&fit=crop&w=900&q=85" alt="" loading="lazy"><span class="module-index">01 / LEITURA</span><span class="module-card-copy"><strong>Bíblia</strong><small>Leia e compare traduções</small></span><span class="module-arrow">↗</span></button>'+
+ '<button class="home-module-card module-study" data-module-index="1" data-module-page="estudo" aria-label="Estudo bíblico: investigue o texto em profundidade"><img src="https://images.unsplash.com/photo-1455390582262-044cdead277a?auto=format&fit=crop&w=900&q=85" alt="" loading="lazy"><span class="module-index">02 / PESQUISA</span><span class="module-card-copy"><strong>Estudo bíblico</strong><small>Investigue o texto em profundidade</small></span><span class="module-arrow">↗</span></button>'+
+ '<button class="home-module-card module-sermons" data-module-index="2" data-module-action="new-sermon" aria-label="Sermões: estruture e organize mensagens"><img src="https://images.unsplash.com/photo-1475721027785-f74eccf877e2?auto=format&fit=crop&w=900&q=85" alt="" loading="lazy"><span class="module-index">03 / PREPARAÇÃO</span><span class="module-card-copy"><strong>Sermões</strong><small>Estruture e organize mensagens</small></span><span class="module-arrow">↗</span></button>'+
+ '<button class="home-module-card module-library" data-module-index="3" data-module-page="biblioteca" aria-label="Biblioteca: reúna estudos e materiais"><img src="https://images.unsplash.com/photo-1495446815901-a7297e633e8d?auto=format&fit=crop&w=900&q=85" alt="" loading="lazy"><span class="module-index">04 / REFERÊNCIA</span><span class="module-card-copy"><strong>Biblioteca</strong><small>Reúna estudos e materiais</small></span><span class="module-arrow">↗</span></button>'+
+ '<button class="home-module-card module-assistant" data-module-index="4" data-module-page="assistente" aria-label="Assistente IA: desenvolva ideias com apoio contextual"><img src="https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=900&q=85" alt="" loading="lazy"><span class="module-index">05 / INTELIGÊNCIA</span><span class="module-card-copy"><strong>Assistente IA</strong><small>Desenvolva ideias com apoio contextual</small></span><span class="module-arrow">↗</span></button>'+
+ '<button class="home-module-card module-teaching" data-module-index="5" data-module-page="ensino" aria-label="Ensino: organize conteúdos e discipulado"><img src="https://images.unsplash.com/photo-1529390079861-591de354faf5?auto=format&fit=crop&w=900&q=85" alt="" loading="lazy"><span class="module-index">06 / FORMAÇÃO</span><span class="module-card-copy"><strong>Ensino</strong><small>Organize conteúdos e discipulado</small></span><span class="module-arrow">↗</span></button>'+
+ '</div><div class="home-module-controls"><button type="button" class="module-control" data-module-prev aria-label="Módulo anterior">←</button><div class="home-module-dots" aria-label="Selecionar módulo"><button type="button" data-module-dot="0" aria-label="Bíblia"></button><button type="button" data-module-dot="1" aria-label="Estudo bíblico"></button><button type="button" data-module-dot="2" aria-label="Sermões"></button><button type="button" data-module-dot="3" aria-label="Biblioteca"></button><button type="button" data-module-dot="4" aria-label="Assistente IA"></button><button type="button" data-module-dot="5" aria-label="Ensino"></button></div><button type="button" class="module-control" data-module-next aria-label="Próximo módulo">→</button></div></div></section>'+
  '<section class="lower-grid"><section class="surface recent-card"><div class="card-heading"><h3>Mensagens recentes</h3><button class="text-link" data-page="sermoes">Ver todas →</button></div><div class="recent-list">'+(sermons.slice(0,3).map(function(s,i){var photos=['https://images.unsplash.com/photo-1504052434569-70ad5836ab65?auto=format&fit=crop&w=720&q=82','https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=720&q=82','https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=720&q=82'];return '<article class="recent-item"><div class="recent-thumb"><img src="'+photos[i%photos.length]+'" alt="Imagem ilustrativa para '+escapeHTML(s.title)+'" loading="lazy"><span class="thumb-type">SERMÃO</span></div><div class="recent-body"><strong>'+escapeHTML(s.title)+'</strong><small>'+escapeHTML(s.reference||'Texto bíblico não definido')+'</small></div><button class="text-link" data-action="open-sermon" data-id="'+escapeHTML(s.id)+'">Abrir →</button></article>'}).join('')||'<div class="empty-state">Seus sermões salvos aparecerão aqui.</div>')+'</div></section>'+
  '<aside class="insight-card"><span class="eyebrow">SUA JORNADA</span><span class="spark">'+svg('sparkles')+'</span><blockquote>'+(latestSermon?'Sua mensagem mais recente: '+escapeHTML(latestSermon.title):'Estude a Palavra, registre o que aprende e transforme conhecimento em ensino.')+'</blockquote><small>'+studies.length+' estudo(s) · '+sermons.length+' mensagem(ns) organizados</small></aside></section>';
 }
@@ -491,7 +527,7 @@ async function deleteDiaryEntry(id){
  }catch(err){toast('Não foi possível excluir: '+(err.message||'erro'))}
 }
 
-function renderPage(page){currentPage=page;if(page==='biblioteca')libraryCategory='all';document.getElementById('currentSection').textContent=pageNames[page]||'Início';document.querySelectorAll('.nav-item,.mobile-tab').forEach(b=>b.classList.toggle('active',b.dataset.page===page));document.getElementById('sidebar').classList.remove('open');const renders={inicio:renderHome,biblia:()=>{const html=window.SHEMA_BIBLE.render();setTimeout(()=>window.SHEMA_BIBLE.initialize(),0);return html},estudo:renderStudy,sermoes:renderSermons,biblioteca:renderLibrary,agenda:renderAgenda,assistente:renderAssistant,conteudo:renderContentStudio,ensino:renderTeaching,diario:renderDiary,configuracoes:renderSettings};view.innerHTML=(renders[page]||renderHome)();bindViewEvents();if(page==='inicio')loadDailyVerse()}
+function renderPage(page){currentPage=page;if(page==='biblioteca')libraryCategory='all';document.getElementById('currentSection').textContent=pageNames[page]||'Início';document.querySelectorAll('.nav-item,.mobile-tab').forEach(b=>b.classList.toggle('active',b.dataset.page===page));document.getElementById('sidebar').classList.remove('open');const renders={inicio:renderHome,biblia:()=>{const html=window.SHEMA_BIBLE.render();setTimeout(()=>window.SHEMA_BIBLE.initialize(),0);return html},estudo:renderStudy,sermoes:renderSermons,biblioteca:renderLibrary,agenda:renderAgenda,assistente:renderAssistant,conteudo:renderContentStudio,ensino:renderTeaching,diario:renderDiary,configuracoes:renderSettings};view.innerHTML=(renders[page]||renderHome)();bindViewEvents();if(page==='inicio'){initializeHomeModuleCarousel();loadDailyVerse()}}
 function bindViewEvents(){
  if(!view.dataset.libraryDelegation){view.dataset.libraryDelegation='1';view.addEventListener('click',event=>{const n=event.target.closest('[data-library-new]');if(n){openLibraryRecord(n.dataset.libraryNew);return;}const edit=event.target.closest('[data-library-edit]');if(edit){openLibraryRecord(edit.dataset.libraryEdit,edit.dataset.id);return;}const del=event.target.closest('[data-library-delete]');if(del){deleteLibraryRecord(del.dataset.libraryDelete,del.dataset.id);return;}const study=event.target.closest('[data-action="open-study"]');if(study){openStudyDetail(study.dataset.id);return;}const sermon=event.target.closest('[data-action="open-sermon"]');if(sermon){openSermonModal(sermon.dataset.id);return;}const reference=event.target.closest('[data-action="library-open-reference"]');if(reference){openLibraryReference(reference.dataset.reference);return;}if(event.target.closest('[data-library-close]')){closeLibraryRecord();return;}});view.addEventListener('submit',event=>{if(event.target.id==='libraryRecordForm')saveLibraryRecord(event);});}
  view.querySelector('[data-settings-restore]')?.addEventListener('click',()=>view.querySelector('#settingsBackupFile')?.click());
