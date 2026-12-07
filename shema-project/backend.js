@@ -1124,39 +1124,6 @@
       return { transcription: data.transcription, model: data.model || 'Gemini Vision' };
     },
 
-    async generateCarouselImage({ prompt, aspectRatio = '3:4' }) {
-      const supabase = requireClient();
-      if (!prompt || !String(prompt).trim()) throw new Error('Descreva a ilustração antes de gerar.');
-      const { data, error } = await supabase.functions.invoke('shema-image', {
-        body: { prompt: String(prompt).trim().slice(0, 1400), aspectRatio: aspectRatio === '1:1' ? '1:1' : '4:5' }
-      });
-      if (error) {
-        let detail = error.message || 'Não foi possível gerar a ilustração.';
-        let responseBody = null;
-        let status = Number(error.context?.status || error.status || 0);
-        try {
-          if (error.context && typeof error.context.clone === 'function') {
-            const response = error.context.clone();
-            status = Number(response.status || status);
-            responseBody = await response.json();
-            detail = responseBody.error || responseBody.message || detail;
-          }
-        } catch (_) {}
-        const failure = new Error(detail);
-        failure.status = status;
-        failure.code = responseBody?.code || (status === 429 ? 'IMAGE_QUOTA_EXCEEDED' : 'IMAGE_GENERATION_FAILED');
-        failure.retryAfterSeconds = Number(responseBody?.retryAfterSeconds || 0);
-        throw failure;
-      }
-      if (!data?.imageData) {
-        const failure = new Error(data?.error || 'O gerador não retornou uma imagem.');
-        failure.status = Number(data?.status || 0);
-        failure.code = data?.code || 'IMAGE_GENERATION_EMPTY';
-        throw failure;
-      }
-      return { dataUrl: 'data:' + (data.mimeType || 'image/png') + ';base64,' + data.imageData, model: data.model || 'Gemini Image' };
-    },
-
     async askAssistant({ prompt, taskType = 'general', history = [], context = {} }) {
       const supabase = requireClient();
 
