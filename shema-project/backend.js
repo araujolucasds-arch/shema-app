@@ -1132,15 +1132,28 @@
       });
       if (error) {
         let detail = error.message || 'Não foi possível gerar a ilustração.';
+        let responseBody = null;
+        let status = Number(error.context?.status || error.status || 0);
         try {
-          if (error.context && typeof error.context.json === 'function') {
-            const body = await error.context.clone().json();
-            detail = body.error || body.message || detail;
+          if (error.context && typeof error.context.clone === 'function') {
+            const response = error.context.clone();
+            status = Number(response.status || status);
+            responseBody = await response.json();
+            detail = responseBody.error || responseBody.message || detail;
           }
         } catch (_) {}
-        throw new Error(detail);
+        const failure = new Error(detail);
+        failure.status = status;
+        failure.code = responseBody?.code || (status === 429 ? 'IMAGE_QUOTA_EXCEEDED' : 'IMAGE_GENERATION_FAILED');
+        failure.retryAfterSeconds = Number(responseBody?.retryAfterSeconds || 0);
+        throw failure;
       }
-      if (!data?.imageData) throw new Error(data?.error || 'O gerador não retornou uma imagem.');
+      if (!data?.imageData) {
+        const failure = new Error(data?.error || 'O gerador não retornou uma imagem.');
+        failure.status = Number(data?.status || 0);
+        failure.code = data?.code || 'IMAGE_GENERATION_EMPTY';
+        throw failure;
+      }
       return { dataUrl: 'data:' + (data.mimeType || 'image/png') + ';base64,' + data.imageData, model: data.model || 'Gemini Image' };
     },
 
