@@ -885,7 +885,7 @@ async function sermonFileToPayload(file){
   const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(image,0,0,canvas.width,canvas.height);
   blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.82));mimeType='image/jpeg';image.close?.();
  }
- if(blob.size>5*1024*1024)throw new Error(file.name+' excede 5 MB. Reduza o PDF ou envie menos páginas.');
+ if(blob.size>4*1024*1024)throw new Error(file.name+' excede 4 MB. Reduza o PDF ou envie menos páginas.');
  const buffer=await blob.arrayBuffer(),bytes=new Uint8Array(buffer);let binary='';
  for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));
  return {name:file.name,mimeType,data:btoa(binary)};
