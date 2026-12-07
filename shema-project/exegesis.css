@@ -1,0 +1,99 @@
+/* Dossiê Exegético — Shema */
+.exegesis-heading-actions{display:flex;gap:9px;align-items:center;flex-wrap:wrap}.exegesis-heading-actions .btn{white-space:nowrap}
+.exegesis-backdrop{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;padding:22px;background:rgba(9,27,20,.62);backdrop-filter:blur(9px);animation:exegesisFade .2s ease}.exegesis-backdrop[hidden]{display:none}
+.exegesis-modal{width:min(980px,100%);max-height:min(92vh,980px);display:flex;flex-direction:column;overflow:hidden;background:#fffef9;border:1px solid rgba(255,255,255,.65);border-radius:24px;box-shadow:0 28px 100px rgba(0,0,0,.3);animation:exegesisRise .28s cubic-bezier(.2,.8,.2,1)}
+.exegesis-modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;padding:25px 28px 19px;border-bottom:1px solid #e9eee4;background:linear-gradient(120deg,#f6f8ef,#fffef9)}
+.exegesis-modal-head h2{margin:7px 0 5px;color:#173f30;font:500 29px/1.15 Georgia,serif;letter-spacing:-.035em}.exegesis-modal-head p{margin:0;color:#778579;font-size:11px;line-height:1.6}
+.exegesis-close{width:36px;height:36px;flex:0 0 36px;border:1px solid #e3e9dd;border-radius:50%;background:#fff;color:#526657;font-size:24px;line-height:1;cursor:pointer;transition:.2s}.exegesis-close:hover{background:#eaf2df;transform:rotate(90deg)}
+.exegesis-form{display:flex;flex-direction:column;min-height:0;overflow:auto;padding:21px 28px 0;scrollbar-width:thin;scrollbar-color:#91ad78 #edf2e8}
+.exegesis-fields{display:grid;grid-template-columns:1fr 1fr;gap:13px 15px}.exegesis-fields label{display:flex;flex-direction:column;gap:7px;color:#526b59;font-size:10px;font-weight:800;letter-spacing:.015em}.exegesis-fields label span{display:inline;color:#93a092;font-weight:500}.exegesis-fields label:last-child{grid-column:1/-1}
+.exegesis-fields .field{width:100%;min-width:0;padding:11px 12px;border:1px solid #e1e8dc;border-radius:11px;background:#fcfdf9;color:#31483a;font-size:11px;outline:none;transition:border-color .2s,box-shadow .2s}.exegesis-fields .field:focus{border-color:#a7c66f;box-shadow:0 0 0 3px rgba(201,243,74,.15)}.exegesis-fields textarea{resize:vertical;min-height:65px}
+.exegesis-method{display:flex;flex-direction:column;gap:6px;margin:15px 0;padding:13px 15px;border:1px solid #e6eddd;border-radius:13px;background:#f6f9f0}.exegesis-method strong{color:#31583b;font-size:10px}.exegesis-method span{color:#718071;font-size:10px;line-height:1.6}
+.exegesis-status{padding:8px 0 12px;color:#829083;font-size:10px;line-height:1.55}.exegesis-status.loading{color:#6d815d}.exegesis-status.loading:before{content:"";display:inline-block;width:7px;height:7px;margin-right:8px;border-radius:50%;background:#9dbd65;box-shadow:0 0 0 4px rgba(157,189,101,.15);animation:exegesisPulse 1s infinite}.exegesis-status.success{color:#3d704b}.exegesis-status.error{color:#a34c3d}
+.exegesis-result{margin:0 0 20px;padding:21px 23px;border:1px solid #e5ebdf;border-radius:16px;background:#fff;box-shadow:0 8px 25px rgba(25,57,35,.045)}.exegesis-rendered{color:#4e5f53;font-size:12px;line-height:1.85;overflow-wrap:anywhere}.exegesis-rendered p{margin:0 0 13px}.exegesis-rendered h2,.exegesis-rendered h3,.exegesis-rendered h4{margin:21px 0 9px;color:#244b35;font-family:Georgia,serif;font-weight:600;line-height:1.3}.exegesis-rendered h2{font-size:20px}.exegesis-rendered h3{font-size:17px}.exegesis-rendered h4{font-size:14px}.exegesis-rendered ul,.exegesis-rendered ol{padding-left:22px;margin:8px 0 15px}.exegesis-rendered li{padding-left:4px;margin:5px 0}.exegesis-rendered blockquote{margin:14px 0;padding:12px 15px;border-left:3px solid #b6d879;background:#f5f8ef;color:#49604e}.exegesis-rendered strong{color:#264a34}
+.exegesis-citations{display:grid;gap:8px;margin-top:19px;padding-top:16px;border-top:1px solid #edf0e8}.exegesis-citations h3{margin:0 0 3px;color:#4c6752;font-size:10px;text-transform:uppercase;letter-spacing:.09em}.exegesis-citations a{display:flex;flex-direction:column;gap:4px;padding:10px 12px;border:1px solid #e9eee4;border-radius:10px;background:#fafcf7;color:#3f6547;text-decoration:none;font-size:10px;transition:.18s}.exegesis-citations a:hover{border-color:#c6d8ad;background:#f2f7e9;transform:translateX(2px)}.exegesis-citations a small{color:#8c998e;overflow-wrap:anywhere;font-size:9px}.exegesis-no-citations{margin-top:16px;padding:11px 13px;border-radius:10px;background:#faf7ed;color:#8b7b53;font-size:10px;line-height:1.5}
+.exegesis-actions{position:sticky;bottom:0;display:flex;justify-content:flex-end;gap:9px;padding:14px 0 18px;margin-top:auto;border-top:1px solid #edf0e8;background:rgba(255,254,249,.96);backdrop-filter:blur(12px)}.exegesis-actions .btn[hidden]{display:none}.exegesis-open{overflow:hidden}
+@keyframes exegesisFade{from{opacity:0}to{opacity:1}}@keyframes exegesisRise{from{opacity:0;transform:translateY(12px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}@keyframes exegesisPulse{50%{opacity:.35;transform:scale(.75)}}
+@media(max-width:700px){.exegesis-heading-actions{width:100%;margin-top:12px}.exegesis-heading-actions .btn{width:100%;justify-content:center}.exegesis-backdrop{padding:8px;align-items:flex-end}.exegesis-modal{max-height:95vh;border-radius:20px 20px 12px 12px}.exegesis-modal-head{padding:19px 18px 14px}.exegesis-modal-head h2{font-size:24px}.exegesis-form{padding:16px 18px 0}.exegesis-fields{grid-template-columns:1fr}.exegesis-fields label:last-child{grid-column:auto}.exegesis-result{padding:15px}.exegesis-rendered{font-size:11px}.exegesis-actions{flex-wrap:wrap}.exegesis-actions .btn{flex:1;justify-content:center;min-width:130px}}
+@media(prefers-reduced-motion:reduce){.exegesis-backdrop,.exegesis-modal,.exegesis-close,.exegesis-citations a{animation:none;transition:none}}
+
+/* Laboratório de aprofundamento exegético */
+.exegesis-lab{margin:0 0 20px;padding:17px 18px;border:1px solid #e3eadb;border-radius:16px;background:#f8faf4}
+.exegesis-lab[hidden]{display:none}
+.exegesis-lab-head strong{display:block;color:#31543a;font-size:12px}
+.exegesis-lab-head small{display:block;margin-top:5px;color:#7b897b;font-size:10px;line-height:1.6}
+.exegesis-lab-controls{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 10px;align-items:end;margin-top:13px}
+.exegesis-lab-controls label{grid-column:1/-1;color:#526b59;font-size:10px;font-weight:800}
+.exegesis-lab-controls select{min-width:0;width:100%;padding:10px;border:1px solid #dfe8d7;border-radius:10px;background:#fff;color:#405746;font-size:11px}
+.exegesis-lab-controls .btn{white-space:nowrap}
+.exegesis-tool-status{padding-top:10px;color:#6e805e;font-size:10px;line-height:1.6}
+.exegesis-tool-results{display:grid;gap:9px;margin-top:10px}
+.exegesis-tool-card{border:1px solid #e4ebdd;border-radius:12px;background:#fff;overflow:hidden}
+.exegesis-tool-card summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 14px;color:#34543b;cursor:pointer;font-size:11px;font-weight:800;list-style:none}
+.exegesis-tool-card summary::-webkit-details-marker{display:none}
+.exegesis-tool-card summary:after{content:"＋";color:#8ba76c;font-size:16px}
+.exegesis-tool-card[open] summary:after{content:"−"}
+.exegesis-tool-card summary small{color:#8a9688;font-size:9px;font-weight:500}
+.exegesis-tool-card>.exegesis-rendered{padding:0 15px 15px}
+.exegesis-tool-card .exegesis-citations{margin:0 15px 15px}
+@media(max-width:700px){.exegesis-lab-controls{grid-template-columns:1fr}.exegesis-lab-controls label{grid-column:auto}.exegesis-lab-controls .btn{width:100%;justify-content:center}.exegesis-tool-card summary{align-items:flex-start}}
+
+/* Dossiê organizado em etapas expansíveis */
+.exegesis-sections{display:grid;gap:9px}
+.exegesis-sections-intro{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:2px 2px 7px;color:#728071;font-size:10px}
+.exegesis-sections-intro strong{color:#31543a;font-size:11px}
+.exegesis-section-card{overflow:hidden;border:1px solid #e5ebdf;border-radius:13px;background:#fff;transition:border-color .18s,box-shadow .18s}
+.exegesis-section-card[open]{border-color:#cbdcba;box-shadow:0 5px 18px rgba(25,57,35,.045)}
+.exegesis-section-card summary{display:flex;align-items:center;gap:11px;min-height:52px;padding:10px 13px;cursor:pointer;list-style:none}
+.exegesis-section-card summary::-webkit-details-marker{display:none}
+.exegesis-section-number{display:grid;place-items:center;width:29px;height:29px;flex:0 0 29px;border-radius:9px;background:#eff5e8;color:#557443;font-size:10px;font-weight:800}
+.exegesis-section-title{flex:1;color:#31513a;font-size:11px;font-weight:800;line-height:1.45}
+.exegesis-section-chevron{color:#8aa66b;font-size:16px;transition:transform .18s}
+.exegesis-section-card[open] .exegesis-section-chevron{transform:rotate(45deg)}
+.exegesis-section-content{padding:0 16px 16px 53px;border-top:1px solid #f0f3ec}
+.exegesis-section-content>.exegesis-rendered{padding-top:13px}
+.exegesis-section-content .exegesis-rendered h2:first-child,.exegesis-section-content .exegesis-rendered h3:first-child,.exegesis-section-content .exegesis-rendered h4:first-child{margin-top:0}
+@media(max-width:700px){.exegesis-sections-intro{align-items:flex-start;flex-direction:column;gap:3px}.exegesis-section-content{padding:0 12px 13px}.exegesis-section-card summary{gap:8px;padding:10px}.exegesis-section-title{font-size:10px}}
+
+/* Rastreabilidade e classificação das evidências */
+.exegesis-evidence-guide{margin:0 0 18px;padding:15px;border:1px solid #dfe9d5;border-radius:14px;background:#f7faf2}
+.exegesis-evidence-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:11px}
+.exegesis-evidence-head strong{color:#31543a;font-size:11px}
+.exegesis-evidence-head span{color:#7b897b;font-size:9px}
+.exegesis-evidence-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.exegesis-evidence-grid article{padding:10px 11px;border:1px solid #e6eddf;border-radius:10px;background:#fff}
+.exegesis-evidence-grid b{display:block;color:#355a3d;font-size:10px}
+.exegesis-evidence-grid p{margin:5px 0 0;color:#748173;font-size:9px;line-height:1.55}
+.exegesis-evidence-note{margin:10px 0 0;color:#8a7953;font-size:9px;line-height:1.55}
+.exegesis-citation-disclaimer{margin:0 0 5px;color:#8a7953;font-size:9px;line-height:1.55}
+@media(max-width:700px){.exegesis-evidence-head{align-items:flex-start;flex-direction:column;gap:3px}.exegesis-evidence-grid{grid-template-columns:1fr}}
+
+/* Espaço de trabalho editável do dossiê */
+.exegesis-section-preview,.exegesis-research-preview{padding:12px 0 5px}
+.exegesis-edit-label{display:block;margin:12px 0 8px;color:#60745e;font-size:10px;font-weight:750}
+.exegesis-edit-label textarea{display:block;width:100%;margin-top:6px;min-height:110px;font-size:11px;line-height:1.6}
+.exegesis-personal-fields{display:grid;gap:9px;margin-top:12px;padding:12px;border:1px solid #e7eddf;border-radius:11px;background:#f8faf5}
+.exegesis-personal-fields label,.exegesis-personal-field-grid label{display:grid;gap:5px;color:#687b65;font-size:10px;font-weight:700}
+.exegesis-personal-fields textarea,.exegesis-personal-field-grid input{width:100%;font-size:11px}
+.exegesis-personal-field-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.exegesis-source-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(170px,220px);align-items:center;gap:12px;padding:10px 0;border-top:1px solid #edf1e9}
+.exegesis-source-row>a{min-width:0;display:grid;gap:4px;color:#3e6547;text-decoration:none;font-size:10px;font-weight:750;overflow-wrap:anywhere}
+.exegesis-source-row>a small{color:#8a9688;font-size:9px;font-weight:450}
+.exegesis-source-row>label{display:grid;gap:4px;color:#75836f;font-size:9px}
+.exegesis-source-row select{width:100%;min-height:34px;font-size:10px}
+.exegesis-tool-card .exegesis-edit-label{padding:0 14px}
+.exegesis-tool-card .exegesis-edit-label:last-of-type{padding-bottom:12px}
+@media(max-width:700px){.exegesis-personal-field-grid,.exegesis-source-row{grid-template-columns:1fr}.exegesis-source-row{gap:7px}.exegesis-source-row>label{max-width:none}}
+
+/* Histórico de versões dos estudos */
+.exegesis-revision-history{margin:22px 0 4px;padding:18px;border:1px solid var(--line,#e5e9e2);border-radius:16px;background:var(--surface-soft,rgba(127,143,130,.06))}
+.exegesis-revision-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.exegesis-revision-head strong,.exegesis-revision-history>strong{font-size:14px;color:var(--ink,#18352a)}
+.exegesis-revision-head span,.exegesis-revision-item small{font-size:12px;color:var(--muted,#718078)}
+.exegesis-revision-history>p{font-size:13px;color:var(--muted,#718078);margin:8px 0 0}
+.exegesis-revision-item{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0;border-top:1px solid var(--line,#e5e9e2)}
+.exegesis-revision-item>div{min-width:0;display:grid;gap:4px}
+.exegesis-revision-item>div>strong{font-size:13px;color:var(--ink,#18352a)}
+.exegesis-revision-item p{margin:0;font-size:12px;color:var(--muted,#718078);overflow-wrap:anywhere}
+.exegesis-revision-item .btn{flex:0 0 auto;white-space:nowrap}
+@media(max-width:600px){.exegesis-revision-history{padding:14px}.exegesis-revision-item{align-items:flex-start;flex-direction:column}.exegesis-revision-item .btn{width:100%}}

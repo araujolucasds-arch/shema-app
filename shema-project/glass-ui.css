@@ -1,0 +1,161 @@
+/* Shema — Liquid Glass visual layer */
+:root{
+  --shema-glass-blur:22px;
+  --shema-glass-fill:rgba(255,255,255,.66);
+  --shema-glass-border:rgba(255,255,255,.82);
+  --shema-glass-shadow:0 12px 34px rgba(25,55,37,.075),inset 0 1px 0 rgba(255,255,255,.85);
+  --shema-glass-forest:rgba(7,63,50,.88);
+}
+html,body{background-color:#f4f6ed}
+body{
+ background:
+  radial-gradient(ellipse at 8% 8%,rgba(201,243,74,.13),transparent 29%),
+  radial-gradient(ellipse at 96% 18%,rgba(160,195,153,.19),transparent 32%),
+  radial-gradient(ellipse at 68% 90%,rgba(217,230,200,.34),transparent 38%),
+  #f4f6ed;
+}
+.app-shell{background:transparent}
+.main-area{position:relative}
+.topbar{
+ position:sticky;top:0;z-index:12;
+ margin:0 0 12px;padding:0 15px;
+ border:1px solid rgba(255,255,255,.76);
+ border-radius:0 0 18px 18px;
+ background:rgba(248,250,243,.72);
+ -webkit-backdrop-filter:blur(24px) saturate(165%);
+ backdrop-filter:blur(24px) saturate(165%);
+ box-shadow:0 7px 24px rgba(28,55,36,.045),inset 0 1px 0 rgba(255,255,255,.9);
+}
+.sidebar{
+ background:linear-gradient(155deg,rgba(7,63,50,.94),rgba(4,48,39,.82));
+ border:1px solid rgba(255,255,255,.16);
+ -webkit-backdrop-filter:blur(28px) saturate(145%);
+ backdrop-filter:blur(28px) saturate(145%);
+ box-shadow:0 18px 48px rgba(7,42,31,.17),inset 0 1px 0 rgba(255,255,255,.12);
+}
+.surface,.panel,.upcoming,.recent-card,.assistant-box,.bible-personal-panel,
+.bible-comparison-shell,.bible-side-card,.bible-original-panel,
+.knowledge-ask,.connections-area,.exegesis-revision-history,
+.study-section-card,.exegesis-section-card,.exegesis-tool-card,
+.sermon-card,.library-tile,.analysis-card,.event-card,.series-card,
+.teaching-course-card,.teaching-lesson-card,.diary-entry-card,
+.reading-plan-card,.diary-plan-card,.recent-item,.quick-card{
+ border-color:rgba(255,255,255,.78);
+ background-color:rgba(255,255,255,.68);
+ -webkit-backdrop-filter:blur(var(--shema-glass-blur)) saturate(155%);
+ backdrop-filter:blur(var(--shema-glass-blur)) saturate(155%);
+ box-shadow:var(--shema-glass-shadow);
+}
+.panel,.surface,.upcoming,.recent-card,.assistant-box,.bible-personal-panel,
+.bible-comparison-shell,.bible-side-card,.bible-original-panel,
+.sermon-card,.library-tile,.analysis-card,.event-card,.series-card,
+.teaching-course-card,.teaching-lesson-card,.diary-entry-card,
+.reading-plan-card,.diary-plan-card,.recent-item{
+ background-image:linear-gradient(145deg,rgba(255,255,255,.48),rgba(255,255,255,.13));
+}
+.quick-card{background:linear-gradient(145deg,rgba(255,255,255,.82),rgba(232,241,222,.58))}
+.study-section-card,.exegesis-section-card,.exegesis-tool-card{
+ background:linear-gradient(145deg,rgba(255,255,255,.78),rgba(248,251,244,.62));
+}
+.insight-card{border:1px solid rgba(255,255,255,.2);box-shadow:0 16px 38px rgba(7,50,36,.16),inset 0 1px 0 rgba(255,255,255,.12)}
+.hero-card{border:1px solid rgba(255,255,255,.28);box-shadow:0 18px 45px rgba(11,47,34,.18),inset 0 1px 0 rgba(255,255,255,.2)}
+.modal,.auth-modal{
+ border:1px solid rgba(255,255,255,.85);
+ background:linear-gradient(145deg,rgba(255,255,255,.92),rgba(248,251,243,.86));
+ -webkit-backdrop-filter:blur(30px) saturate(160%);
+ backdrop-filter:blur(30px) saturate(160%);
+ box-shadow:0 30px 90px rgba(9,38,26,.22),inset 0 1px 0 #fff;
+}
+.modal-backdrop,.research-overlay{
+ background:rgba(8,29,20,.32);
+ -webkit-backdrop-filter:blur(12px) saturate(135%);
+ backdrop-filter:blur(12px) saturate(135%);
+}
+.mobile-footer{
+ background:rgba(250,252,247,.78);
+ border:1px solid rgba(255,255,255,.88);
+ border-bottom:0;
+ -webkit-backdrop-filter:blur(26px) saturate(175%);
+ backdrop-filter:blur(26px) saturate(175%);
+ box-shadow:0 -10px 35px rgba(28,55,36,.08),inset 0 1px 0 #fff;
+}
+.global-search,.icon-button,.input-search,.field,.bible-reference-input input,
+.scripture-toolbar select,.connections-picker input,.chat-input{
+ background:rgba(255,255,255,.67);
+ border-color:rgba(255,255,255,.9);
+ -webkit-backdrop-filter:blur(14px) saturate(150%);
+ backdrop-filter:blur(14px) saturate(150%);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.92),0 2px 9px rgba(38,63,43,.035);
+}
+.btn-primary{
+ background:linear-gradient(135deg,#d7fa75,#c9f34a 58%,#b9e83b);
+ border:1px solid rgba(255,255,255,.58);
+ box-shadow:0 6px 18px rgba(147,184,57,.19),inset 0 1px 0 rgba(255,255,255,.74);
+}
+.btn-ghost{
+ background:rgba(238,244,231,.76);
+ border:1px solid rgba(255,255,255,.86);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.9);
+}
+.nav-item.active{
+ box-shadow:0 7px 22px rgba(201,243,74,.19),inset 0 1px 0 rgba(255,255,255,.58);
+}
+.profile-button .avatar{box-shadow:0 4px 13px rgba(7,63,50,.18),inset 0 1px 0 rgba(255,255,255,.15)}
+/* Pointer-responsive card material. JS sets only CSS custom properties. */
+.shema-glass-card{
+ position:relative;
+ isolation:isolate;
+ transform-style:preserve-3d;
+ transition:transform .32s cubic-bezier(.2,.75,.25,1),box-shadow .32s ease,border-color .32s ease,background-color .32s ease;
+ will-change:transform;
+}
+.shema-glass-sheen{
+ position:absolute;inset:0;z-index:2;pointer-events:none;border-radius:inherit;
+ opacity:0;transition:opacity .28s ease;
+ background:radial-gradient(ellipse 360px 260px at var(--shema-pointer-x,50%) var(--shema-pointer-y,50%),rgba(255,255,255,.42),rgba(255,255,255,.12) 34%,transparent 72%);
+ mix-blend-mode:screen;
+}
+.shema-glass-card.shema-glass-active{
+ transform:perspective(1100px) rotateX(var(--shema-tilt-x,0deg)) rotateY(var(--shema-tilt-y,0deg)) translateY(-4px);
+ border-color:rgba(255,255,255,.98);
+ box-shadow:0 19px 42px rgba(23,54,36,.12),inset 0 1px 0 rgba(255,255,255,.98);
+}
+.shema-glass-card.shema-glass-active>.shema-glass-sheen{opacity:.68}
+.shema-glass-card:focus-within{
+ border-color:rgba(161,192,119,.9);
+ box-shadow:0 0 0 3px rgba(201,243,74,.13),var(--shema-glass-shadow);
+}
+.toast{
+ border:1px solid rgba(255,255,255,.75);
+ background:rgba(18,53,39,.87);
+ -webkit-backdrop-filter:blur(20px) saturate(150%);
+ backdrop-filter:blur(20px) saturate(150%);
+ box-shadow:0 12px 34px rgba(6,37,24,.22),inset 0 1px 0 rgba(255,255,255,.12);
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+ .surface,.panel,.upcoming,.recent-card,.assistant-box,.bible-personal-panel,.bible-comparison-shell,
+ .bible-side-card,.bible-original-panel,.knowledge-ask,.connections-area,.modal,.auth-modal,
+ .study-section-card,.exegesis-section-card,.exegesis-tool-card,.sermon-card,.library-tile,
+ .analysis-card,.event-card,.series-card,.teaching-course-card,.teaching-lesson-card,
+ .diary-entry-card,.reading-plan-card,.diary-plan-card,.recent-item,.quick-card{
+  background:rgba(255,255,255,.96);
+ }
+}
+@media(max-width:820px){
+ .topbar{top:0;border-radius:0 0 15px 15px;margin-left:-8px;margin-right:-8px;padding:0 9px}
+ .sidebar{background:linear-gradient(155deg,rgba(7,63,50,.97),rgba(4,48,39,.93))}
+}
+@media(max-width:600px){
+ .topbar{margin-left:-5px;margin-right:-5px;padding:0 5px}
+ .panel,.surface,.upcoming,.recent-card,.assistant-box,.sermon-card,.library-tile,.analysis-card{border-radius:16px}
+ .shema-glass-card.shema-glass-active{transform:translateY(-2px)}
+ .shema-glass-sheen{display:none}
+}
+@media(hover:none),(pointer:coarse){
+ .shema-glass-card.shema-glass-active{transform:none}
+ .shema-glass-sheen{display:none}
+}
+@media(prefers-reduced-motion:reduce){
+ .shema-glass-card,.shema-glass-sheen{transition:none!important;animation:none!important}
+ .shema-glass-card.shema-glass-active{transform:none!important}
+}
