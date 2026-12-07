@@ -734,6 +734,7 @@ function parseAssistantStudyContent(content){
   const heading=headingLine(line);
   const category=heading&&classify(heading);
   if(category){flush();current=category;recognized++;continue;}
+  if(/^#{1,3}\s+/.test(line)&&heading){flush();current='other';recognized++;buffer.push('### '+heading);continue;}
   buffer.push(raw);
  }
  flush();
@@ -744,14 +745,28 @@ function parseAssistantStudyContent(content){
 function sanitizeStudyHtml(value){
  const doc=new DOMParser().parseFromString(String(value||''),'text/html');
  const allowed=new Set(['B','STRONG','I','EM','U','MARK','P','BR','UL','OL','LI','H3','H4','BLOCKQUOTE','SPAN']);
- const walk=node=>[...node.childNodes].forEach(child=>{if(child.nodeType===1){if(!allowed.has(child.tagName)){child.replaceWith(...child.childNodes);return;}[...child.attributes].forEach(attr=>child.removeAttribute(attr.name));walk(child);}else if(child.nodeType!==3)child.remove();});
+ const walk=node=>[...node.childNodes].forEach(child=>{if(child.nodeType===1){walk(child);if(!allowed.has(child.tagName)){child.replaceWith(...child.childNodes);return;}[...child.attributes].forEach(attr=>child.removeAttribute(attr.name));}else if(child.nodeType!==3)child.remove();});
  walk(doc.body);return doc.body.innerHTML;
+}
+function studyMarkdownToHtml(raw){
+ const inline=value=>escapeHTML(value).replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/\*(.+?)\*/g,'<em>$1</em>').replace(/__(.+?)__/g,'<u>$1</u>').replace(/==(.+?)==/g,'<mark>$1</mark>');
+ const lines=String(raw||'').replace(/\r/g,'').split('\n'),out=[];let paragraph=[],list='';
+ const flushP=()=>{if(paragraph.length){out.push('<p>'+paragraph.map(inline).join('<br>')+'</p>');paragraph=[];}};
+ const flushL=()=>{if(list){out.push('</'+list+'>');list='';}};
+ for(const rawLine of lines){const line=rawLine.trim();if(!line){flushP();flushL();continue;}
+  const heading=line.match(/^(#{1,3})\s+(.+)$/);if(heading){flushP();flushL();out.push((heading[1].length===1?'<h3>':'<h4>')+inline(heading[2])+(heading[1].length===1?'</h3>':'</h4>'));continue;}
+  if(line.startsWith('>')){flushP();flushL();out.push('<blockquote>'+inline(line.replace(/^>\s?/,''))+'</blockquote>');continue;}
+  const ordered=line.match(/^\d+[.)]\s+(.+)$/),unordered=line.match(/^[-•]\s+(.+)$/);
+  if(ordered||unordered){flushP();const next=ordered?'ol':'ul';if(list!==next){flushL();out.push('<'+next+'>');list=next;}out.push('<li>'+inline((ordered||unordered)[1])+'</li>');continue;}
+  flushL();paragraph.push(line);
+ }
+ flushP();flushL();return out.join('');
 }
 function setStudyEditorContent(id,value){
  const el=document.getElementById(id);if(!el)return;
  const raw=String(value??'');
  if(/<\/?(?:b|strong|i|em|u|mark|p|br|ul|ol|li|h[34]|blockquote)\b/i.test(raw))el.innerHTML=sanitizeStudyHtml(raw);
- else el.innerHTML=escapeHTML(raw).replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/\*(.+?)\*/g,'<em>$1</em>').replace(/__(.+?)__/g,'<u>$1</u>').replace(/\n/g,'<br>');
+ else el.innerHTML=studyMarkdownToHtml(raw);
 }
 function studyEditorText(id){const el=document.getElementById(id);return (el?.innerText||el?.textContent||'').replace(/\u00a0/g,' ').trim();}
 function studyEditorHtml(id){const el=document.getElementById(id);return el?sanitizeStudyHtml(el.innerHTML):'';}
