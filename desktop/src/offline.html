@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<title>Shema — sem conexão</title>
+<style>
+  html,body{height:100%;margin:0}
+  body{display:grid;place-items:center;font-family:"Segoe UI Variable","Segoe UI",system-ui,sans-serif;color:#0a2731;
+    background:radial-gradient(900px 600px at 90% -10%,rgba(121,170,191,.35),transparent 60%),#eef4f6}
+  main{max-width:460px;text-align:center;padding:40px}
+  .logo{width:84px;height:84px;border-radius:22px;margin:0 auto 26px;background:linear-gradient(135deg,#0d3d4c,#04202a);display:grid;place-items:center;
+    box-shadow:0 30px 60px -30px rgba(4,32,42,.7);color:#fff;font-size:46px;font-weight:300;position:relative}
+  .logo::after{content:'';position:absolute;width:12px;height:12px;border-radius:50%;background:#9fe6f4;top:14px;right:16px}
+  h1{font-weight:300;font-size:38px;letter-spacing:-.04em;margin:0 0 10px}
+  p{color:#5a717b;line-height:1.6;margin:0 0 26px}
+  button{all:unset;cursor:pointer;background:#04202a;color:#fff;padding:13px 26px;border-radius:999px;font-weight:600;font-size:14px;box-shadow:0 14px 30px -16px rgba(4,32,42,.8)}
+  button:hover{background:#0d3d4c}
+  small{display:block;margin-top:18px;color:#8aa0a8;font-size:12px}
+</style>
+</head>
+<body>
+<main>
+  <div class="logo">S</div>
+  <h1>Sem conexão</h1>
+  <p>O Shema precisa de internet para abrir sua conta, seus estudos e o Melquisedeque. Confira a conexão e tente de novo.</p>
+  <button id="retry">Tentar novamente</button>
+  <small>Tentaremos de novo automaticamente em <span id="t">20</span> segundos.</small>
+</main>
+<script>
+  const target = new URLSearchParams(location.search).get('retry') || 'https://shema-app-shema-project.vercel.app/';
+  const go = () => { location.href = target; };
+  document.getElementById('retry').addEventListener('click', go);
+  let n = 20; setInterval(() => { n--; document.getElementById('t').textContent = n; if (n <= 0) go(); }, 1000);
+  window.addEventListener('online', go);
+</script>
+</body>
+</html>

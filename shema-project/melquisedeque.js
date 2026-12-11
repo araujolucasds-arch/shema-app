@@ -340,8 +340,82 @@
 
   /* ---------- Escuta por voz ---------- */
   let rec = null;
+  // No app desktop (Electron) e em navegadores sem reconhecimento de fala,
+  // gravamos o áudio e transcrevemos no servidor (função shema-transcribe).
+  let cloudSTT = !SR || /Electron/i.test(navigator.userAgent);
+  let capture = null;
+  function encodeWav(chunks, inRate) {
+    const outRate = 16000, ratio = inRate / outRate;
+    let total = 0; chunks.forEach(function (c) { total += c.length; });
+    const outLen = Math.floor(total / ratio), pcm = new Int16Array(outLen);
+    const flat = new Float32Array(total); let o = 0; chunks.forEach(function (c) { flat.set(c, o); o += c.length; });
+    for (let i = 0; i < outLen; i++) { const s = Math.max(-1, Math.min(1, flat[Math.floor(i * ratio)] || 0)); pcm[i] = s < 0 ? s * 0x8000 : s * 0x7fff; }
+    const buf = new ArrayBuffer(44 + pcm.length * 2), v = new DataView(buf);
+    const w = function (off, str) { for (let i = 0; i < str.length; i++) v.setUint8(off + i, str.charCodeAt(i)); };
+    w(0, 'RIFF'); v.setUint32(4, 36 + pcm.length * 2, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, outRate, true); v.setUint32(28, outRate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, pcm.length * 2, true);
+    new Int16Array(buf, 44).set(pcm);
+    let bin = ''; const u8 = new Uint8Array(buf);
+    for (let i = 0; i < u8.length; i += 8192) bin += String.fromCharCode.apply(null, u8.subarray(i, i + 8192));
+    return btoa(bin);
+  }
+  async function transcribe(b64) {
+    const client = window.SHEMA_DB && window.SHEMA_DB.client;
+    if (!client || !client.functions) throw new Error('Conexão indisponível.');
+    const { data, error } = await client.functions.invoke('shema-transcribe', { body: { audio: b64, mimeType: 'audio/wav' } });
+    if (error) {
+      let msg = error.message || 'Falha na transcrição.';
+      try { if (error.context && error.context.json) { const b = await error.context.clone().json(); msg = b.error || msg; } } catch (_) {}
+      throw new Error(msg);
+    }
+    return (data && data.text) || '';
+  }
+  async function listenCloud() {
+    if (capture) { capture.stop(); return; }
+    const user = typeof activeUser !== 'undefined' ? activeUser : null;
+    if (!user) { open(); say('Para eu ouvir sua voz aqui, preciso que você entre na sua conta. Enquanto isso, pode escrever!', { history: false }); return; }
+    hush(); open();
+    let stream;
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); }
+    catch (_) { pop('Preciso da permissão do microfone para ouvir você.', 7000); return; }
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const src = ctx.createMediaStreamSource(stream);
+    const proc = ctx.createScriptProcessor(4096, 1, 1);
+    const chunks = []; let speech = 0, silence = 0, heard = false, stopped = false;
+    const t0 = performance.now(); let noise = 0.008;
+    setState('listening'); input.placeholder = 'Ouvindo… fale e faça uma pausa ao terminar';
+    function stop(send) {
+      if (stopped) return; stopped = true; capture = null;
+      try { proc.disconnect(); src.disconnect(); } catch (_) {}
+      stream.getTracks().forEach(function (t) { t.stop(); });
+      const rate = ctx.sampleRate; ctx.close();
+      input.placeholder = 'Pergunte ou dê um comando…';
+      if (!send || !heard) { setState('idle'); if (send) pop('Não ouvi nada. Fale um pouco mais perto — na minha idade, ajuda!'); return; }
+      setState('thinking'); statusEl.textContent = 'Entendendo o que você disse…';
+      transcribe(encodeWav(chunks, rate)).then(function (text) {
+        setState('idle');
+        if (text) submit(text); else pop('Não consegui entender. Pode repetir mais devagar?');
+      }).catch(function (e) { setState('idle'); pop('Não consegui ouvir agora: ' + e.message, 7000); });
+    }
+    proc.onaudioprocess = function (e) {
+      const data = e.inputBuffer.getChannelData(0);
+      chunks.push(new Float32Array(data));
+      let sum = 0; for (let i = 0; i < data.length; i++) sum += data[i] * data[i];
+      const rms = Math.sqrt(sum / data.length), ms = data.length / ctx.sampleRate * 1000;
+      if (!heard && performance.now() - t0 < 400) noise = Math.max(noise, rms * 1.6);
+      const loud = rms > Math.max(0.018, noise);
+      if (loud) { speech += ms; silence = 0; if (speech > 220) heard = true; } else { silence += ms; }
+      root.classList.toggle('mq-hearing', loud);
+      const elapsed = performance.now() - t0;
+      if (heard && silence > 1300) stop(true);
+      else if (!heard && elapsed > 7000) stop(true);
+      else if (elapsed > 25000) stop(true);
+    };
+    src.connect(proc); proc.connect(ctx.destination);
+    capture = { stop: function () { stop(true); } };
+  }
   function listen() {
-    if (!SR) { pop('Meus ouvidos digitais não funcionam neste navegador. Use o Chrome ou o Edge, ou escreva para mim.'); open(); input.focus(); return; }
+    if (cloudSTT) { listenCloud(); return; }
     if (rec) { rec.stop(); return; }
     hush();
     open();
@@ -358,7 +432,8 @@
       input.value = (finalText + ' ' + interim).trim();
     };
     rec.onerror = function (e) {
-      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') pop('Preciso da sua permissão para usar o microfone. Libere no ícone ao lado do endereço do site.', 8000);
+      if (e.error === 'network' || e.error === 'service-not-allowed' || e.error === 'language-not-supported') { cloudSTT = true; finalText = ''; setTimeout(listenCloud, 150); return; }
+      if (e.error === 'not-allowed') pop('Preciso da sua permissão para usar o microfone. Libere no ícone ao lado do endereço do site.', 8000);
       else if (e.error === 'no-speech') pop('Não ouvi nada. Fale um pouco mais perto — na minha idade, ajuda!');
     };
     rec.onend = function () {
