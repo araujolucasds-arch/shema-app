@@ -342,7 +342,9 @@
   let rec = null;
   // No app desktop (Electron) e em navegadores sem reconhecimento de fala,
   // gravamos o áudio e transcrevemos no servidor (função shema-transcribe).
-  let cloudSTT = !SR || /Electron/i.test(navigator.userAgent);
+  const IS_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  // No iPhone o reconhecimento do Safari trava no app instalado: lá usamos sempre a transcrição no servidor.
+  let cloudSTT = !SR || IS_IOS || /Electron/i.test(navigator.userAgent);
   let capture = null;
   function encodeWav(chunks, inRate) {
     const outRate = 16000, ratio = inRate / outRate;
@@ -374,22 +376,28 @@
     if (capture) { capture.stop(); return; }
     const user = typeof activeUser !== 'undefined' ? activeUser : null;
     if (!user) { open(); say('Para eu ouvir sua voz aqui, preciso que você entre na sua conta. Enquanto isso, pode escrever!', { history: false }); return; }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { open(); pop('Este aparelho não liberou o microfone para o app. Pode escrever para mim!', 7000); return; }
     hush(); open();
+    // O iOS só libera o áudio se ele for criado no próprio toque, antes de qualquer espera.
+    const AC = window.AudioContext || window.webkitAudioContext;
+    const ctx = new AC();
+    const resumed = ctx.resume ? ctx.resume().catch(function () {}) : Promise.resolve();
+    setState('listening'); statusEl.textContent = 'Pedindo o microfone…';
     let stream;
     try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); }
-    catch (_) { pop('Preciso da permissão do microfone para ouvir você.', 7000); return; }
-    const ctx = new (window.AudioContext || window.webkitAudioContext)();
-    try { if (ctx.state === 'suspended') await ctx.resume(); } catch (_) {}
+    catch (_) { try { ctx.close(); } catch (e) {} setState('idle'); pop('Preciso da permissão do microfone para ouvir você. No iPhone: Ajustes › Safari › Microfone.', 8000); return; }
+    await resumed;
     const src = ctx.createMediaStreamSource(stream);
     const proc = ctx.createScriptProcessor(4096, 1, 1);
-    const chunks = []; let speech = 0, silence = 0, heard = false, stopped = false;
+    const chunks = []; let speech = 0, silence = 0, heard = false, stopped = false; let guardNoSpeech = 0, guardMax = 0;
     const t0 = performance.now(); let noise = 0.008;
-    setState('listening'); input.placeholder = 'Ouvindo… fale e faça uma pausa ao terminar';
+    setState('listening'); statusEl.textContent = STATUS.listening; input.placeholder = 'Ouvindo… fale e faça uma pausa ao terminar';
     function stop(send) {
       if (stopped) return; stopped = true; capture = null;
+      clearTimeout(guardNoSpeech); clearTimeout(guardMax);
       try { proc.disconnect(); src.disconnect(); } catch (_) {}
       stream.getTracks().forEach(function (t) { t.stop(); });
-      const rate = ctx.sampleRate; ctx.close();
+      const rate = ctx.sampleRate; try { ctx.close(); } catch (_) {}
       input.placeholder = 'Pergunte ou dê um comando…';
       if (!send || !heard) { setState('idle'); if (send) pop('Não ouvi nada. Fale um pouco mais perto — na minha idade, ajuda!'); return; }
       setState('thinking'); statusEl.textContent = 'Entendendo o que você disse…';
@@ -414,6 +422,10 @@
     };
     src.connect(proc); proc.connect(ctx.destination);
     capture = { stop: function () { stop(true); } };
+    // Segurança: mesmo que o áudio não chegue, a escuta sempre termina.
+    guardNoSpeech = setTimeout(function () { if (!heard) stop(true); }, 8000);
+    guardMax = setTimeout(function () { stop(true); }, 26000);
+    if (ctx.state !== 'running') setTimeout(function () { if (!chunks.length) { stop(false); pop('O áudio não iniciou. Toque no microfone de novo.', 6000); } }, 2500);
   }
   function listen() {
     if (cloudSTT) { listenCloud(); return; }
@@ -444,7 +456,10 @@
       input.value = '';
       if (t) submit(t);
     };
-    try { rec.start(); } catch (_) { rec = null; setState('idle'); }
+    let watchdog = setTimeout(function () { if (rec) { try { rec.abort(); } catch (_) {} rec = null; setState('idle'); cloudSTT = true; pop('Vou usar outro jeito de ouvir. Toque no microfone de novo.', 6000); } }, 12000);
+    const origResult = rec.onresult; rec.onresult = function (e) { clearTimeout(watchdog); watchdog = setTimeout(function () { if (rec) rec.stop(); }, 8000); origResult(e); };
+    const origEnd = rec.onend; rec.onend = function () { clearTimeout(watchdog); origEnd(); };
+    try { rec.start(); } catch (_) { clearTimeout(watchdog); rec = null; setState('idle'); }
   }
 
   /* ---------- Abrir / fechar ---------- */
@@ -468,7 +483,13 @@
   }
   function close() { panel.hidden = true; root.classList.remove('is-open'); hush(); if (rec) rec.stop(); }
 
-  avatarBtn.addEventListener('click', function () { panel.hidden ? open() : close(); });
+  let speechUnlocked = false;
+  function unlockSpeech() {
+    if (speechUnlocked || !synth || !IS_IOS) return; speechUnlocked = true;
+    try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; synth.speak(u); } catch (_) {}
+  }
+  document.addEventListener('touchend', unlockSpeech, { once: true, passive: true });
+  avatarBtn.addEventListener('click', function () { unlockSpeech(); panel.hidden ? open() : close(); });
   root.querySelector('[data-mq-close]').addEventListener('click', close);
   voiceBtn.addEventListener('click', function () { prefs.voice = !prefs.voice; save(); updateVoiceBtn(); if (!prefs.voice) hush(); });
   micBtn.addEventListener('click', listen);
