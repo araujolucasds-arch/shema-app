@@ -129,7 +129,7 @@
     const exists=ranges.findIndex(x=>x.start===selectedTextRange.start&&x.end===selectedTextRange.end&&x.kind===kind);
     if(exists>=0)ranges.splice(exists,1);else ranges.push({start:selectedTextRange.start,end:selectedTextRange.end,kind:kind,text:selectedTextRange.text});
     all[key]=items.filter(x=>typeof x==='string').concat(ranges);
-    try{localStorage.setItem(MARKS_KEY,JSON.stringify(all));if(window.getSelection)window.getSelection().removeAllRanges();hideSelectionPopover();selectedTextRange=null;renderReader()}catch(_){toast('Não foi possível salvar a marcação.')}
+    try{writeMarks(all,[key]);if(window.getSelection)window.getSelection().removeAllRanges();hideSelectionPopover();selectedTextRange=null;renderReader()}catch(_){toast('Não foi possível salvar a marcação.')}
   }
   async function saveSelectedTextComment(){
     if(!selectedTextRange)return;
@@ -144,7 +144,7 @@
       }else{
         const all=selectionComments(),key=selectionKey(),items=all[key]||[],idx=items.findIndex(x=>x.start===selectedTextRange.start&&x.end===selectedTextRange.end);
         if(idx>=0)items[idx].comment=content;else items.push({start:selectedTextRange.start,end:selectedTextRange.end,text:selectedTextRange.text,comment:content});
-        all[key]=items;localStorage.setItem(SELECTION_COMMENTS_KEY,JSON.stringify(all));
+        all[key]=items;localStorage.setItem(SELECTION_COMMENTS_KEY,JSON.stringify(all));touchComments([key]);
       }
       toast('Comentário salvo na seleção.');hideSelectionPopover();renderReader();
     }catch(e){toast('Não foi possível salvar: '+e.message)}
@@ -303,8 +303,77 @@
     }catch(error){console.warn('[Shema] Não foi possível gravar o plano sincronizado:',error)}
   }
   function verseMarks(){try{return JSON.parse(localStorage.getItem(MARKS_KEY)||'{}')}catch(_){return{}}}
+  /* ---------- Sincronização das marcações entre aparelhos ----------
+     Cada versículo marcado guarda a hora da última mudança; ao sincronizar,
+     vence a versão mais recente de cada versículo (inclusive remoções). */
+  const MARKS_META_KEY='shema-verse-annotations-meta-v1',COMMENTS_META_KEY='shema-verse-selection-comments-meta-v1';
+  let marksPushTimer=null,marksPulling=false,marksLastPull=0;
+  function readJSON(k,d){try{return JSON.parse(localStorage.getItem(k)||'null')||d}catch(_){return d}}
+  function writeMarks(all,changedKeys){
+    localStorage.setItem(MARKS_KEY,JSON.stringify(all));
+    const meta=readJSON(MARKS_META_KEY,{}),now=Date.now();(changedKeys||[]).forEach(function(k){meta[k]=now});
+    localStorage.setItem(MARKS_META_KEY,JSON.stringify(meta));
+    scheduleMarksPush();
+  }
+  function touchComments(changedKeys){
+    const meta=readJSON(COMMENTS_META_KEY,{}),now=Date.now();(changedKeys||[]).forEach(function(k){meta[k]=now});
+    localStorage.setItem(COMMENTS_META_KEY,JSON.stringify(meta));scheduleMarksPush();
+  }
+  function packStore(valuesKey,metaKey){
+    const values=readJSON(valuesKey,{}),meta=readJSON(metaKey,{}),out={};
+    Object.keys(values).concat(Object.keys(meta)).forEach(function(k){if(!out[k])out[k]={v:values[k]||[],t:Number(meta[k]||1)}});
+    return out;
+  }
+  function readMarksSnapshot(){return {schemaVersion:1,marks:packStore(MARKS_KEY,MARKS_META_KEY),comments:packStore(SELECTION_COMMENTS_KEY,COMMENTS_META_KEY),updatedAt:Date.now()}}
+  function mergeStore(local,remote){
+    const out={};let changed=false;
+    Object.keys(local||{}).concat(Object.keys(remote||{})).forEach(function(k){
+      const a=(local||{})[k],b=(remote||{})[k];
+      if(a&&b){out[k]=Number(b.t)>Number(a.t)?b:a;if(Number(b.t)>Number(a.t)&&JSON.stringify(a.v)!==JSON.stringify(b.v))changed=true}
+      else{out[k]=a||b;if(!a)changed=true}
+    });
+    return {store:out,changed:changed};
+  }
+  function applyStore(store,valuesKey,metaKey){
+    const values={},meta={};
+    Object.keys(store).forEach(function(k){const e=store[k];meta[k]=Number(e.t||0);if(Array.isArray(e.v)&&e.v.length)values[k]=e.v});
+    localStorage.setItem(valuesKey,JSON.stringify(values));localStorage.setItem(metaKey,JSON.stringify(meta));
+  }
+  function scheduleMarksPush(){
+    if(!window.SHEMA_DB?.configured||!window.SHEMA_CURRENT_USER)return;
+    if(marksPushTimer)clearTimeout(marksPushTimer);
+    marksPushTimer=setTimeout(function(){pushMarks().catch(function(e){console.warn('[Shema] Não foi possível sincronizar as marcações:',e)})},800);
+  }
+  async function pushMarks(){
+    const db=window.SHEMA_DB;if(!db?.configured||!window.SHEMA_CURRENT_USER||typeof db.saveAppPreference!=='function')return;
+    // Antes de enviar, incorpora o que outros aparelhos já mandaram
+    const remote=await db.loadAppPreference('bibleMarks');
+    const local=readMarksSnapshot();
+    const m=mergeStore(local.marks,remote&&remote.marks),c=mergeStore(local.comments,remote&&remote.comments);
+    applyStore(m.store,MARKS_KEY,MARKS_META_KEY);applyStore(c.store,SELECTION_COMMENTS_KEY,COMMENTS_META_KEY);
+    await db.saveAppPreference('bibleMarks',{schemaVersion:1,marks:m.store,comments:c.store,updatedAt:Date.now()});
+    if((m.changed||c.changed)&&document.getElementById('bibleReader'))renderReader();
+  }
+  async function pullMarks(force){
+    const db=window.SHEMA_DB;if(!db?.configured||!window.SHEMA_CURRENT_USER||typeof db.loadAppPreference!=='function'||marksPulling)return false;
+    if(!force&&Date.now()-marksLastPull<15000)return false;
+    marksPulling=true;marksLastPull=Date.now();
+    try{
+      const remote=await db.loadAppPreference('bibleMarks');if(!remote)return false;
+      const local=readMarksSnapshot();
+      const m=mergeStore(local.marks,remote.marks),c=mergeStore(local.comments,remote.comments);
+      if(!m.changed&&!c.changed)return false;
+      applyStore(m.store,MARKS_KEY,MARKS_META_KEY);applyStore(c.store,SELECTION_COMMENTS_KEY,COMMENTS_META_KEY);
+      if(document.getElementById('bibleReader'))renderReader();
+      return true;
+    }catch(e){console.warn('[Shema] Não foi possível buscar as marcações:',e);return false}
+    finally{marksPulling=false}
+  }
+  document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')pullMarks(false)});
+  window.addEventListener('focus',function(){pullMarks(false)});
+  setInterval(function(){if(document.visibilityState==='visible'&&document.getElementById('bibleReader'))pullMarks(false)},45000);
   function markKey(ref){return state.version+'|'+ref}
-  function toggleVerseMark(kind){if(!state.selectedVerse)return;const all=verseMarks(),key=markKey(currentReference(state.selectedVerse)),items=all[key]||[];all[key]=items.includes(kind)?items.filter(x=>x!==kind):items.concat(kind);try{localStorage.setItem(MARKS_KEY,JSON.stringify(all));renderReader()}catch(_){toast('Não foi possível salvar a marcação.')}}
+  function toggleVerseMark(kind){if(!state.selectedVerse)return;const all=verseMarks(),key=markKey(currentReference(state.selectedVerse)),items=all[key]||[];all[key]=items.includes(kind)?items.filter(x=>x!==kind):items.concat(kind);try{writeMarks(all,[key]);renderReader()}catch(_){toast('Não foi possível salvar a marcação.')}}
   function resolvePlanBook(alias){
    const names={gen:'Gênesis',exod:'Êxodo',lev:'Levítico',num:'Números',deut:'Deuteronômio',ps:'Salmos',prov:'Provérbios',isa:'Isaías',jer:'Jeremias',eze:'Ezequiel',dan:'Daniel',matthew:'Mateus',mark:'Marcos',luke:'Lucas',john:'João',acts:'Atos',rom:'Romanos','1cor':'1 Coríntios','2cor':'2 Coríntios',gal:'Gálatas',eph:'Efésios',phil:'Filipenses',col:'Colossenses','1thess':'1 Tessalonicenses','2thess':'2 Tessalonicenses',heb:'Hebreus',jas:'Tiago','1pet':'1 Pedro','2pet':'2 Pedro',rev:'Apocalipse'};
    const wanted=String(alias||'').toLowerCase(),label=names[wanted]||wanted;
@@ -1124,6 +1193,7 @@
         uploaded++;
       }
     }
+    try{await pushMarks()}catch(e){console.warn('[Shema] Falha ao sincronizar marcações:',e)}
     const merged=mergePlanSnapshots(readPlanSnapshot(),remotePlan||null);
     applyPlanSnapshot(merged);
     await db.saveBibleReadingData(merged);
@@ -1131,5 +1201,5 @@
     return {uploadedVersions:uploaded,downloadedVersions:downloaded,planSynced:true};
   }
 
-  window.SHEMA_BIBLE = { render: render, initialize: initialize, openReference: openReference, syncCloudData: syncCloudData, exportLocalVersions: async function(){return await localVersionList();}, restoreLocalVersions: async function(versions){if(!Array.isArray(versions))throw new Error('Lista de traduções inválida.');for(const version of versions){if(!version||typeof version.slug!=='string'||!Array.isArray(version.books)||!version.books.length)throw new Error('Uma tradução do backup está em formato inválido.');await saveLocalVersion(version);}state.initialized=false;state.initPromise=null;return versions.length;}, getSettings: async function(){await initialize();let location=null;try{location=JSON.parse(localStorage.getItem('shema-bible-location')||'null')}catch(_){}const book=location&&state.books.find(b=>b.slug&&b.slug.en===location.book);const bookName=book&&book.name&&(book.name['pt-br']||book.name.pt||book.name.en)||location?.book;return {versions:state.versions.map(v=>({slug:v.slug,name:versionName(v),local:!!v.local})),version:state.version,location:location&&bookName?bookName+' · capítulo '+location.chapter:null};}, setVersion: async function(slug){await initialize();const version=state.versions.find(v=>v.slug===slug);if(!version)throw new Error('A tradução selecionada não está disponível.');if(state.version===slug)return;state.version=slug;setBooksForVersion(version);state.chapter=1;state.selectedVerse=null;state.compareVersion='';await loadChapter();}, resumePlan: function(id){const p=JSON.parse(localStorage.getItem('shema-reading-plan-history-v1')||'[]').find(x=>x.id===id);if(p)startPlan(p);} };
+  window.SHEMA_BIBLE = { render: render, initialize: initialize, openReference: openReference, syncCloudData: syncCloudData, syncMarks: pushMarks, pullMarks: pullMarks, exportLocalVersions: async function(){return await localVersionList();}, restoreLocalVersions: async function(versions){if(!Array.isArray(versions))throw new Error('Lista de traduções inválida.');for(const version of versions){if(!version||typeof version.slug!=='string'||!Array.isArray(version.books)||!version.books.length)throw new Error('Uma tradução do backup está em formato inválido.');await saveLocalVersion(version);}state.initialized=false;state.initPromise=null;return versions.length;}, getSettings: async function(){await initialize();let location=null;try{location=JSON.parse(localStorage.getItem('shema-bible-location')||'null')}catch(_){}const book=location&&state.books.find(b=>b.slug&&b.slug.en===location.book);const bookName=book&&book.name&&(book.name['pt-br']||book.name.pt||book.name.en)||location?.book;return {versions:state.versions.map(v=>({slug:v.slug,name:versionName(v),local:!!v.local})),version:state.version,location:location&&bookName?bookName+' · capítulo '+location.chapter:null};}, setVersion: async function(slug){await initialize();const version=state.versions.find(v=>v.slug===slug);if(!version)throw new Error('A tradução selecionada não está disponível.');if(state.version===slug)return;state.version=slug;setBooksForVersion(version);state.chapter=1;state.selectedVerse=null;state.compareVersion='';await loadChapter();}, resumePlan: function(id){const p=JSON.parse(localStorage.getItem('shema-reading-plan-history-v1')||'[]').find(x=>x.id===id);if(p)startPlan(p);} };
 })();

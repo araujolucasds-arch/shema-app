@@ -1306,6 +1306,28 @@
       return data && data.app_preferences ? data.app_preferences.bibleReading : value;
     },
 
+    // Preferências genéricas sincronizadas (ex.: marcações da Bíblia)
+    async loadAppPreference(name) {
+      const supabase = requireClient();
+      const userId = await getUserId();
+      const { data, error } = await supabase.from('profiles').select('app_preferences').eq('id', userId).maybeSingle();
+      if (error) throw error;
+      const prefs = data && data.app_preferences && typeof data.app_preferences === 'object' ? data.app_preferences : {};
+      return prefs[name] === undefined ? null : prefs[name];
+    },
+
+    async saveAppPreference(name, value) {
+      const supabase = requireClient();
+      const userId = await getUserId();
+      const { data: current, error: readError } = await supabase.from('profiles').select('app_preferences').eq('id', userId).maybeSingle();
+      if (readError) throw readError;
+      const prefs = current && current.app_preferences && typeof current.app_preferences === 'object' ? current.app_preferences : {};
+      const next = Object.assign({}, prefs); next[name] = value;
+      const { error } = await supabase.from('profiles').update({ app_preferences: next, updated_at: new Date().toISOString() }).eq('id', userId);
+      if (error) throw error;
+      return value;
+    },
+
     async listBibleVersionFiles() {
       const supabase = requireClient();
       const userId = await getUserId();
