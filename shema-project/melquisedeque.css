@@ -84,3 +84,4 @@
 .mq-page-hero p{margin:6px 0 0;color:var(--a-muted,#5a717b)}
 html body .page-heading.mq-page-hero{justify-content:flex-start!important;align-items:center!important}
 html body .page-heading.mq-page-hero > div{margin-left:0!important;flex:0 1 auto}
+.mq.mq-hearing .mq-ring{border-color:#9fe6f4!important;transform:scale(1.08)}
