@@ -59,7 +59,7 @@ body{
 }
 .insight-card{border:1px solid rgba(255,255,255,.2);box-shadow:0 16px 38px rgba(7,50,36,.16),inset 0 1px 0 rgba(255,255,255,.12)}
 .hero-card{border:1px solid rgba(255,255,255,.28);box-shadow:0 18px 45px rgba(11,47,34,.18),inset 0 1px 0 rgba(255,255,255,.2)}
-.modal,.auth-modal{
+.shema-modal,.auth-modal{
  border:1px solid rgba(255,255,255,.85);
  background:linear-gradient(145deg,rgba(255,255,255,.92),rgba(248,251,243,.86));
  -webkit-backdrop-filter:blur(30px) saturate(160%);
@@ -134,7 +134,7 @@ body{
 }
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
  .surface,.panel,.upcoming,.recent-card,.assistant-box,.bible-personal-panel,.bible-comparison-shell,
- .bible-side-card,.bible-original-panel,.knowledge-ask,.connections-area,.modal,.auth-modal,
+ .bible-side-card,.bible-original-panel,.knowledge-ask,.connections-area,.shema-modal,.auth-modal,
  .study-section-card,.exegesis-section-card,.exegesis-tool-card,.sermon-card,.library-tile,
  .analysis-card,.event-card,.series-card,.teaching-course-card,.teaching-lesson-card,
  .diary-entry-card,.reading-plan-card,.diary-plan-card,.recent-item,.quick-card{

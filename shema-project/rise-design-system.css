@@ -97,7 +97,7 @@ body{
 .field:focus{border-color:#9ebc83;box-shadow:0 0 0 3px rgba(183,211,139,.19)}
 .segmented{background:rgba(226,233,221,.72);border:1px solid rgba(255,255,255,.9);border-radius:12px}
 .segmented button.active{border-radius:9px;box-shadow:0 3px 9px rgba(30,52,36,.07)}
-.modal,.auth-modal{
+.shema-modal,.auth-modal{
  border:1px solid rgba(255,255,255,.94);
  background:linear-gradient(145deg,rgba(252,253,249,.96),rgba(243,247,238,.92));
  border-radius:24px;box-shadow:0 32px 90px rgba(15,39,27,.22),inset 0 1px 0 #fff;
@@ -276,7 +276,7 @@ body{
 .field:focus,.global-search:focus-within{border-color:#ee9860;box-shadow:0 0 0 3px rgba(237,123,53,.13)}
 .segmented{background:#eeeae4;border-color:#e5dfd7}
 .segmented button.active{background:#fffdfa;color:#c85f20}
-.modal,.auth-modal{background:linear-gradient(145deg,#fffefa,#f5f1eb);border-color:#fff}
+.shema-modal,.auth-modal{background:linear-gradient(145deg,#fffefa,#f5f1eb);border-color:#fff}
 .mobile-footer{background:rgba(255,254,250,.94);border-color:#fff;box-shadow:0 -8px 30px rgba(49,40,32,.08)}
 .mobile-tab{color:#827b72}.mobile-tab.active{color:#df702d}
 .toast{background:rgba(39,36,32,.94)}

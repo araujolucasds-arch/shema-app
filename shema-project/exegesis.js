@@ -267,7 +267,7 @@
  function enhance(){
   const heading=$('#view .page-heading');
   if(heading&&heading.querySelector('h1')?.textContent.trim()==='Laboratório bíblico'&&!heading.querySelector('[data-exegesis-open]')){
-   const actions=document.createElement('div');actions.className='exegesis-heading-actions';actions.innerHTML='<button type="button" class="btn btn-primary" data-exegesis-open>✧ Novo dossiê exegético</button>';heading.appendChild(actions);
+   const actions=document.createElement('div');actions.className='exegesis-heading-actions';actions.innerHTML='<button type="button" class="btn btn-ghost" data-exegesis-open>✧ Novo dossiê exegético</button>';heading.appendChild(actions);
   }
   document.querySelectorAll('#view .sermon-card').forEach(card=>{
    const open=card.querySelector('[data-action="open-study"]');if(!open||card.querySelector('[data-exegesis-study]'))return;

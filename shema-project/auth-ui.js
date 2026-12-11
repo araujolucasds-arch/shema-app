@@ -24,6 +24,21 @@
     submit.innerHTML = mode === 'signup' ? 'Criar conta <span data-icon="arrow"></span>' : 'Entrar <span data-icon="arrow"></span>';
     setMessage('');
   }
+  function isNetworkError(err) {
+    const text = String(err?.message || err || '');
+    return err?.name === 'AuthRetryableFetchError' || /failed to fetch|networkerror|load failed|fetch failed/i.test(text) || err?.status === 0 || (err?.status >= 520 && err?.status <= 530);
+  }
+  async function withNetworkRetry(task) {
+    const waits = [1500, 3500];
+    for (let attempt = 0; ; attempt++) {
+      try { return await task(); }
+      catch (err) {
+        if (!isNetworkError(err) || attempt >= waits.length) throw err;
+        setMessage('Conectando ao servidor de login… nova tentativa em instantes.');
+        await new Promise(r => setTimeout(r, waits[attempt]));
+      }
+    }
+  }
   function open() {
     if (!window.SHEMA_DB?.configured) {
       window.SHEMA_TOAST?.('A conexão com o banco ainda não está configurada.');
@@ -60,7 +75,7 @@
     setMessage('');
     try {
       if (mode === 'signup') {
-        const result = await window.SHEMA_DB.signUp(email, password, displayName);
+        const result = await withNetworkRetry(() => window.SHEMA_DB.signUp(email, password, displayName));
         if (result.session) {
           sessionStorage.removeItem('shema-guest-mode');
           close();
@@ -69,13 +84,16 @@
           setMessage('Conta criada. Confira seu e-mail para confirmar o cadastro antes de entrar.');
         }
       } else {
-        await window.SHEMA_DB.signIn(email, password);
+        await withNetworkRetry(() => window.SHEMA_DB.signIn(email, password));
         sessionStorage.removeItem('shema-guest-mode');
         close();
         if (typeof toast === 'function') toast('Acesso realizado com sucesso.');
       }
     } catch (err) {
-      setMessage(err?.message || 'Não foi possível concluir o acesso. Verifique os dados e tente novamente.', true);
+      const msg = isNetworkError(err)
+        ? 'O servidor de login não respondeu. Ele pode estar despertando após um período sem uso — aguarde alguns segundos e tente novamente.'
+        : (err?.message || 'Não foi possível concluir o acesso. Verifique os dados e tente novamente.');
+      setMessage(msg, true);
     } finally {
       busy = false;
       submit.disabled = false;
