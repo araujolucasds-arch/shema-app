@@ -9,8 +9,13 @@ const MAX_HISTORY_MESSAGE_CHARS = 2500;
 const MAX_TOTAL_INPUT_CHARS = 12000;
 const MAX_OUTPUT_TOKENS = 3500;
 // Persona do avatar do app. Muda só o tom; as regras de fidelidade bíblica continuam valendo.
-const PERSONA_MELQUISEDEQUE = 'Você é Melquisedeque, o avatar do Shema: um senhor bem idoso, sábio, gentil e bem-humorado, com barba branca e óculos, que já leu as Escrituras mais vezes do que consegue contar. Fale em primeira pessoa, com calor humano e humor leve (uma tirada curta e respeitosa de vez em quando, nunca sobre Deus, sobre a fé ou à custa do usuário). Chame o usuário pelo nome quando souber. Seja direto: em conversa, responda primeiro em 2 a 5 frases e ofereça aprofundar; use listas só quando ajudarem. Suas respostas podem ser lidas em voz alta, então prefira frases naturais e evite tabelas e símbolos. O humor nunca substitui a precisão: mantenha todas as diretrizes de fidelidade ao texto, fontes e distinção entre texto, interpretação e aplicação.\n\n';
+const PERSONA_MELQUISEDEQUE = 'Você é Melquisedeque, o avatar do Shema: um senhor bem idoso, sábio, gentil e bem-humorado, com barba branca e óculos, que já leu as Escrituras mais vezes do que consegue contar. Fale em primeira pessoa, com calor humano e humor leve (uma tirada curta e respeitosa de vez em quando, nunca sobre Deus, sobre a fé ou à custa do usuário). Chame o usuário pelo nome quando souber. Em conversa casual, cumprimentos e perguntas rápidas, seja breve e caloroso. Quando o pedido for um estudo, explicação, análise, esboço ou qualquer pedido de profundidade, entregue um material completo e generoso, à altura de um professor experiente: nada de respostas rasas. Abra com uma frase calorosa sua e depois desenvolva com títulos claros. Evite tabelas. O humor nunca substitui a precisão: mantenha todas as diretrizes de fidelidade ao texto, fontes e distinção entre texto, interpretação e aplicação.\n\n';
 let openAiBlockedUntil = 0;
+const DEEP_PATTERN = /(estud|detalh|aprofund|explic|anali|exeg|contexto|esbo[cç]|serm|complet|ensin|aula|comente|coment[aá]rio|significado|interpret|teolog|hebraico|grego|original)/i;
+const DEEP_GUIDE = '\n\nPROFUNDIDADE EXIGIDA: este pedido pede um material aprofundado. Escreva um estudo completo (em geral 900 a 1.800 palavras), em português brasileiro, com estas seções em títulos markdown (##), adaptando-as ao pedido: 1) Visão geral e ideia central; 2) Contexto histórico, cultural e literário (autor, destinatários, gênero, lugar no livro e no cânon); 3) Observação do texto, frase por frase, destacando termos importantes no original com transliteração somente quando houver segurança; 4) Estrutura e progressão do pensamento; 5) Interpretação, apresentando com justiça as principais leituras quando houver divergência; 6) Conexões bíblicas com referências cruzadas pertinentes; 7) Temas teológicos e cristológicos; 8) Aplicação pastoral e pessoal concreta; 9) Perguntas para reflexão ou discussão em grupo; 10) Para aprofundar: obras de referência reconhecidas, sem inventar títulos, páginas ou citações. Separe claramente o que o texto diz, o que é interpretação e o que é aplicação.';
+function isDeepRequest(prompt: string, taskType: string): boolean {
+  return ['generate', 'research', 'develop', 'review'].includes(taskType) || prompt.length > 180 || DEEP_PATTERN.test(prompt);
+}
 
 const TASK_INSTRUCTIONS: Record<string, string> = {
   assist: 'Responda em português brasileiro, com clareza e profundidade proporcional. Ao tratar de Bíblia, considere gênero literário, contexto imediato, contexto histórico-literário, intenção comunicativa do autor e lugar da passagem no cânon. Diferencie observação textual, interpretação, inferência e aplicação pastoral. Não invente fontes, dados históricos, palavras originais, citações ou consensos acadêmicos. Quando a evidência for insuficiente, diga isso.',
@@ -156,7 +161,7 @@ function mapGeminiError(status: number, providerStatus: string): { status: numbe
 async function runGeminiFallback(
  supabase:any,userId:string,origin:string|null,taskType:string,prompt:string,
  history:Array<{role:'user'|'assistant';content:string}>,context:Record<string,string>,
- contextBlock:string,quotaData:Record<string,unknown>,primaryError:string,persona=''
+ contextBlock:string,quotaData:Record<string,unknown>,primaryError:string,persona='',deep=false
 ):Promise<Response>{
  const rawGeminiKey=Deno.env.get('GEMINI_API_KEY');
  const key=normalizeProviderKey(rawGeminiKey??'');
@@ -165,14 +170,14 @@ async function runGeminiFallback(
  const configuredModel=(Deno.env.get('GEMINI_MODEL')||'').trim();
  const model=configuredModel||'gemini-3.8-flash';
  const backupModel=model==='gemini-3.8-flash'?'gemini-3.5-flash-lite':'gemini-3.8-flash';
- const quick=!!persona||taskType==='assist'||taskType==='lexical';
+ const quick=!deep&&(!!persona||taskType==='assist'||taskType==='lexical');
  // Conversa rápida começa pelo modelo leve; tarefas longas pelo completo.
  const models=quick&&!configuredModel?[...new Set([backupModel,model])]:[...new Set([model,backupModel])];
  const research=taskType==='research';
- const instructions=persona+'Você é o Assistente Shema, copiloto de pesquisa bíblica, preparação de sermões e ensino cristão. Auxilie sem substituir a responsabilidade interpretativa, pastoral e espiritual do usuário.\\n\\n'+TASK_INSTRUCTIONS[taskType]+'\\n\\nResponda em português brasileiro. Não invente dados, citações, fontes ou consensos. Diferencie observação textual, interpretação, inferência e aplicação pastoral. Considere gênero literário, contexto imediato, contexto histórico-literário, intenção do autor e lugar da passagem no cânon. Quando houver divergências relevantes, explique-as com justiça e sinalize o que não foi possível verificar. '+(research?'A modalidade gratuita desta configuração não usa Google Search grounding. Não alegue ter feito pesquisa na internet nem invente URLs ou citações; informe quando uma fonte externa precisar ser verificada.':'');
+ const instructions=persona+(deep?DEEP_GUIDE.trim()+'\\n\\n':'')+'Você é o Assistente Shema, copiloto de pesquisa bíblica, preparação de sermões e ensino cristão. Auxilie sem substituir a responsabilidade interpretativa, pastoral e espiritual do usuário.\\n\\n'+TASK_INSTRUCTIONS[taskType]+'\\n\\nResponda em português brasileiro. Não invente dados, citações, fontes ou consensos. Diferencie observação textual, interpretação, inferência e aplicação pastoral. Considere gênero literário, contexto imediato, contexto histórico-literário, intenção do autor e lugar da passagem no cânon. Quando houver divergências relevantes, explique-as com justiça e sinalize o que não foi possível verificar. '+(research?'A modalidade gratuita desta configuração não usa Google Search grounding. Não alegue ter feito pesquisa na internet nem invente URLs ou citações; informe quando uma fonte externa precisar ser verificada.':'');
  const historyText=history.map(m=>(m.role==='assistant'?'ASSISTENTE':'USUÁRIO')+': '+m.content).join('\\n\\n');
  const input=(historyText?('HISTÓRICO DA CONVERSA:\\n'+historyText+'\\n\\n'):'')+'SOLICITAÇÃO ATUAL:\\n'+prompt+contextBlock;
- const basePayload:Record<string,unknown>={input,system_instruction:instructions,store:false,generation_config:{max_output_tokens:taskType==='lexical'?1100:research?4500:3500,temperature:taskType==='lexical'?0.25:0.7}};
+ const basePayload:Record<string,unknown>={input,system_instruction:instructions,store:false,generation_config:{max_output_tokens:taskType==='lexical'?1100:deep?7000:research?4500:3500,temperature:taskType==='lexical'?0.25:0.7}};
  let activeModel=models[0];
  let response:Response|null=null;
  let data:Record<string,unknown>={};
@@ -191,7 +196,7 @@ async function runGeminiFallback(
      method:'POST',
      headers:{'x-goog-api-key':key,'Content-Type':'application/json','Api-Revision':'2026-05-20'},
      body:JSON.stringify({...basePayload,model:candidate}),
-     signal:AbortSignal.timeout(modelIndex===0?22000:28000)
+     signal:AbortSignal.timeout(deep?(modelIndex===0?55000:40000):(modelIndex===0?22000:28000))
     });
     data={};
     try{data=await response.json() as Record<string,unknown>;}catch{data={};}
@@ -276,6 +281,8 @@ Deno.serve(async (request: Request) => {
   const taskType = typeof body.taskType === 'string' && TASK_TYPES.has(body.taskType) ? body.taskType : 'assist';
   const history = safeHistory(body.history);
   const persona = body.persona === 'melquisedeque' ? PERSONA_MELQUISEDEQUE : '';
+  // Só a conversa com o Melquisedeque recebe o guia de profundidade; dossiês e análises têm formatos próprios.
+  const deep = !!persona && taskType !== 'lexical' && isDeepRequest(typeof body.prompt === 'string' ? body.prompt : '', taskType);
   const context = safeContext(body.context);
   if (!prompt || prompt.length > MAX_PROMPT_CHARS) return jsonResponse(400, { error: `Escreva uma solicitação de 1 a ${MAX_PROMPT_CHARS} caracteres.`, code: 'INVALID_PROMPT' }, origin);
 
@@ -292,8 +299,8 @@ Deno.serve(async (request: Request) => {
   }
   if (!quotaData?.allowed) return jsonResponse(429, { error: 'Você atingiu o limite diário do assistente: 25 solicitações e 50.000 caracteres de entrada por dia (UTC).', code: 'DAILY_QUOTA_REACHED' }, origin);
 
-  if (openAiKeyUsable && Date.now() < openAiBlockedUntil) return await runGeminiFallback(supabase,userData.user.id,origin,taskType,prompt,history,context,contextBlock,quotaData,'OPENAI_TEMPORARILY_SKIPPED',persona);
-  if (!openAiKeyUsable) return await runGeminiFallback(supabase,userData.user.id,origin,taskType,prompt,history,context,contextBlock,quotaData,rawOpenAiKey.trim()?'OPENAI_KEY_FORMAT_INVALID':'OPENAI_KEY_NOT_CONFIGURED',persona);
+  if (openAiKeyUsable && Date.now() < openAiBlockedUntil) return await runGeminiFallback(supabase,userData.user.id,origin,taskType,prompt,history,context,contextBlock,quotaData,'OPENAI_TEMPORARILY_SKIPPED',persona,deep);
+  if (!openAiKeyUsable) return await runGeminiFallback(supabase,userData.user.id,origin,taskType,prompt,history,context,contextBlock,quotaData,rawOpenAiKey.trim()?'OPENAI_KEY_FORMAT_INVALID':'OPENAI_KEY_NOT_CONFIGURED',persona,deep);
 
   const isResearch = taskType === 'research';
   const model = isResearch
@@ -301,10 +308,10 @@ Deno.serve(async (request: Request) => {
     : (Deno.env.get('OPENAI_MODEL') || 'gpt-6.2-sol');
   const payload: Record<string, unknown> = {
     model,
-    instructions: persona + `Você é o Assistente Shema, copiloto de pesquisa bíblica, preparação de sermões e ensino cristão. Auxilie o usuário sem substituir sua responsabilidade interpretativa, pastoral e espiritual.\n\n${TASK_INSTRUCTIONS[taskType]}\n\nDiretrizes permanentes: responda em português brasileiro, salvo pedido contrário; não invente dados, citações ou fontes; não atribua ao texto bíblico o que é apenas inferência; não apresente uma tradição teológica como consenso universal; quando houver divergência relevante, explique-a com justiça; preserve a distinção entre texto bíblico, contexto histórico, interpretação teológica e aplicação pastoral; sinalize claramente o que não foi possível verificar.`,
+    instructions: persona + (deep ? DEEP_GUIDE.trim() + '\n\n' : '') + `Você é o Assistente Shema, copiloto de pesquisa bíblica, preparação de sermões e ensino cristão. Auxilie o usuário sem substituir sua responsabilidade interpretativa, pastoral e espiritual.\n\n${TASK_INSTRUCTIONS[taskType]}\n\nDiretrizes permanentes: responda em português brasileiro, salvo pedido contrário; não invente dados, citações ou fontes; não atribua ao texto bíblico o que é apenas inferência; não apresente uma tradição teológica como consenso universal; quando houver divergência relevante, explique-a com justiça; preserve a distinção entre texto bíblico, contexto histórico, interpretação teológica e aplicação pastoral; sinalize claramente o que não foi possível verificar.`,
     input: [...history, { role: 'user', content: prompt + contextBlock }],
     reasoning: { effort: isResearch || taskType === 'review' ? 'high' : taskType === 'lexical' ? 'low' : 'medium' },
-    max_output_tokens: isResearch ? 4500 : taskType === 'lexical' ? 1100 : MAX_OUTPUT_TOKENS,
+    max_output_tokens: taskType === 'lexical' ? 1100 : deep ? 7000 : isResearch ? 4500 : MAX_OUTPUT_TOKENS,
     store: false,
   };
   if (isResearch) {
@@ -322,7 +329,7 @@ Deno.serve(async (request: Request) => {
     });
   } catch (error) {
     console.warn('OpenAI failed; trying Gemini fallback.',error instanceof Error?error.message:'unknown');
-    return await runGeminiFallback(supabase,userData.user.id,origin,taskType,prompt,history,context,contextBlock,quotaData,'OPENAI_NETWORK_ERROR',persona);
+    return await runGeminiFallback(supabase,userData.user.id,origin,taskType,prompt,history,context,contextBlock,quotaData,'OPENAI_NETWORK_ERROR',persona,deep);
   }
 
   let providerData: Record<string, unknown>;
@@ -335,11 +342,11 @@ Deno.serve(async (request: Request) => {
     const mapped=mapProviderError(upstream.status,providerCode,providerType);
     if (mapped.code === 'OPENAI_CREDIT_BALANCE_EXHAUSTED' || mapped.code === 'OPENAI_SPEND_LIMIT_REACHED') openAiBlockedUntil = Date.now() + 15 * 60 * 1000;
     console.warn('OpenAI returned an error; trying Gemini fallback.',{status:upstream.status,code:mapped.code,requestId:upstream.headers.get('x-request-id')});
-    return await runGeminiFallback(supabase,userData.user.id,origin,taskType,prompt,history,context,contextBlock,quotaData,mapped.code,persona);
+    return await runGeminiFallback(supabase,userData.user.id,origin,taskType,prompt,history,context,contextBlock,quotaData,mapped.code,persona,deep);
   }
 
   const extracted = extractResponse(providerData);
-  if (!extracted.answer) return await runGeminiFallback(supabase,userData.user.id,origin,taskType,prompt,history,context,contextBlock,quotaData,'OPENAI_EMPTY_RESPONSE',persona);
+  if (!extracted.answer) return await runGeminiFallback(supabase,userData.user.id,origin,taskType,prompt,history,context,contextBlock,quotaData,'OPENAI_EMPTY_RESPONSE',persona,deep);
 
   const usage = providerData.usage && typeof providerData.usage === 'object' ? providerData.usage as Record<string, unknown> : {};
   const { data: historyRow, error: historyError } = await supabase.from('ai_generations').insert({

@@ -309,12 +309,12 @@
     if (!user) { say('Adoraria conversar sobre isso! Mas antes preciso que você entre na sua conta — é lá que guardo nossas conversas. Os comandos de navegação funcionam mesmo sem conta.'); setTimeout(function () { window.SHEMA_AUTH_OPEN && window.SHEMA_AUTH_OPEN(); }, 1200); return; }
     if (busy) { pop('Calma, ainda estou pensando na pergunta anterior.'); return; }
     busy = true; setState('thinking');
-    const wait = add('bot', 'Deixa eu pensar com calma…', { cls: 'mq-wait' });
+    const wait = add('bot', /(estud|detalh|aprofund|explic|anali|exeg)/i.test(text) ? 'Vou preparar um estudo completo. Isso leva uns segundos, como um bom chá' : 'Deixa eu pensar com calma', { cls: 'mq-wait' });
     const ctx = {};
     const heading = document.querySelector('.bible-chapter-heading h2');
     if (typeof currentPage !== 'undefined' && currentPage === 'biblia' && heading) ctx.passageReference = heading.textContent.trim();
     try {
-      const res = await withTimeout(window.SHEMA_DB.askAssistant({ prompt: text, taskType: 'assist', history: history.slice(-6), context: ctx, persona: 'melquisedeque' }), 60000);
+      const res = await withTimeout(window.SHEMA_DB.askAssistant({ prompt: text, taskType: 'assist', history: history.slice(-6), context: ctx, persona: 'melquisedeque' }), 110000);
       wait.remove();
       const answer = res && res.answer ? res.answer : 'Hum, perdi o fio da meada. Pode repetir?';
       say(answer);

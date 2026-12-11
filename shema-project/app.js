@@ -628,7 +628,7 @@ async function sendAssistantMessage(e){
  assistantBusy=true;
  if(area)area.scrollTop=area.scrollHeight;
  try{
-  const result=await Promise.race([window.SHEMA_DB.askAssistant({prompt,taskType,history:assistantHistory.slice(0,-1),persona:'melquisedeque'}),new Promise((_,reject)=>setTimeout(()=>reject(new Error('O serviço de IA demorou demais para responder. Tente novamente em instantes.')),taskType==='research'?120000:65000))]);
+  const result=await Promise.race([window.SHEMA_DB.askAssistant({prompt,taskType,history:assistantHistory.slice(0,-1),persona:'melquisedeque'}),new Promise((_,reject)=>setTimeout(()=>reject(new Error('O serviço de IA demorou demais para responder. Tente novamente em instantes.')),taskType==='research'?120000:110000))]);
   assistantHistory.push({role:'assistant',content:result.answer});
   assistantHistory=assistantHistory.slice(-8);
   const citations=Array.isArray(result.citations)?result.citations:[];
