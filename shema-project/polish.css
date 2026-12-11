@@ -19,16 +19,16 @@ body{font-synthesis:none;-webkit-font-smoothing:antialiased;text-rendering:optim
 .field,.textarea,select,input{accent-color:var(--forest)}
 .field-label{line-height:1.4}
 .field::placeholder,textarea::placeholder{color:#9aa69a}
-:where(.panel,.surface,.modal,.sermon-card,.library-tile,.analysis-card) :where(h2,h3,h4){overflow-wrap:anywhere}
-:where(.panel,.surface,.modal) :where(p,small){text-wrap:pretty}
-:where(.panel,.surface,.modal) :where(img,svg,video,canvas){max-width:100%}
+:where(.panel,.surface,.shema-modal,.sermon-card,.library-tile,.analysis-card) :where(h2,h3,h4){overflow-wrap:anywhere}
+:where(.panel,.surface,.shema-modal) :where(p,small){text-wrap:pretty}
+:where(.panel,.surface,.shema-modal) :where(img,svg,video,canvas){max-width:100%}
 :where(button,a,input,select,textarea,[tabindex]):focus-visible{outline:3px solid var(--shema-focus);outline-offset:3px}
 button:disabled{cursor:not-allowed}
 .text-link{min-height:32px;padding:6px 8px;border-radius:8px}
 .text-link:hover{background:#eff5e8}
 .status-badge{max-width:100%;overflow-wrap:anywhere}
 .empty-state{line-height:1.7}
-.modal{overscroll-behavior:contain}
+.shema-modal{overscroll-behavior:contain}
 .modal-head{gap:14px}
 .modal-head>div{min-width:0}
 .modal-head h2{overflow-wrap:anywhere}
@@ -111,7 +111,7 @@ button:disabled{cursor:not-allowed}
   .scripture-toolbar{align-items:flex-start;flex-direction:column;gap:10px}
   .scripture-toolbar select{max-width:100%}
   .modal-backdrop{padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
-  .modal{padding:17px;border-radius:18px;max-height:calc(94dvh - env(safe-area-inset-bottom))}
+  .shema-modal{padding:17px;border-radius:18px;max-height:calc(94dvh - env(safe-area-inset-bottom))}
   .modal-actions{display:grid;grid-template-columns:1fr}
   .modal-actions .btn{width:100%;min-width:0}
   .mobile-footer{display:flex;justify-content:space-around;gap:2px;padding:7px 4px calc(7px + env(safe-area-inset-bottom));min-height:64px}
