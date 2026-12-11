@@ -525,3 +525,29 @@ html body .mobile-menu{background:rgba(255,255,255,.8)!important;border-radius:9
   .aur-band-item strong{font-size:36px}
   .aur-band-item h3{font-size:14px!important}
 }
+
+/* Painel de notificações */
+.aur-notify{position:fixed;z-index:1500;max-height:min(70vh,560px);overflow:auto;border-radius:26px;padding:18px;
+  background:linear-gradient(160deg,rgba(255,255,255,.97),rgba(238,246,249,.95));border:1px solid #fff;
+  box-shadow:0 40px 90px -36px rgba(4,32,42,.55),0 1px 0 #fff inset;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  opacity:0;transform:translateY(-8px) scale(.98);transform-origin:top right;transition:opacity .35s var(--a-ease),transform .45s var(--a-ease)}
+.aur-notify.is-open{opacity:1;transform:none}
+.aur-notify header{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:2px 4px 12px;border-bottom:1px solid var(--a-line)}
+.aur-notify header h3{margin:2px 0 0!important;font-size:24px!important;font-weight:300!important;letter-spacing:-.03em}
+.aur-notify header small{color:var(--a-muted);font-size:12px}
+.aur-notify ul{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
+.aur-notify li{animation:aurViewIn .5s var(--a-ease) both;animation-delay:calc(var(--i)*50ms)}
+.aur-notify li button{all:unset;box-sizing:border-box;cursor:pointer;width:100%;display:grid;grid-template-columns:40px 1fr auto;gap:12px;align-items:start;padding:12px;border-radius:18px;transition:background .3s}
+.aur-notify li button:hover,.aur-notify li button:focus-visible{background:rgba(121,170,191,.14)}
+.aur-n-ico{width:40px;height:40px;border-radius:14px;display:grid;place-items:center;font-size:16px}
+.aur-n-ico.ink{background:var(--a-ink);color:var(--a-glow)}
+.aur-n-ico.sky{background:rgba(121,170,191,.22);color:var(--a-ink-3)}
+.aur-n-ico.gold{background:rgba(200,164,100,.2);color:#7a5a24}
+.aur-n-body{display:flex;flex-direction:column;gap:3px;min-width:0}
+.aur-n-body strong{font-size:14px;font-weight:600;color:var(--a-text)}
+.aur-n-body small{font-size:12.5px;line-height:1.45;color:var(--a-muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.aur-n-body em{font-style:normal;font-size:12px;font-weight:600;color:var(--a-teal);margin-top:2px}
+.aur-n-dot{width:8px;height:8px;border-radius:50%;background:var(--a-teal);margin-top:6px;box-shadow:0 0 0 4px rgba(43,122,143,.15)}
+html body .notification-button{position:relative}
+html body .notification-button[aria-expanded="true"]{background:var(--a-ink)!important;border-color:var(--a-ink)!important}
+html body .notification-button[aria-expanded="true"] svg{stroke:#fff!important}

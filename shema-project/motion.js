@@ -87,6 +87,18 @@
     splitTitles(root);
   }
 
+  /* Conteúdo redesenhado dentro da mesma tela (marcações, filtros, respostas)
+     aparece na hora: só a troca de tela tem animação de entrada. */
+  function settle(root) {
+    root.querySelectorAll('[data-reveal]:not(.is-in)').forEach(function (el) {
+      if (reduce || !io) { el.classList.add('is-in'); return; }
+      const r = el.getBoundingClientRect();
+      if (r.top < innerHeight && r.bottom > 0 && !el.closest('.aur-enter-pending')) el.classList.add('is-in');
+      else io.observe(el);
+    });
+    root.querySelectorAll('[data-count]:not([data-counted])').forEach(function (el) { if (reduce || !io) countUp(el); });
+  }
+
   /* ---------- Envolve renderPage ---------- */
   const original = window.renderPage;
   if (typeof original === 'function') {
@@ -133,9 +145,19 @@
     let pending = 0;
     new MutationObserver(function () {
       if (pending) return;
-      pending = requestAnimationFrame(function () { pending = 0; enhance(view); });
+      pending = requestAnimationFrame(function () { pending = 0; settle(view); });
     }).observe(view, { childList: true, subtree: true });
   }
+
+  /* ---------- Clique fora só fecha se começou fora (seleção de texto não fecha) ---------- */
+  let downTarget = null;
+  document.addEventListener('pointerdown', function (e) { downTarget = e.target; }, true);
+  document.addEventListener('click', function (e) {
+    const t = e.target;
+    if (t && t.classList && (t.classList.contains('modal-backdrop') || t.classList.contains('research-overlay')) && downTarget !== t) {
+      e.stopImmediatePropagation(); e.preventDefault();
+    }
+  }, true);
 
   /* ---------- Esc fecha o modal aberto mais acima ---------- */
   document.addEventListener('keydown', function (e) {
