@@ -82,3 +82,5 @@
 .mq-page-hero .mq-face{width:96px;height:96px;border-radius:50%;box-shadow:0 22px 44px -20px rgba(4,32,42,.7)}
 .mq-page-hero h1{margin:0!important}
 .mq-page-hero p{margin:6px 0 0;color:var(--a-muted,#5a717b)}
+html body .page-heading.mq-page-hero{justify-content:flex-start!important;align-items:center!important}
+html body .page-heading.mq-page-hero > div{margin-left:0!important;flex:0 1 auto}
