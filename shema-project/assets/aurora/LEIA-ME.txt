@@ -1,0 +1,16 @@
+Imagens do visual Aurora
+========================
+Coloque aqui as fotos geradas no ChatGPT com estes nomes exatos (JPG).
+Enquanto um arquivo não existir, o app usa automaticamente uma foto de reserva.
+
+hero.jpg              Tela inicial, bloco principal (16:9, objeto à direita, lado esquerdo limpo)
+verse.jpg             Versículo do dia (paisagem serena, retrato ou quadrado)
+module-bible.jpg      Bloco "Bíblia" (vertical)
+module-study.jpg      Bloco "Laboratório bíblico" (horizontal largo)
+module-sermon.jpg     Bloco "Sermões"
+module-library.jpg    Bloco "Biblioteca"
+module-assistant.jpg  Bloco "Assistente"
+module-teaching.jpg   Bloco "Ensino"
+recent-1.jpg, recent-2.jpg, recent-3.jpg   Miniaturas de "Mensagens recentes"
+
+Dica: exporte com ~1600 px de largura e qualidade 80% para manter o app leve.
