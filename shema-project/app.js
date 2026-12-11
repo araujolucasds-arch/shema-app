@@ -170,7 +170,11 @@ function renderHome(){
  const records=diaryRecords(),devotionals=records.filter(function(x){return (x.researchData||x.research_data||{}).shemaKind==='devotional_entry'}).length,prayers=records.filter(function(x){return (x.researchData||x.research_data||{}).shemaKind==='prayer_entry'}).length,readings=records.filter(function(x){return (x.researchData||x.research_data||{}).shemaKind==='reading_entry'}).length;
  const hour=new Date().getHours(),salutation=hour<5?'Boa madrugada':hour<12?'Bom dia':hour<18?'Boa tarde':'Boa noite';
  const who=activeUser?escapeHTML(userDisplayName()):'';
- const heroTitle=latestStudy?escapeHTML(latestStudy.title):'Ouça.<br>Estude.<br>Proclame.';
+ const rawStudyTitle=latestStudy?String(latestStudy.title||'').replace(/\s+/g,' ').trim():'';
+ const studyRefLabel=latestStudy?String(latestStudy.passage_reference||latestStudy.passageReference||'').trim():'';
+ const shortStudyTitle=rawStudyTitle.length>64?(studyRefLabel?'Estudo de '+studyRefLabel:rawStudyTitle.slice(0,62).replace(/\s+\S*$/,'')+'…'):rawStudyTitle;
+ const heroTitle=latestStudy?escapeHTML(shortStudyTitle||'Seu estudo mais recente'):'Ouça.<br>Estude.<br>Proclame.';
+ const heroTitleSize=!latestStudy?'':shortStudyTitle.length>40?' is-long':shortStudyTitle.length>22?' is-medium':'';
  const heroText=latestStudy?'Continue de onde parou em '+escapeHTML(latestStudy.passage_reference||latestStudy.passageReference||'sua pesquisa')+'.':'Investigue o texto com calma, organize o que aprende e transforme estudo em mensagem.';
  const studyAction=latestStudy?'<button class="btn btn-primary aur-btn" data-action="open-study" data-id="'+escapeHTML(latestStudy.id)+'">Continuar estudo <span class="aur-btn-arrow">'+svg('arrow')+'</span></button>':'<button class="btn btn-primary aur-btn" data-page="estudo">Iniciar estudo <span class="aur-btn-arrow">'+svg('arrow')+'</span></button>';
  const upcoming=activeUser?cloudEvents.filter(function(e){return new Date(e.starts_at)>=new Date()}).sort(function(a,b){return new Date(a.starts_at)-new Date(b.starts_at)}).slice(0,3):[];
@@ -196,7 +200,7 @@ function renderHome(){
   '<div class="aur-hero-word" aria-hidden="true" data-parallax="-0.08"><span lang="he">שְׁמַע</span><span>shema</span></div>'+
   '<div class="aur-hero-card" data-reveal>'+
    '<span class="aur-kicker">/ '+salutation+(who?', '+who:'')+' /</span>'+
-   '<h1 class="aur-hero-title" data-split>'+heroTitle+'</h1>'+
+   '<h1 class="aur-hero-title'+heroTitleSize+'" data-split title="'+escapeHTML(rawStudyTitle)+'">'+heroTitle+'</h1>'+
    '<span class="aur-rule"></span>'+
    '<p>'+heroText+'</p>'+
    '<div class="aur-hero-actions">'+studyAction+'<button class="aur-round" data-page="biblia" aria-label="Abrir a Bíblia">'+svg('book')+'</button><span class="aur-hero-hint">Abrir a Bíblia</span></div>'+

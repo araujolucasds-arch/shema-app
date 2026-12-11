@@ -553,3 +553,8 @@ html body .mobile-menu{background:rgba(255,255,255,.8)!important;border-radius:9
 html body .notification-button{position:relative}
 html body .notification-button[aria-expanded="true"]{background:var(--a-ink)!important;border-color:var(--a-ink)!important}
 html body .notification-button[aria-expanded="true"] svg{stroke:#fff!important}
+/* Título do herói nunca vaza do cartão */
+.aur-hero-card{overflow:hidden}
+.aur-hero-title{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden;overflow-wrap:anywhere;flex-shrink:1;min-height:0}
+.aur-hero-title.is-medium{font-size:clamp(32px,3.4vw,46px)!important;-webkit-line-clamp:3}
+.aur-hero-title.is-long{font-size:clamp(26px,2.5vw,34px)!important;line-height:1.08!important;letter-spacing:-.035em!important;-webkit-line-clamp:3}

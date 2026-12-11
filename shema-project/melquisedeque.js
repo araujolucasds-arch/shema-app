@@ -379,6 +379,7 @@
     try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); }
     catch (_) { pop('Preciso da permissão do microfone para ouvir você.', 7000); return; }
     const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    try { if (ctx.state === 'suspended') await ctx.resume(); } catch (_) {}
     const src = ctx.createMediaStreamSource(stream);
     const proc = ctx.createScriptProcessor(4096, 1, 1);
     const chunks = []; let speech = 0, silence = 0, heard = false, stopped = false;
@@ -483,7 +484,8 @@
     if (!panel.hidden) return;
     const today = new Date().toDateString();
     if (prefs.greeted === today) return;
-    pop('Shalom' + (firstName() ? ', ' + firstName() : '') + '! Sou Melquisedeque. Clique em mim ou aperte Alt+M para falar.', 7000);
+    const touch = window.matchMedia && window.matchMedia('(hover: none)').matches;
+    pop('Shalom' + (firstName() ? ', ' + firstName() : '') + '! Sou Melquisedeque. ' + (touch ? 'Toque em mim para conversar.' : 'Clique em mim ou aperte Alt+M para falar.'), 7000);
   }, 3500);
   window.addEventListener('shema:auth-updated', function () { suggestions(); });
 
