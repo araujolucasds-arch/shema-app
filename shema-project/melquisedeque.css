@@ -1,0 +1,84 @@
+/* Melquisedeque — avatar flutuante */
+.mq{position:fixed;right:22px;bottom:22px;z-index:1400;font-family:var(--a-sans,Manrope,Inter,sans-serif);--mouth:0}
+.mq-avatar{all:unset;cursor:pointer;position:relative;display:block;width:78px;height:78px;border-radius:50%;
+  box-shadow:0 22px 44px -18px rgba(4,32,42,.7),0 0 0 4px rgba(255,255,255,.85);transition:transform .5s cubic-bezier(.22,1,.36,1);animation:mqFloat 5s ease-in-out infinite}
+.mq-avatar:hover{transform:translateY(-4px) scale(1.04)}
+.mq-avatar:focus-visible{outline:3px solid #79aabf;outline-offset:4px}
+.mq-avatar .mq-face{width:100%;height:100%;display:block;border-radius:50%}
+.mq-ring{position:absolute;inset:-6px;border-radius:50%;border:2px solid rgba(121,170,191,.0);pointer-events:none}
+.mq[data-state=listening] .mq-ring{border-color:#9fe6f4;animation:mqRing 1.2s ease-out infinite}
+.mq[data-state=thinking] .mq-ring{border-color:#c8a464;border-style:dashed;animation:mqSpin 3s linear infinite}
+.mq[data-state=speaking] .mq-ring{border-color:#79aabf;animation:mqRing 1.6s ease-out infinite}
+.mq-tag{position:absolute;right:88px;top:50%;transform:translateY(-50%) translateX(8px);white-space:nowrap;background:#04202a;color:#fff;font-size:12.5px;font-weight:600;
+  padding:7px 12px;border-radius:999px;opacity:0;pointer-events:none;transition:all .35s cubic-bezier(.22,1,.36,1)}
+.mq-avatar:hover .mq-tag{opacity:1;transform:translateY(-50%)}
+.mq.is-open .mq-tag{display:none}
+
+/* rosto vivo */
+.mq-face .mq-body{transform-origin:80px 150px;animation:mqBreath 4.6s ease-in-out infinite}
+.mq-face .mq-head{transform-origin:80px 110px;transform:rotate(var(--hx,0deg));transition:transform .6s cubic-bezier(.22,1,.36,1)}
+.mq-face .mq-pupil{transform:translate(var(--lx,0),var(--ly,0));transition:transform .25s ease-out}
+.mq-face .mq-eye{transform-box:fill-box;transform-origin:center;transition:transform .08s}
+.mq.mq-blink .mq-eye{transform:scaleY(.08)}
+.mq-face .mq-brows{transition:transform .4s cubic-bezier(.22,1,.36,1)}
+.mq[data-state=listening] .mq-brows{transform:translateY(-3px)}
+.mq[data-state=thinking] .mq-brows{transform:translateY(-2px) rotate(-2deg)}
+.mq[data-state=thinking] .mq-pupil{transform:translate(-2px,-2.4px)!important}
+.mq-face .mq-mouth{transform-box:fill-box;transform-origin:center top;transform:scaleY(calc(1 + var(--mouth) * 2.6));transition:transform .08s}
+.mq[data-state=idle] .mq-face .mq-mouth{transform:scaleY(1)}
+
+/* balão */
+.mq-bubble{position:absolute;right:0;bottom:92px;width:min(300px,calc(100vw - 40px));padding:14px 16px;border-radius:20px 20px 6px 20px;
+  background:#fff;color:#0a2731;font-size:13.5px;line-height:1.5;box-shadow:0 24px 50px -24px rgba(4,32,42,.55);border:1px solid rgba(6,40,52,.08);
+  opacity:0;transform:translateY(8px);transition:all .45s cubic-bezier(.22,1,.36,1)}
+.mq-bubble.show{opacity:1;transform:none}
+
+/* painel */
+.mq-panel{position:absolute;right:0;bottom:96px;width:min(400px,calc(100vw - 28px));height:min(600px,calc(100vh - 140px));display:flex;flex-direction:column;
+  border-radius:28px;overflow:hidden;background:linear-gradient(180deg,#f7fbfc,#eef5f7);border:1px solid #fff;
+  box-shadow:0 50px 100px -40px rgba(4,32,42,.6),0 1px 0 #fff inset;transform-origin:bottom right;animation:mqOpen .5s cubic-bezier(.22,1,.36,1)}
+.mq-head-bar{display:flex;align-items:center;gap:12px;padding:14px 14px 14px 16px;background:linear-gradient(135deg,#072d39,#04202a);color:#fff}
+.mq-mini{width:48px;height:48px;border-radius:50%;flex:none;box-shadow:0 0 0 2px rgba(255,255,255,.3)}
+.mq-mini .mq-face{width:100%;height:100%;display:block}
+.mq-title{flex:1;min-width:0;display:flex;flex-direction:column}
+.mq-title strong{font-size:16px;font-weight:600;letter-spacing:-.01em}
+.mq-status{font-size:12px;color:rgba(223,238,243,.7)}
+.mq[data-state=listening] .mq-status{color:#9fe6f4}
+.mq[data-state=thinking] .mq-status{color:#e7cf9c}
+.mq-icon{all:unset;cursor:pointer;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:14px;background:rgba(255,255,255,.1);transition:background .3s}
+.mq-icon:hover{background:rgba(255,255,255,.2)}
+.mq-log{flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:10px;scroll-behavior:smooth}
+.mq-msg{max-width:88%;padding:11px 14px;border-radius:18px;font-size:14px;line-height:1.55;animation:mqMsg .45s cubic-bezier(.22,1,.36,1) both;overflow-wrap:anywhere}
+.mq-msg p{margin:0 0 .5em}.mq-msg p:last-child{margin:0}
+.mq-msg.bot{align-self:flex-start;background:#fff;color:#0a2731;border:1px solid rgba(6,40,52,.08);border-bottom-left-radius:6px}
+.mq-msg.user{align-self:flex-end;background:#04202a;color:#fff;border-bottom-right-radius:6px}
+.mq-msg.mq-wait{color:#5a717b;font-style:italic}
+.mq-msg.mq-wait::after{content:'';display:inline-block;width:18px;text-align:left;animation:mqDots 1.2s steps(4) infinite}
+.mq-chips{display:flex;gap:6px;flex-wrap:wrap;padding:0 14px 10px}
+.mq-chips button{all:unset;cursor:pointer;font-size:12px;font-weight:600;color:#0d3d4c;padding:6px 11px;border-radius:999px;background:rgba(121,170,191,.18);transition:background .3s}
+.mq-chips button:hover{background:rgba(121,170,191,.32)}
+.mq-input{display:flex;align-items:center;gap:8px;padding:10px 12px 12px;border-top:1px solid rgba(6,40,52,.08);background:rgba(255,255,255,.7)}
+.mq-input input{flex:1;min-width:0;border:1px solid rgba(6,40,52,.14);border-radius:999px;padding:11px 14px;font:inherit;font-size:14px;background:#fff;color:#0a2731;outline:none}
+.mq-input input:focus{border-color:#79aabf;box-shadow:0 0 0 4px rgba(121,170,191,.18)}
+.mq-send,.mq-mic{all:unset;cursor:pointer;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;flex:none;background:#04202a;color:#fff;font-size:15px;transition:transform .3s}
+.mq-send:hover,.mq-mic:hover{transform:scale(1.06)}
+.mq-mic{background:#e6f1f5;color:#04202a;position:relative}
+.mq-mic span{width:12px;height:18px;border-radius:8px;border:2.4px solid currentColor;position:relative}
+.mq-mic span::after{content:'';position:absolute;left:50%;bottom:-8px;width:14px;height:7px;transform:translateX(-50%);border:2.4px solid currentColor;border-top:0;border-radius:0 0 10px 10px}
+.mq[data-state=listening] .mq-mic{background:#04202a;color:#9fe6f4;animation:mqPulse 1.2s infinite}
+
+@keyframes mqFloat{0%,100%{translate:0 0}50%{translate:0 -5px}}
+@keyframes mqBreath{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-1.2px) scale(1.008)}}
+@keyframes mqRing{0%{transform:scale(1);opacity:1}100%{transform:scale(1.35);opacity:0}}
+@keyframes mqSpin{to{transform:rotate(360deg)}}
+@keyframes mqOpen{from{opacity:0;transform:translateY(16px) scale(.94)}to{opacity:1;transform:none}}
+@keyframes mqMsg{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes mqPulse{0%{box-shadow:0 0 0 0 rgba(159,230,244,.6)}100%{box-shadow:0 0 0 14px rgba(159,230,244,0)}}
+@keyframes mqDots{0%{content:''}25%{content:'.'}50%{content:'..'}75%{content:'...'}}
+@media (max-width:820px){.mq{right:14px;bottom:92px}.mq-avatar{width:62px;height:62px}.mq-panel{bottom:76px;height:min(560px,calc(100vh - 200px))}.mq-bubble{bottom:74px}}
+@media (prefers-reduced-motion:reduce){.mq *,.mq{animation:none!important}}
+/* página do assistente com o rosto do Melquisedeque */
+.mq-page-hero{display:flex;align-items:center;gap:22px;margin:6px 0 22px}
+.mq-page-hero .mq-face{width:96px;height:96px;border-radius:50%;box-shadow:0 22px 44px -20px rgba(4,32,42,.7)}
+.mq-page-hero h1{margin:0!important}
+.mq-page-hero p{margin:6px 0 0;color:var(--a-muted,#5a717b)}
