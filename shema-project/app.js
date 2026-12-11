@@ -172,7 +172,7 @@ function renderHome(){
  const who=activeUser?escapeHTML(userDisplayName()):'';
  const rawStudyTitle=latestStudy?String(latestStudy.title||'').replace(/\s+/g,' ').trim():'';
  const studyRefLabel=latestStudy?String(latestStudy.passage_reference||latestStudy.passageReference||'').trim():'';
- const shortStudyTitle=rawStudyTitle.length>64?(studyRefLabel?'Estudo de '+studyRefLabel:rawStudyTitle.slice(0,62).replace(/\s+\S*$/,'')+'…'):rawStudyTitle;
+ const shortStudyTitle=rawStudyTitle.length>64?(studyRefLabel?'Estudo de '+studyRefLabel:'Seu estudo mais recente'):rawStudyTitle;
  const heroTitle=latestStudy?escapeHTML(shortStudyTitle||'Seu estudo mais recente'):'Ouça.<br>Estude.<br>Proclame.';
  const heroTitleSize=!latestStudy?'':shortStudyTitle.length>40?' is-long':shortStudyTitle.length>22?' is-medium':'';
  const heroText=latestStudy?'Continue de onde parou em '+escapeHTML(latestStudy.passage_reference||latestStudy.passageReference||'sua pesquisa')+'.':'Investigue o texto com calma, organize o que aprende e transforme estudo em mensagem.';
@@ -281,10 +281,15 @@ function ensureAiSaveModal(){
 function openAiSaveModal(content){
  if(!activeUser||!window.SHEMA_DB?.configured){toast('Entre na sua conta para salvar materiais na Biblioteca.');window.SHEMA_AUTH_OPEN?.();return;}
  ensureAiSaveModal();aiMaterialDraft=String(content||'').trim();
- const first=aiMaterialDraft.split(/\r?\n/).map(x=>x.replace(/^#+\s*/, '').trim()).find(Boolean)||'Novo material';
- document.getElementById('aiSaveName').value=first.replace(/[*_]/g,'').slice(0,180);
- const ref=aiMaterialDraft.match(/(?:passagem|texto bíblico|referência)\s*[:—-]\s*([^\n.]+)/i);
- document.getElementById('aiSaveReference').value=ref?.[1]?.trim()||'';
+ const labelled=aiMaterialDraft.match(/(?:passagem|texto bíblico|referência)\s*[:—-]\s*([^\n.]+)/i);
+ const bibleRef=aiMaterialDraft.match(/(?<![\p{L}\d])((?:[1-3]\s?)?(?:Gênesis|Êxodo|Levítico|Números|Deuteronômio|Josué|Juízes|Rute|Samuel|Reis|Crônicas|Esdras|Neemias|Ester|Jó|Salmos?|Provérbios|Eclesiastes|Cantares|Isaías|Jeremias|Lamentações|Ezequiel|Daniel|Oséias|Joel|Amós|Obadias|Jonas|Miquéias|Naum|Habacuque|Sofonias|Ageu|Zacarias|Malaquias|Mateus|Marcos|Lucas|João|Atos|Romanos|Coríntios|Gálatas|Efésios|Filipenses|Colossenses|Tessalonicenses|Timóteo|Tito|Filemom|Hebreus|Tiago|Pedro|Judas|Apocalipse)\s+\d{1,3}(?::\d{1,3}(?:[-–]\d{1,3})?)?)/u);
+ const reference=(labelled?.[1]||bibleRef?.[1]||'').trim();
+ // Título: "Estudo de <passagem>" quando houver; senão o primeiro título (##) da resposta; senão a primeira frase curta.
+ const heading=(aiMaterialDraft.match(/^#{1,3}\s+(.+)$/m)||[])[1];
+ const firstSentence=(aiMaterialDraft.split(/\r?\n/).map(x=>x.trim()).find(Boolean)||'').split(/(?<=[.!?])\s/)[0];
+ const suggested=reference?'Estudo de '+reference:(heading||firstSentence||'Novo material');
+ document.getElementById('aiSaveName').value=suggested.replace(/[*_#]/g,'').trim().slice(0,90);
+ document.getElementById('aiSaveReference').value=reference;
  document.getElementById('aiSaveContent').value=aiMaterialDraft;
  document.getElementById('aiSaveKind').value='study';
  document.getElementById('aiSaveBackdrop').hidden=false;
