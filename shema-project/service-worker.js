@@ -1,6 +1,6 @@
-const CACHE='shema-static-v68';
+const CACHE='shema-static-v69';
 const ASSETS=[
- './','./index.html','./styles.css','./polish.css','./glass-ui.css','./rise-design-system.css','./exegesis.css','./knowledge.css','./connections.css','./research.css','./aurora.css','./motion.js','./notifications.js','./melquisedeque.js','./melquisedeque.css','./glass-ui.js','./app.js','./bible.js','./auth-ui.js','./backend.js',
+ './','./index.html','./styles.css','./polish.css','./glass-ui.css','./rise-design-system.css','./exegesis.css','./knowledge.css','./connections.css','./research.css','./aurora.css','./motion.js','./notifications.js','./melquisedeque.js','./melquisedeque.css','./ios.css','./ios.js','./assets/ios/apple-touch-icon.png','./glass-ui.js','./app.js','./bible.js','./auth-ui.js','./backend.js',
  './supabase-config.js','./manifest.json','./exegesis.js','./exegesis.css','./knowledge.js','./knowledge.css','./connections.js','./connections.css','./research.js','./research.css','./assets/shema-logo.svg','./assets/shema-icon.svg','./assets/shema-app-icon.svg','./assets/fonts/manrope-latin-wght-normal.woff2','./assets/fonts/newsreader-latin-300-italic.woff2','./assets/fonts/frank-ruhl-libre-hebrew-300-normal.woff2'
 ];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS)).then(()=>self.skipWaiting())));
