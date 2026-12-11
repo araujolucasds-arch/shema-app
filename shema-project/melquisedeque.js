@@ -71,6 +71,7 @@
       '<header class="mq-head-bar">' +
         '<div class="mq-mini">' + face('mqm') + '</div>' +
         '<div class="mq-title"><strong>Melquisedeque</strong><small class="mq-status">Pronto para conversar</small></div>' +
+        '<button type="button" class="mq-icon" data-mq-voicepick title="Trocar a voz do Melquisedeque" aria-label="Trocar voz">🎙️</button>' +
         '<button type="button" class="mq-icon" data-mq-voice title="Voz ligada" aria-pressed="true">🔊</button>' +
         '<button type="button" class="mq-icon" data-mq-close aria-label="Fechar">✕</button>' +
       '</header>' +
@@ -129,15 +130,37 @@
 
   /* ---------- Fala ---------- */
   let voicePick = null;
+  /* Vozes masculinas conhecidas em português (Windows, Edge, Chrome, Apple). Atenção: "female" contém "male". */
+  const MALE = /\b(antonio|ant[oô]nio|daniel|donato|fabio|f[aá]bio|humberto|julio|j[uú]lio|nicolau|valerio|val[eé]rio|felipe|ricardo|duarte|cristiano|eddy|reed|rocko|grandpa|vov[oô]|jorge|male|masculin[oa]?)\b/i;
+  const FEMALE = /female|feminin|maria|francisca|thalita|brenda|elza|giovanna|leila|leticia|let[ií]cia|manuela|yara|luciana|joana|catarina|fernanda|raquel|helena|camila|vit[oó]ria|sandy|shelley|grandma|vov[oó]\b/i;
+  function ptVoices() {
+    if (!synth) return [];
+    return synth.getVoices().filter(function (v) { return /^pt([-_]|$)/i.test(v.lang); });
+  }
+  function isMale(v) { return !!v && MALE.test(v.name) && !FEMALE.test(v.name.replace(MALE, '')); }
   function pickVoice() {
-    if (!synth) return null;
-    const vs = synth.getVoices().filter(function (v) { return /^pt(-|_)?(br)?/i.test(v.lang); });
-    const pref = vs.find(function (v) { return /antonio|daniel|ricardo|felipe|male|masculin/i.test(v.name); }) ||
-      vs.find(function (v) { return /pt-?br/i.test(v.lang) && /google/i.test(v.name); }) ||
-      vs.find(function (v) { return /pt-?br/i.test(v.lang); }) || vs[0];
-    return pref || null;
+    const vs = ptVoices();
+    if (!vs.length) return null;
+    if (prefs.voiceName) { const saved = vs.find(function (v) { return v.name === prefs.voiceName; }); if (saved) return saved; }
+    const br = function (v) { return /br/i.test(v.lang); };
+    const natural = function (v) { return /natural|online|neural|premium|enhanced/i.test(v.name); };
+    return vs.find(function (v) { return isMale(v) && br(v) && natural(v); }) ||
+      vs.find(function (v) { return isMale(v) && br(v); }) ||
+      vs.find(function (v) { return isMale(v); }) ||
+      vs.find(br) || vs[0];
   }
   if (synth) { voicePick = pickVoice(); synth.onvoiceschanged = function () { voicePick = pickVoice(); }; }
+  /* Troca para a próxima voz em português disponível no aparelho (masculinas primeiro) e guarda a escolha. */
+  function cycleVoice() {
+    const vs = ptVoices().slice().sort(function (a, b) { return (isMale(b) ? 1 : 0) - (isMale(a) ? 1 : 0); });
+    if (!vs.length) { say('Este aparelho não tem vozes em português instaladas.', { voice: false }); return; }
+    const i = voicePick ? vs.findIndex(function (v) { return v.name === voicePick.name; }) : -1;
+    voicePick = vs[(i + 1) % vs.length];
+    prefs.voiceName = voicePick.name; save();
+    const nome = voicePick.name.replace(/^(Microsoft|Google|Apple)\s+/i, '').replace(/\s*[-–(].*$/, '');
+    say('Agora falo com a voz ' + nome + (isMale(voicePick) ? '.' : '. Esta voz é feminina; deixei o tom mais grave.') + ' Toque em 🎙️ de novo para trocar.');
+  }
+  function voicePitch() { return voicePick && !isMale(voicePick) ? 0.55 : 0.82; }
   function plain(md) {
     return String(md || '').replace(/```[\s\S]*?```/g, ' ').replace(/^#{1,6}\s*/gm, '').replace(/[*_`>|#]/g, '')
       .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/^\s*[-•]\s+/gm, '').replace(/\n{2,}/g, '. ').replace(/\n/g, ' ').replace(/\s+/g, ' ').trim();
@@ -152,7 +175,7 @@
     return new Promise(function (resolve) {
       const u = new SpeechSynthesisUtterance(short);
       u.lang = 'pt-BR'; if (voicePick) u.voice = voicePick;
-      u.rate = 0.98; u.pitch = 0.82;
+      u.rate = 0.98; u.pitch = voicePitch();
       let last = 0;
       u.onstart = function () {
         setState('speaking');
@@ -283,6 +306,7 @@
     if (/(novo|nova|criar|cria|comecar) (sermao|mensagem)/.test(t)) { window.renderPage('sermoes'); setTimeout(function () { typeof openSermonModal === 'function' && openSermonModal(); }, 200); say('Vamos preparar uma mensagem. Abri o editor de sermão.'); return true; }
     if (/(novo|nova|criar|cria|comecar) (pesquisa|estudo)/.test(t)) { window.renderPage('estudo'); setTimeout(function () { typeof openStudyModal === 'function' && openStudyModal(); }, 200); say('Ótimo, um estudo novo! Abri o laboratório.'); return true; }
     if (/(novo|nova|criar|agendar|marcar) (compromisso|evento|reuniao)/.test(t)) { window.renderPage('agenda'); setTimeout(function () { typeof openEventModal === 'function' && openEventModal(); }, 200); say('Abri a agenda para o novo compromisso.'); return true; }
+    if (/(trocar|mudar|outra) (a )?voz|voz (masculina|de homem)/.test(t)) { cycleVoice(); return true; }
     if (/^(notificacoes|avisos)$|abrir (as )?notificacoes/.test(t)) { const b = document.querySelector('.notification-button'); b && b.click(); say('Aqui estão seus avisos.', { voice: false }); return true; }
     const search = t.match(/^(pesquisar|pesquise|buscar|busque|procurar|procure) (por |sobre )?(.+)$/);
     if (search && window.SHEMA_RESEARCH && window.SHEMA_RESEARCH.open) { window.SHEMA_RESEARCH.open(raw.replace(/^\s*\S+\s+(por |sobre )?/i, '')); say('Procurando "' + search[3] + '" no seu acervo.', { voice: false }); return true; }
@@ -491,6 +515,7 @@
   document.addEventListener('touchend', unlockSpeech, { once: true, passive: true });
   avatarBtn.addEventListener('click', function () { unlockSpeech(); panel.hidden ? open() : close(); });
   root.querySelector('[data-mq-close]').addEventListener('click', close);
+  root.querySelector('[data-mq-voicepick]').addEventListener('click', function () { if (!prefs.voice) { prefs.voice = true; save(); updateVoiceBtn(); } cycleVoice(); });
   voiceBtn.addEventListener('click', function () { prefs.voice = !prefs.voice; save(); updateVoiceBtn(); if (!prefs.voice) hush(); });
   micBtn.addEventListener('click', listen);
   root.querySelector('.mq-input').addEventListener('submit', function (e) { e.preventDefault(); const v = input.value; input.value = ''; submit(v); });
