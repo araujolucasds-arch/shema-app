@@ -194,12 +194,7 @@
   if (!fine || reduce) return;
 
   /* ---------- Microinterações de ponteiro ---------- */
-  const glow = document.createElement('div');
-  glow.className = 'aur-cursor'; glow.setAttribute('aria-hidden', 'true');
-  document.body.prepend(glow);
   document.addEventListener('pointermove', function (e) {
-    glow.style.setProperty('--cx', e.clientX + 'px');
-    glow.style.setProperty('--cy', e.clientY + 'px');
     const btn = e.target.closest && e.target.closest('.btn-primary,.aur-round,.aur-tile-go');
     if (btn) {
       const r = btn.getBoundingClientRect();

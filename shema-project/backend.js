@@ -1124,7 +1124,7 @@
       return { transcription: data.transcription, model: data.model || 'Gemini Vision' };
     },
 
-    async askAssistant({ prompt, taskType = 'general', history = [], context = {} }) {
+    async askAssistant({ prompt, taskType = 'general', history = [], context = {}, persona = '' }) {
       const supabase = requireClient();
 
       if (!prompt || !String(prompt).trim()) {
@@ -1138,7 +1138,8 @@
             prompt: String(prompt).trim(),
             taskType,
             history: Array.isArray(history) ? history : [],
-            context: context || {}
+            context: context || {},
+            persona
           }
         }
       );

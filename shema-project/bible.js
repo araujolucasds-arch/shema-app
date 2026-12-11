@@ -129,7 +129,7 @@
     const exists=ranges.findIndex(x=>x.start===selectedTextRange.start&&x.end===selectedTextRange.end&&x.kind===kind);
     if(exists>=0)ranges.splice(exists,1);else ranges.push({start:selectedTextRange.start,end:selectedTextRange.end,kind:kind,text:selectedTextRange.text});
     all[key]=items.filter(x=>typeof x==='string').concat(ranges);
-    try{localStorage.setItem(MARKS_KEY,JSON.stringify(all));hideSelectionPopover();renderReader();if(window.getSelection)window.getSelection().removeAllRanges()}catch(_){toast('Não foi possível salvar a marcação.')}
+    try{localStorage.setItem(MARKS_KEY,JSON.stringify(all));if(window.getSelection)window.getSelection().removeAllRanges();hideSelectionPopover();selectedTextRange=null;renderReader()}catch(_){toast('Não foi possível salvar a marcação.')}
   }
   async function saveSelectedTextComment(){
     if(!selectedTextRange)return;
@@ -170,6 +170,7 @@
       '<button type="button" data-selection-note-toggle>Anotar</button></div>'+
       '<div class="bible-selection-popover-note" hidden><textarea id="bibleSelectionPopoverComment" rows="2" placeholder="Escreva uma observação sobre este trecho...">'+escape(savedComment)+'</textarea>'+
       '<button type="button" class="btn btn-primary btn-small" data-bible-action="selection-comment-save">Salvar anotação</button></div>';
+    pop.addEventListener('mousedown',function(e){if(!e.target.closest('textarea'))e.preventDefault();});
     document.body.appendChild(pop);
     const width=Math.min(340,window.innerWidth-24);
     const left=Math.max(12,Math.min(window.innerWidth-width-12,rect.left+(rect.width-width)/2));
@@ -178,7 +179,11 @@
     pop.style.left=left+'px';
     pop.style.top=Math.max(12,top)+'px';
   }
-  function captureTextSelection(){
+  function captureTextSelection(event){
+    // Interagir com a própria caixa de ferramentas nunca deve recriá-la
+    // (isso fazia o clique em Marca-texto/Sublinhar/Circular se perder).
+    if(event&&event.target&&event.target.closest&&event.target.closest('#bibleSelectionPopover'))return;
+    const active=document.activeElement;if(active&&active.closest&&active.closest('#bibleSelectionPopover'))return;
     const sel=window.getSelection();
     if(!sel||sel.isCollapsed||!sel.rangeCount)return;
     const range=sel.getRangeAt(0),startNode=range.startContainer,endNode=range.endContainer;
@@ -194,7 +199,9 @@
     const raw=text.slice(start,end),chosen=raw.trim();
     if(!chosen)return;
     start+=raw.indexOf(chosen);end=start+chosen.length;
-    selectedTextRange={verse:Number(verseButton.dataset.bibleVerse),start,end,text:chosen};
+    const verseNo=Number(verseButton.dataset.bibleVerse);
+    if(selectedTextRange&&selectedTextRange.verse===verseNo&&selectedTextRange.start===start&&selectedTextRange.end===end&&document.getElementById('bibleSelectionPopover'))return;
+    selectedTextRange={verse:verseNo,start,end,text:chosen};
     state.selectedVerse=selectedTextRange.verse;
     document.querySelectorAll('.bible-verse.selected').forEach(el=>el.classList.remove('selected'));
     verseButton.classList.add('selected');

@@ -61,7 +61,7 @@ let lastAuthUserId='__initial__';
 function userDisplayName(){return activeUser?.user_metadata?.display_name||activeUser?.email?.split('@')[0]||'Visitante'}
 function updateConnectionStatus(mode,label){const el=document.getElementById('connectionStatus');if(!el)return;el.textContent=label;el.className='cloud-status '+mode}
 const view=document.getElementById('view');
-const pageNames={inicio:'Início',biblia:'Bíblia',estudo:'Estudo bíblico',sermoes:'Meus sermões',biblioteca:'Biblioteca',agenda:'Agenda',assistente:'Assistente IA',conteudo:'Conteúdo',ensino:'Ensino',diario:'Diário espiritual',configuracoes:'Configurações'};
+const pageNames={inicio:'Início',biblia:'Bíblia',estudo:'Estudo bíblico',sermoes:'Meus sermões',biblioteca:'Biblioteca',agenda:'Agenda',assistente:'Melquisedeque',conteudo:'Conteúdo',ensino:'Ensino',diario:'Diário espiritual',configuracoes:'Configurações'};
 function pageHeading(title,desc,button=''){return `<div class="page-heading"><div><h1>${title}</h1><p>${desc}</p></div>${button}</div>`}
 function button(label,action,icon='plus',cls='btn-primary'){return `<button class="btn ${cls}" data-action="${action}">${svg(icon)}${label}</button>`}
 function eventRow(day,dow,title,detail,time){return `<div class="event-row"><div class="event-date"><small>${escapeHTML(dow)}</small><b>${escapeHTML(day)}</b></div><div class="event-info"><strong>${escapeHTML(title)}</strong><small>${escapeHTML(detail)}</small></div><span class="event-time">${escapeHTML(time)}</span></div>`}
@@ -307,11 +307,11 @@ async function saveAiMaterial(e){
  finally{submit.disabled=false;submit.innerHTML='Salvar na Biblioteca '+svg('arrow');}
 }
 function renderAssistant(){
- const conversation=assistantHistory.length?assistantHistory.map(assistantBubble).join(''):'<div class="chat-bubble assistant">Olá! Sou o Assistente Shema. Posso pesquisar uma passagem, ajudar a desenvolver uma ideia de sermão, elaborar um material ou revisar um estudo. Por onde começamos?</div>';
- return `${pageHeading('Assistente Shema','Pesquisa, organização e desenvolvimento com inteligência artificial.')}
+ const conversation=assistantHistory.length?assistantHistory.map(assistantBubble).join(''):'<div class="chat-bubble assistant">Shalom! Sou Melquisedeque. Posso pesquisar uma passagem, ajudar a desenvolver uma ideia de sermão, elaborar um material ou revisar um estudo. Por onde começamos?</div>';
+ return `<div class="page-heading mq-page-hero">${window.SHEMA_MELQUI?window.SHEMA_MELQUI.face('mqp'):''}<div><h1>Melquisedeque</h1><p>Seu companheiro de estudo: sábio, paciente e com um bom humor que atravessou gerações.</p></div></div>`+`
  <div class="assistant-layout">
   <section class="assistant-box">
-   <div class="assistant-head"><div class="assistant-avatar">${svg('sparkles')}</div><div><strong>Assistente Shema</strong><small>Pesquisa bíblica e preparação ministerial · respostas com fontes verificáveis</small></div><span class="status-badge" style="margin-left:auto">${activeUser?'Online':'Entre para usar'}</span></div>
+   <div class="assistant-head"><div class="assistant-avatar">${svg('sparkles')}</div><div><strong>Melquisedeque</strong><small>Pesquisa bíblica e preparação ministerial · respostas com fontes verificáveis</small></div><span class="status-badge" style="margin-left:auto">${activeUser?'Online':'Entre para usar'}</span></div>
    <div class="assistant-controls"><label for="assistantMode">Como deseja trabalhar?</label><select id="assistantMode" class="field"><option value="assist">Conversa e orientação</option><option value="research">Pesquisa aprofundada na web</option><option value="develop">Desenvolver uma ideia</option><option value="generate">Gerar um material completo</option><option value="review">Revisar um texto ou sermão</option></select></div>
    ${activeUser?'':'<div class="demo-note aur-signin-note"><span>Entre na sua conta para conversar com o assistente e salvar as respostas no seu histórico privado.</span><button type="button" class="btn btn-primary" data-aur-signin>Entrar</button></div>'}
    <div class="chat-area" id="chatArea" role="log" aria-live="polite" aria-label="Histórico da conversa. Use a rolagem para ler as respostas completas." tabindex="0">${conversation}</div>
@@ -628,7 +628,7 @@ async function sendAssistantMessage(e){
  assistantBusy=true;
  if(area)area.scrollTop=area.scrollHeight;
  try{
-  const result=await window.SHEMA_DB.askAssistant({prompt,taskType,history:assistantHistory.slice(0,-1)});
+  const result=await Promise.race([window.SHEMA_DB.askAssistant({prompt,taskType,history:assistantHistory.slice(0,-1),persona:'melquisedeque'}),new Promise((_,reject)=>setTimeout(()=>reject(new Error('O serviço de IA demorou demais para responder. Tente novamente em instantes.')),taskType==='research'?120000:110000))]);
   assistantHistory.push({role:'assistant',content:result.answer});
   assistantHistory=assistantHistory.slice(-8);
   const citations=Array.isArray(result.citations)?result.citations:[];
