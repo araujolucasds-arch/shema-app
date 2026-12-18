@@ -898,8 +898,17 @@ async function readSermonSourceFiles(){
  button.disabled=true;button.textContent='Lendo material...';status.textContent='Preparando arquivos para leitura...';
  try{
   const payload=[];for(let i=0;i<files.length;i++){status.textContent='Preparando '+(i+1)+' de '+files.length+': '+files[i].name;payload.push(await sermonFileToPayload(files[i]));}
-  status.textContent='Reconhecendo escrita, tópicos e referências bíblicas...';
-  const result=await window.SHEMA_DB.transcribeSermonNotes({files:payload});
+  // O Google às vezes responde "sobrecarregado" por alguns minutos: tentamos de novo sozinhos, com espera crescente.
+  const waits=[20,45];let result=null;
+  for(let attempt=0;;attempt++){
+   status.textContent=attempt?'Tentando ler novamente ('+(attempt+1)+'ª tentativa)...':'Reconhecendo escrita, tópicos e referências bíblicas... isso pode levar até 1 minuto.';
+   try{result=await window.SHEMA_DB.transcribeSermonNotes({files:payload});break;}
+   catch(err){
+    if(!err?.retryable||attempt>=waits.length)throw err;
+    for(let s=waits[attempt];s>0;s--){status.textContent='O serviço de leitura do Google está ocupado. Tentando de novo em '+s+' s...';button.textContent='Aguardando ('+s+' s)';await new Promise(r=>setTimeout(r,1000));}
+    button.textContent='Lendo material...';
+   }
+  }
   const review=document.getElementById('sermonSourceReview'),transcript=document.getElementById('sermonSourceTranscript');
   transcript.value=result.transcription;review.hidden=false;status.textContent='Leitura concluída. Revise a transcrição antes de organizar.';
   review.scrollIntoView({behavior:'smooth',block:'nearest'});

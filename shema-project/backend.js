@@ -1112,13 +1112,19 @@
       const { data, error } = await supabase.functions.invoke('shema-sermon-notes', { body: { files } });
       if (error) {
         let detail = error.message || 'Não foi possível ler suas anotações.';
+        let code = '', retryable = false;
         try {
           if (error.context && typeof error.context.json === 'function') {
             const body = await error.context.clone().json();
             detail = body.error || body.message || detail;
+            code = body.code || '';
+            retryable = body.retryable === true;
           }
         } catch (_) {}
-        throw new Error(detail);
+        const failure = new Error(detail);
+        failure.code = code;
+        failure.retryable = retryable || (error.context && [503, 504].includes(error.context.status));
+        throw failure;
       }
       if (!data?.transcription) throw new Error(data?.error || 'A leitura não retornou texto.');
       return { transcription: data.transcription, model: data.model || 'Gemini Vision' };

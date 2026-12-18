@@ -47,35 +47,51 @@ Deno.serve(async (req: Request) => {
     const models = [...new Set([configured, 'gemini-3.8-flash', 'gemini-3.5-flash-lite'].filter(Boolean))];
     const retryable = new Set([400, 404, 408, 429, 500, 502, 503, 504]);
     const requestBody = JSON.stringify({ contents: [{ role: 'user', parts: [...parts, { text: instruction }] }], generationConfig: { temperature: 0.1, maxOutputTokens: 10000 } });
+    // Orçamento total abaixo do limite de 150 s da função. Uma leitura de PDF com várias páginas
+    // costuma levar perto de 1 minuto, então o primeiro modelo recebe a maior parte do tempo.
+    const deadline = Date.now() + 140000;
+    const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
     let model = '';
     let payload: any = null;
     let lastStatus = 0;
-    for (const candidate of models) {
-      try {
-        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(candidate)}:generateContent`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-          body: requestBody,
-          signal: AbortSignal.timeout(60000),
-        });
-        const data = await response.json().catch(() => ({}));
-        if (response.ok) { model = candidate; payload = data; break; }
-        lastStatus = response.status;
-        console.error('Sermon notes transcription failed', { model: candidate, status: response.status, message: String(data?.error?.message || 'unknown').slice(0, 300) });
-        // 400 só é tentado de novo quando o erro fala do modelo; outros 400 são problema do arquivo.
-        const modelProblem = /model/i.test(String(data?.error?.message || ''));
-        if (!retryable.has(response.status) || (response.status === 400 && !modelProblem)) break;
-      } catch (error) {
-        lastStatus = error instanceof Error && error.name === 'TimeoutError' ? 504 : 500;
-        console.error('Sermon notes transcription request error', { model: candidate, error: error instanceof Error ? error.message : 'unknown' });
+    for (let m = 0; m < models.length && !payload; m++) {
+      const candidate = models[m];
+      for (let attempt = 1; attempt <= 2 && !payload; attempt++) {
+        const remaining = deadline - Date.now();
+        if (remaining < 15000) break;
+        const isLastModel = m === models.length - 1;
+        const timeout = isLastModel ? remaining - 1000 : Math.min(95000, remaining - 1000);
+        let retrySameModel = false;
+        try {
+          const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(candidate)}:generateContent`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+            body: requestBody,
+            signal: AbortSignal.timeout(timeout),
+          });
+          const data = await response.json().catch(() => ({}));
+          if (response.ok) { model = candidate; payload = data; break; }
+          lastStatus = response.status;
+          console.error('Sermon notes transcription failed', { model: candidate, attempt, status: response.status, message: String(data?.error?.message || 'unknown').slice(0, 300) });
+          // 400 só é tentado em outro modelo quando o erro fala do modelo; outros 400 são problema do arquivo.
+          const modelProblem = /model/i.test(String(data?.error?.message || ''));
+          if (!retryable.has(response.status) || (response.status === 400 && !modelProblem)) { m = models.length; break; }
+          // Sobrecarga momentânea: vale esperar um pouco e tentar o mesmo modelo mais uma vez.
+          retrySameModel = response.status === 503 || response.status === 429;
+        } catch (error) {
+          lastStatus = error instanceof Error && error.name === 'TimeoutError' ? 504 : 500;
+          console.error('Sermon notes transcription request error', { model: candidate, attempt, error: error instanceof Error ? error.message : 'unknown' });
+        }
+        if (!retrySameModel) break;
+        await sleep(3000);
       }
     }
     if (!payload) {
+      const overloaded = lastStatus === 503 || lastStatus === 504 || lastStatus === 500;
       const message = lastStatus === 429 ? 'O limite de uso do Gemini foi atingido. Aguarde e tente novamente.'
-        : lastStatus === 503 ? 'O serviço de leitura está sobrecarregado no momento. Tente novamente em alguns minutos.'
-        : lastStatus === 504 ? 'A leitura demorou demais. Tente enviar menos páginas.'
+        : overloaded ? 'O serviço de leitura do Google está sobrecarregado no momento. Tente novamente em alguns minutos.'
         : 'Não foi possível ler os arquivos. Verifique o tamanho e tente novamente.';
-      return respond(lastStatus === 429 ? 429 : 502, { error: message });
+      return respond(lastStatus === 429 ? 429 : overloaded ? 503 : 502, { error: message, code: lastStatus === 429 ? 'RATE_LIMITED' : overloaded ? 'OVERLOADED' : 'READ_FAILED', retryable: lastStatus === 429 || overloaded });
     }
     const answer = (payload?.candidates?.[0]?.content?.parts || []).filter((part: any) => typeof part.text === 'string' && !part.thought).map((part: any) => part.text).join('\n').trim();
     if (!answer) return respond(502, { error: 'A IA não conseguiu reconhecer texto neste material. Tente uma foto mais nítida.' });
