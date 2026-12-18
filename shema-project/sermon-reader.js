@@ -312,8 +312,9 @@
     root.querySelector('#sermonReaderProgress').style.width = '0%';
 
     // Sermões da conta guardam as divisões numa tabela à parte.
+    const isUuid = v => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(v == null ? '' : v));
     const signedIn = typeof activeUser !== 'undefined' && activeUser && window.SHEMA_DB && window.SHEMA_DB.configured;
-    if (signedIn && found.id) {
+    if (signedIn && found.id && isUuid(found.id)) {
       // O PDF original, quando existe, é o que o pregador quer ver: ele abre primeiro.
       const pdfLoad = window.SHEMA_DB.loadSermonPdf ? window.SHEMA_DB.loadSermonPdf(found.id).catch(() => null) : Promise.resolve(null);
       pdfLoad.then(async function (asset) {

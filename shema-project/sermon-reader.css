@@ -62,7 +62,7 @@ ol.sr-list li::marker{font-weight:700;color:var(--sr-navy)}
 
   .sr-scroll{padding:0 0 70px}
   .sr-page{border-radius:0;box-shadow:none;padding:32px 22px 40px}
-  .sr-toolbar{gap:8px;padding:8px 10px}
+  .sr-toolbar{gap:8px;padding:8px 10px;padding-top:max(10px,env(safe-area-inset-top));padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right))}
   .sr-toolbar-title{display:none}
   .sr-toolbar-actions{margin-left:auto}
   .sr-btn{padding:8px 11px}
@@ -82,3 +82,11 @@ ol.sr-list li::marker{font-weight:700;color:var(--sr-navy)}
   .sr-section h2{break-after:avoid}
   .sr-quote,.sr-list li{break-inside:avoid}
 }
+
+/* iPhone (app instalado, barra de status translúcida): a barra do leitor nunca fica sob o relógio/sinal.
+   Usa a área segura do aparelho e, se o iOS informar 0, um mínimo de 52px. */
+html.is-ios.is-standalone body .sermon-reader .sr-toolbar{
+  padding-top:max(env(safe-area-inset-top,0px),constant(safe-area-inset-top,0px),52px)!important;
+  padding-left:max(10px,env(safe-area-inset-left,0px))!important;
+  padding-right:max(10px,env(safe-area-inset-right,0px))!important;
+  position:relative;z-index:2}
