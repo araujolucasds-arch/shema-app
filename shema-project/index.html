@@ -194,7 +194,14 @@
         <div class="sermon-builder-ai"><div><strong>Assistente de construção</strong><small>Use o texto-base e, se desejar, um estudo exegético salvo para propor uma estrutura editável.</small></div><button type="button" class="btn btn-ghost" id="sermonGenerateAI">Gerar estrutura com IA</button></div>
         <section class="sermon-import-panel">
           <div class="sermon-import-heading"><div><span class="eyebrow">NOVO · IMPORTAR ANOTAÇÕES</span><strong>Transformar minhas anotações em sermão</strong><small>Envie fotos de caderno, imagens ou um PDF. O Shema transcreve o material para você revisar antes de organizar.</small></div><span class="sermon-import-icon">✦</span></div>
-          <label class="field-label">Fotos ou documento<input class="field" id="sermonSourceFiles" type="file" accept="image/jpeg,image/png,image/webp,application/pdf,.pdf" multiple></label>
+          <div class="field-label"><span>Fotos ou documento</span>
+            <label class="sermon-dropzone" id="sermonDropzone">
+              <input id="sermonSourceFiles" type="file" accept="image/jpeg,image/png,image/webp,application/pdf,.pdf" multiple>
+              <span class="sermon-dropzone-icon" aria-hidden="true">⤓</span>
+              <strong>Arraste o PDF ou as fotos para cá</strong>
+              <small>ou <u>clique para procurar no computador</u></small>
+            </label>
+          </div>
           <p class="sermon-import-hint">Até 6 arquivos por vez. Imagens JPG, PNG ou WEBP e PDF. Para páginas manuscritas, fotografe com boa iluminação e mantenha a folha inteira visível.</p>
           <div id="sermonSourceFileList" class="sermon-source-file-list" hidden></div>
           <div class="form-grid">

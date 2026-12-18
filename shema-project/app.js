@@ -1160,6 +1160,32 @@ document.getElementById('sermonPoints').addEventListener('click',e=>{const card=
 document.getElementById('sermonGenerateAI').addEventListener('click',generateSermonStructure);
 document.getElementById('sermonReadSource')?.addEventListener('click',readSermonSourceFiles);
 document.getElementById('sermonTransformSource')?.addEventListener('click',transformSermonSource);
+// Arrastar e soltar: a área de importação aceita arquivos soltos, e soltar em qualquer ponto
+// do editor de sermão também os envia para lá (em vez de o navegador abrir o arquivo).
+(function bindSermonDropzone(){
+ const input=document.getElementById('sermonSourceFiles'),zone=document.getElementById('sermonDropzone'),modal=document.getElementById('modalBackdrop');
+ if(!input||!zone||!modal)return;
+ const accepted=file=>/^image\/(jpeg|png|webp)$/.test(file.type)||file.type==='application/pdf'||/\.(pdf|jpe?g|png|webp)$/i.test(file.name);
+ const hasFiles=event=>[...(event.dataTransfer?.types||[])].includes('Files');
+ let depth=0;
+ const setActive=on=>zone.classList.toggle('is-dragover',on);
+ modal.addEventListener('dragenter',event=>{if(!hasFiles(event))return;event.preventDefault();depth++;setActive(true);});
+ modal.addEventListener('dragover',event=>{if(!hasFiles(event))return;event.preventDefault();event.dataTransfer.dropEffect='copy';});
+ modal.addEventListener('dragleave',event=>{if(!hasFiles(event))return;depth=Math.max(0,depth-1);if(!depth)setActive(false);});
+ modal.addEventListener('drop',event=>{
+  if(!hasFiles(event))return;
+  event.preventDefault();depth=0;setActive(false);
+  const all=[...event.dataTransfer.files],files=all.filter(accepted);
+  if(!files.length){toast('Formato não suportado. Use imagens JPG, PNG, WEBP ou PDF.');return;}
+  if(files.length<all.length)toast('Alguns arquivos foram ignorados: use apenas JPG, PNG, WEBP ou PDF.');
+  const transfer=new DataTransfer();files.forEach(file=>transfer.items.add(file));
+  input.files=transfer.files;input.dispatchEvent(new Event('change',{bubbles:true}));
+  zone.scrollIntoView({behavior:'smooth',block:'nearest'});
+ });
+ // Fora do editor, um arquivo solto por engano não deve substituir o app pela visualização do arquivo.
+ window.addEventListener('dragover',event=>{if(hasFiles(event)&&!modal.contains(event.target))event.preventDefault();});
+ window.addEventListener('drop',event=>{if(hasFiles(event)&&!modal.contains(event.target))event.preventDefault();});
+})();
 document.getElementById('sermonSourceFiles')?.addEventListener('change',event=>{const files=[...(event.target.files||[])],list=document.getElementById('sermonSourceFileList');if(!list)return;list.hidden=!files.length;list.innerHTML=files.map(file=>'<span class="sermon-source-file">'+escapeHTML(file.name)+' · '+(file.size/1024/1024).toFixed(1)+' MB</span>').join('');});
 document.getElementById('newStudyForm').addEventListener('submit',saveStudy);document.getElementById('closeStudyModal').addEventListener('click',closeStudyModal);document.getElementById('cancelStudyModal').addEventListener('click',closeStudyModal);document.getElementById('studyModalBackdrop').addEventListener('click',e=>{if(e.target.id==='studyModalBackdrop')closeStudyModal()});document.getElementById('studyDetailForm').addEventListener('submit',saveStudyDetail);document.querySelectorAll('[data-study-format]').forEach(button=>{button.addEventListener('mousedown',event=>event.preventDefault());button.addEventListener('click',()=>{const command=button.dataset.studyFormat;if(command==='highlight')document.execCommand('hiliteColor',false,'#fff0a6');else if(command==='remove')document.execCommand('removeFormat',false,null);else document.execCommand(command,false,null);});});document.getElementById('closeStudyDetail').addEventListener('click',closeStudyDetail);document.getElementById('cancelStudyDetail').addEventListener('click',closeStudyDetail);document.getElementById('studyDetailBackdrop').addEventListener('click',e=>{if(e.target.id==='studyDetailBackdrop')closeStudyDetail()});document.getElementById('newEventForm').addEventListener('submit',saveEvent);document.getElementById('closeEventModal').addEventListener('click',closeEventModal);document.getElementById('cancelEventModal').addEventListener('click',closeEventModal);document.getElementById('eventModalBackdrop').addEventListener('click',e=>{if(e.target.id==='eventModalBackdrop')closeEventModal()});document.getElementById('globalSearch').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.value.trim()){e.preventDefault();if(window.SHEMA_RESEARCH?.open)window.SHEMA_RESEARCH.open(e.target.value.trim());else{renderPage('biblioteca');const f=document.getElementById('librarySearch');if(f){f.value=e.target.value;f.dispatchEvent(new Event('input'))}}}});document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();document.getElementById('globalSearch').focus()}if(e.key==='Escape'){closeModal();closeStudyModal();closeStudyDetail();closeEventModal()}});
 renderPage('inicio');

@@ -459,6 +459,14 @@ body blockquote,body figcaption,body summary,body dt,body dd{
 .sermon-import-icon{display:grid;place-items:center;flex:0 0 38px;height:38px;border-radius:13px;background:#fce7d8;color:#d66a2b;font-size:21px}
 .sermon-import-hint{margin:-5px 0 0;font-size:11px;line-height:1.55;color:#81786f}
 .sermon-source-file-list{display:flex;flex-wrap:wrap;gap:7px}
+.sermon-dropzone{position:relative;display:grid;justify-items:center;gap:4px;padding:22px 16px;border:2px dashed rgba(121,150,170,.55);border-radius:16px;background:rgba(255,255,255,.75);text-align:center;cursor:pointer;transition:border-color .15s,background .15s,transform .15s}
+.sermon-dropzone:hover,.sermon-dropzone:focus-within{border-color:#3d6f86;background:#fff}
+.sermon-dropzone.is-dragover{border-color:#2f7a5f;border-style:solid;background:#eaf7f1;transform:scale(1.01)}
+.sermon-dropzone input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.sermon-dropzone-icon{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:#e3eef3;color:#21485a;font-size:20px;line-height:1}
+.sermon-dropzone strong{font-size:14px;color:#1f2b33}
+.sermon-dropzone small{font-size:12px;color:#6a7178}
+.sermon-dropzone.is-dragover strong{color:#1f6b50}
 .sermon-source-file{padding:7px 10px;border-radius:9px;background:#f1ece6;color:#5b554e;font-size:11px;overflow-wrap:anywhere}
 .sermon-import-action{display:flex;flex-direction:column;justify-content:flex-end;gap:6px}
 .sermon-import-action>span{font-size:12px;font-weight:650;color:#615b54}
