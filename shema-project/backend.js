@@ -139,6 +139,23 @@
     })[type] || type || 'Expositiva';
   }
 
+  // PDF original do sermão: arquivo no bucket privado + registro em media_assets (related_type 'sermon').
+  async function removeSermonPdfs(supabase, sermonId, keepId) {
+    const { data, error } = await supabase
+      .from('media_assets')
+      .select('id, storage_path')
+      .eq('related_type', 'sermon')
+      .eq('related_id', sermonId)
+      .eq('mime_type', 'application/pdf');
+    if (error) throw error;
+    const stale = (data || []).filter(row => String(row.id) !== String(keepId || ''));
+    if (!stale.length) return 0;
+    await supabase.storage.from('shema-private').remove(stale.map(row => row.storage_path));
+    const { error: deleteError } = await supabase.from('media_assets').delete().in('id', stale.map(row => row.id));
+    if (deleteError) throw deleteError;
+    return stale.length;
+  }
+
   function mapSermon(row) {
     if (!row) return null;
     const createdAt = firstDefined(row.created_at, row.createdAt, null);
@@ -494,6 +511,7 @@
 
     async deleteSermon(id) {
       const supabase = requireClient();
+      try { await removeSermonPdfs(supabase, id); } catch (_) { /* o sermão é excluído mesmo se a limpeza do PDF falhar */ }
 
       const { error } = await supabase
         .from('sermons')
@@ -1378,6 +1396,61 @@
         throw new Error('Uma tradução sincronizada está em formato inválido.');
       }
       return version;
+    },
+
+    async uploadSermonPdf(sermonId, file) {
+      const supabase = requireClient();
+      const userId = await getUserId();
+      if (!sermonId) throw new Error('Salve o sermão antes de anexar o PDF.');
+      if (!file || !(file.type === 'application/pdf' || /\.pdf$/i.test(file.name || ''))) throw new Error('Escolha um arquivo PDF.');
+      if (file.size > 25 * 1024 * 1024) throw new Error('O PDF deve ter no máximo 25 MB.');
+      const safeName = String(file.name || 'sermao.pdf').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9.-]+/gi, '-').replace(/^-+|-+$/g, '').slice(0, 80) || 'sermao.pdf';
+      const path = userId + '/sermons/' + sermonId + '/' + Date.now() + '-' + safeName;
+      const { error: uploadError } = await supabase.storage
+        .from('shema-private')
+        .upload(path, file, { contentType: 'application/pdf', upsert: false });
+      if (uploadError) throw uploadError;
+      const { data: asset, error } = await supabase
+        .from('media_assets')
+        .insert({ owner_id: userId, storage_path: path, file_name: file.name || safeName, mime_type: 'application/pdf', size_bytes: file.size, related_type: 'sermon', related_id: sermonId })
+        .select()
+        .single();
+      if (error) {
+        await supabase.storage.from('shema-private').remove([path]);
+        throw error;
+      }
+      // Um sermão guarda um PDF por vez: o anterior é substituído.
+      try { await removeSermonPdfs(supabase, sermonId, asset.id); } catch (_) {}
+      return asset;
+    },
+
+    async loadSermonPdf(sermonId) {
+      const supabase = requireClient();
+      const { data, error } = await supabase
+        .from('media_assets')
+        .select('*')
+        .eq('related_type', 'sermon')
+        .eq('related_id', sermonId)
+        .eq('mime_type', 'application/pdf')
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (error) throw error;
+      return data || null;
+    },
+
+    async downloadSermonPdf(asset) {
+      const supabase = requireClient();
+      if (!asset || !asset.storage_path) throw new Error('PDF não encontrado.');
+      const { data, error } = await supabase.storage.from('shema-private').download(asset.storage_path);
+      if (error) throw error;
+      return data;
+    },
+
+    async removeSermonPdf(sermonId) {
+      const supabase = requireClient();
+      return removeSermonPdfs(supabase, sermonId);
     },
 
     async loadProfile() {

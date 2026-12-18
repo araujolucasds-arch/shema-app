@@ -467,6 +467,16 @@ body blockquote,body figcaption,body summary,body dt,body dd{
 .sermon-dropzone strong{font-size:14px;color:#1f2b33}
 .sermon-dropzone small{font-size:12px;color:#6a7178}
 .sermon-dropzone.is-dragover strong{color:#1f6b50}
+.sermon-pdf-direct{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 16px;border:1px solid #cfe0d8;border-radius:14px;background:#f2f9f5}
+.sermon-pdf-direct[hidden],.sermon-pdf-attachment[hidden]{display:none}
+.sermon-pdf-direct strong{display:block;font-size:14px;color:#1f2b33}
+.sermon-pdf-direct small{display:block;margin-top:3px;font-size:12px;line-height:1.45;color:#5f6a70}
+.sermon-pdf-direct .btn{flex:0 0 auto}
+.sermon-pdf-attachment{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:11px 14px;border-radius:12px;background:#17213a;color:#fff;font-size:13px}
+.sermon-pdf-attachment strong{font-weight:700;overflow-wrap:anywhere}
+.sermon-pdf-attachment small{color:#c9d2e3}
+.sermon-pdf-attachment button{margin-left:auto;border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;border-radius:999px;padding:6px 12px;font-size:12px;cursor:pointer}
+@media(max-width:650px){.sermon-pdf-direct{flex-direction:column;align-items:stretch}.sermon-pdf-direct .btn{width:100%;justify-content:center}}
 .sermon-source-file{padding:7px 10px;border-radius:9px;background:#f1ece6;color:#5b554e;font-size:11px;overflow-wrap:anywhere}
 .sermon-import-action{display:flex;flex-direction:column;justify-content:flex-end;gap:6px}
 .sermon-import-action>span{font-size:12px;font-weight:650;color:#615b54}

@@ -48,7 +48,18 @@ ol.sr-list li::marker{font-weight:700;color:var(--sr-navy)}
 .sr-empty p{color:var(--sr-muted);text-align:center}
 .sr-end{margin-top:2.6em;padding-top:1em;border-top:1px solid #e9d8b4;text-align:center;font:600 .62em/1.4 'Manrope',system-ui,sans-serif;letter-spacing:.08em;color:var(--sr-muted);text-transform:uppercase}
 
+/* Modo PDF: as páginas do arquivo original, uma embaixo da outra. */
+.sr-page.is-pdf{max-width:none;background:transparent;box-shadow:none;padding:0;border-radius:0}
+.sr-pdf{display:flex;flex-direction:column;align-items:center;gap:18px;min-width:min-content}
+.sr-pdf-sheet{background:#fff;box-shadow:0 8px 30px rgba(20,30,50,.14);line-height:0}
+.sr-pdf-sheet canvas{display:block}
+.sr-pdf-status{max-width:520px;margin:60px auto;padding:22px;border-radius:12px;background:#fff;text-align:center;font:600 14px/1.5 'Manrope',system-ui,sans-serif;color:var(--sr-muted)}
+.sr-scroll:has(.is-pdf){overflow-x:auto}
+
 @media (max-width:720px){
+  .sr-pdf{gap:10px}
+  .sr-pdf-sheet{box-shadow:0 2px 10px rgba(20,30,50,.12)}
+
   .sr-scroll{padding:0 0 70px}
   .sr-page{border-radius:0;box-shadow:none;padding:32px 22px 40px}
   .sr-toolbar{gap:8px;padding:8px 10px}
@@ -65,6 +76,9 @@ ol.sr-list li::marker{font-weight:700;color:var(--sr-navy)}
   .sr-toolbar,.sr-progress{display:none!important}
   .sr-scroll{overflow:visible;padding:0}
   .sr-page{box-shadow:none;border-radius:0;max-width:none;padding:0;font-size:12pt}
+  .sr-pdf{gap:0}
+  .sr-pdf-sheet{box-shadow:none;break-after:page}
+  .sr-pdf-sheet canvas{width:100%!important;height:auto!important}
   .sr-section h2{break-after:avoid}
   .sr-quote,.sr-list li{break-inside:avoid}
 }

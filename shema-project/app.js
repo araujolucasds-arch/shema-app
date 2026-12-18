@@ -51,6 +51,8 @@ let editingEventId=null;
 let libraryData={bibleNotes:[],bookmarks:[],studyNotes:[],sources:[]};
 let libraryCategory='all';
 let editingSermonId=null;
+// PDF pronto anexado ao sermão (guardado sem IA): pendente até salvar, existente na conta, ou marcado para remover.
+let sermonPdfPending=null,sermonPdfExisting=null,sermonPdfRemove=false;
 let sermonSectionCache=[];
 let sermonSeriesCache=[];
 let editingStudyId=null;
@@ -696,7 +698,7 @@ async function populateSermonBuilder(found){
  renderSermonPoints(sermonSectionCache.filter(x=>x.section_type==='point'||(!x.section_type&&!x.sectionType)));
 }
 async function openSermonModal(id=null){
- editingSermonId=id;sermonSectionCache=[];
+ editingSermonId=id;sermonSectionCache=[];sermonPdfPending=null;sermonPdfExisting=null;sermonPdfRemove=false;resetSermonImportPanel();renderSermonPdfAttachment();
  const form=document.getElementById('newSermonForm');form.reset();
  const found=id!==null?sermons.find(x=>String(x.id)===String(id)):null;
  document.getElementById('modalEyebrow').textContent=found?'EDITAR MENSAGEM':'NOVA MENSAGEM';
@@ -718,6 +720,7 @@ async function openSermonModal(id=null){
  else if(Array.isArray(found?.points))sermonSectionCache=found.points;
  if(found?.sourceStudy){sermonSectionCache.push({section_type:'note',title:'Estudo de origem',content:JSON.stringify({studyId:found.sourceStudy.id,title:found.sourceStudy.title,reference:found.sourceStudy.reference})});}
  await populateSermonBuilder(found);
+ if(found?.id&&activeUser&&window.SHEMA_DB?.loadSermonPdf){window.SHEMA_DB.loadSermonPdf(found.id).then(asset=>{if(String(editingSermonId)===String(found.id)){sermonPdfExisting=asset;renderSermonPdfAttachment();}}).catch(()=>{});}
  document.getElementById('modalBackdrop').hidden=false;
  document.getElementById('sermonTitle').focus();
 }
@@ -889,6 +892,26 @@ async function sermonFileToPayload(file){
  for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));
  return {name:file.name,mimeType,data:btoa(binary)};
 }
+function isPdfFile(file){return !!file&&(file.type==='application/pdf'||/\.pdf$/i.test(file.name||''));}
+function resetSermonImportPanel(){const input=document.getElementById('sermonSourceFiles');if(input)input.value='';const list=document.getElementById('sermonSourceFileList');if(list){list.hidden=true;list.innerHTML='';}const direct=document.getElementById('sermonPdfDirect');if(direct)direct.hidden=true;const status=document.getElementById('sermonImportStatus');if(status)status.textContent='';}
+function renderSermonPdfAttachment(){
+ const box=document.getElementById('sermonPdfAttachment');if(!box)return;
+ const name=sermonPdfPending?sermonPdfPending.name:(!sermonPdfRemove&&sermonPdfExisting?sermonPdfExisting.file_name:'');
+ box.hidden=!name;
+ box.innerHTML=name?'<span aria-hidden="true">📄</span><div><strong>'+escapeHTML(name)+'</strong><br><small>'+(sermonPdfPending?'Será anexado ao salvar · abre exatamente como o arquivo':'PDF do sermão · abre exatamente como o arquivo')+'</small></div><button type="button" data-sermon-pdf-remove>Remover PDF</button>':'';
+}
+function useSermonPdfAsIs(){
+ const file=[...(document.getElementById('sermonSourceFiles')?.files||[])].find(isPdfFile);
+ if(!file){toast('Selecione ou arraste um arquivo PDF primeiro.');return;}
+ if(!activeUser||!window.SHEMA_DB?.configured){toast('Entre na sua conta para guardar o PDF do sermão.');window.SHEMA_AUTH_OPEN?.();return;}
+ if(file.size>25*1024*1024){toast('O PDF deve ter no máximo 25 MB.');return;}
+ sermonPdfPending=file;sermonPdfRemove=false;
+ const title=document.getElementById('sermonTitle');
+ if(title&&!title.value.trim()){const base=file.name.replace(/\.pdf$/i,'').replace(/[-_]+/g,' ').replace(/\s+/g,' ').trim();title.value=base.charAt(0).toUpperCase()+base.slice(1);}
+ resetSermonImportPanel();renderSermonPdfAttachment();
+ const status=document.getElementById('sermonImportStatus');if(status)status.textContent='PDF pronto. Confira o título e clique em Salvar: o sermão vai abrir exatamente como no arquivo.';
+ toast('PDF anexado. Salve o sermão para guardar.');
+}
 async function readSermonSourceFiles(){
  const input=document.getElementById('sermonSourceFiles'),files=[...(input?.files||[])],button=document.getElementById('sermonReadSource'),status=document.getElementById('sermonImportStatus');
  if(!files.length){toast('Selecione fotos ou um PDF primeiro.');return;}
@@ -943,8 +966,11 @@ async function transformSermonSource(){
   const notes=document.getElementById('sermonPrivateNotes'),sourceNote='\n\n--- TRANSCRIÇÃO ORIGINAL DAS ANOTAÇÕES ---\n'+transcript;
   if(!notes.value.includes('TRANSCRIÇÃO ORIGINAL DAS ANOTAÇÕES'))notes.value=(notes.value.trim()+sourceNote).trim();
   if(draft.reviewNotes)notes.value+='\n\n--- REVISÃO DA IA ---\n'+draft.reviewNotes;
-  status.textContent='Material organizado. Revise cada campo e confirme as observações antes de salvar.';
-  toast('Sermão organizado. Revise a estrutura antes de salvar.');
+  // A IA só recebe os primeiros 4.200 caracteres; material maior não pode se perder.
+  const truncated=transcript.length>4200;
+  if(truncated){const manuscript=document.getElementById('sermonManuscript');if(manuscript&&manuscript.value.trim().length<transcript.length)manuscript.value=transcript;}
+  status.textContent=truncated?'O material é maior do que a IA consegue organizar de uma vez: a estrutura cobre só o começo, e o texto completo foi colocado em Manuscrito. Se o PDF já está pronto, use "Usar o PDF como está".':'Material organizado. Revise cada campo e confirme as observações antes de salvar.';
+  toast(truncated?'Material longo: o texto completo foi guardado em Manuscrito.':'Sermão organizado. Revise a estrutura antes de salvar.');
  }catch(error){status.textContent=error.message||'Não foi possível organizar o material.';toast(status.textContent);}
  finally{button.disabled=false;button.textContent='Organizar e preencher o sermão';}
 }
@@ -992,6 +1018,9 @@ async function saveSermon(e){
    for(const old of existing){if(!keep.has(String(old.id)))await window.SHEMA_DB.deleteSermonSection(old.id);}
    const refreshed={...saved,points:(await window.SHEMA_DB.loadSermonSections(saved.id)).filter(x=>!(x.section_type==='note'&&x.title==='Estudo de origem'))};
    if(editingSermonId)sermons=sermons.map(x=>String(x.id)===String(editingSermonId)?refreshed:x);else sermons.unshift(refreshed);
+   if(sermonPdfPending){if(submit)submit.textContent='Enviando PDF...';await window.SHEMA_DB.uploadSermonPdf(saved.id,sermonPdfPending);}
+   else if(sermonPdfRemove&&sermonPdfExisting){await window.SHEMA_DB.removeSermonPdf(saved.id);}
+   sermonPdfPending=null;sermonPdfRemove=false;
    updateConnectionStatus('','Sincronizado');
   }else{
    const selectedStudy=cloudStudies.find(x=>String(x.id)===String(document.getElementById('sermonSourceStudy').value));const record={...(editingSermonId?sermons.find(x=>String(x.id)===String(editingSermonId))||{}:{}),...payload,sourceStudy:selectedStudy?{id:selectedStudy.id,title:selectedStudy.title,reference:selectedStudy.passage_reference||''}:null,id:editingSermonId||Date.now(),date:new Date().toLocaleDateString('pt-BR',{day:'2-digit',month:'short',year:'numeric'})};
@@ -1168,6 +1197,8 @@ document.getElementById('addSermonPoint').addEventListener('click',()=>{const po
 document.getElementById('sermonPoints').addEventListener('click',e=>{const card=e.target.closest('.sermon-point-card');if(!card)return;const cards=[...document.querySelectorAll('#sermonPoints .sermon-point-card')],index=cards.indexOf(card);const remove=e.target.closest('[data-remove-sermon-point]');if(remove){const points=collectSermonPoints();if(index>=0)points.splice(index,1);renderSermonPoints(points);return;}const move=e.target.closest('[data-move-sermon-point]');if(move){const points=collectSermonPoints(),target=index+Number(move.dataset.moveSermonPoint);if(index<0||target<0||target>=points.length)return;[points[index],points[target]]=[points[target],points[index]];renderSermonPoints(points);}});
 document.getElementById('sermonGenerateAI').addEventListener('click',generateSermonStructure);
 document.getElementById('sermonReadSource')?.addEventListener('click',readSermonSourceFiles);
+document.getElementById('sermonUsePdf')?.addEventListener('click',useSermonPdfAsIs);
+document.getElementById('sermonPdfAttachment')?.addEventListener('click',event=>{if(!event.target.closest('[data-sermon-pdf-remove]'))return;if(sermonPdfPending){sermonPdfPending=null;}else if(sermonPdfExisting){sermonPdfRemove=true;}renderSermonPdfAttachment();toast(sermonPdfRemove?'O PDF será removido quando você salvar.':'PDF retirado.');});
 document.getElementById('sermonTransformSource')?.addEventListener('click',transformSermonSource);
 // Arrastar e soltar: a área de importação aceita arquivos soltos, e soltar em qualquer ponto
 // do editor de sermão também os envia para lá (em vez de o navegador abrir o arquivo).
@@ -1195,7 +1226,7 @@ document.getElementById('sermonTransformSource')?.addEventListener('click',trans
  window.addEventListener('dragover',event=>{if(hasFiles(event)&&!modal.contains(event.target))event.preventDefault();});
  window.addEventListener('drop',event=>{if(hasFiles(event)&&!modal.contains(event.target))event.preventDefault();});
 })();
-document.getElementById('sermonSourceFiles')?.addEventListener('change',event=>{const files=[...(event.target.files||[])],list=document.getElementById('sermonSourceFileList');if(!list)return;list.hidden=!files.length;list.innerHTML=files.map(file=>'<span class="sermon-source-file">'+escapeHTML(file.name)+' · '+(file.size/1024/1024).toFixed(1)+' MB</span>').join('');});
+document.getElementById('sermonSourceFiles')?.addEventListener('change',event=>{const files=[...(event.target.files||[])],list=document.getElementById('sermonSourceFileList');const direct=document.getElementById('sermonPdfDirect');if(direct)direct.hidden=!(files.length===1&&isPdfFile(files[0]));if(!list)return;list.hidden=!files.length;list.innerHTML=files.map(file=>'<span class="sermon-source-file">'+escapeHTML(file.name)+' · '+(file.size/1024/1024).toFixed(1)+' MB</span>').join('');});
 document.getElementById('newStudyForm').addEventListener('submit',saveStudy);document.getElementById('closeStudyModal').addEventListener('click',closeStudyModal);document.getElementById('cancelStudyModal').addEventListener('click',closeStudyModal);document.getElementById('studyModalBackdrop').addEventListener('click',e=>{if(e.target.id==='studyModalBackdrop')closeStudyModal()});document.getElementById('studyDetailForm').addEventListener('submit',saveStudyDetail);document.querySelectorAll('[data-study-format]').forEach(button=>{button.addEventListener('mousedown',event=>event.preventDefault());button.addEventListener('click',()=>{const command=button.dataset.studyFormat;if(command==='highlight')document.execCommand('hiliteColor',false,'#fff0a6');else if(command==='remove')document.execCommand('removeFormat',false,null);else document.execCommand(command,false,null);});});document.getElementById('closeStudyDetail').addEventListener('click',closeStudyDetail);document.getElementById('cancelStudyDetail').addEventListener('click',closeStudyDetail);document.getElementById('studyDetailBackdrop').addEventListener('click',e=>{if(e.target.id==='studyDetailBackdrop')closeStudyDetail()});document.getElementById('newEventForm').addEventListener('submit',saveEvent);document.getElementById('closeEventModal').addEventListener('click',closeEventModal);document.getElementById('cancelEventModal').addEventListener('click',closeEventModal);document.getElementById('eventModalBackdrop').addEventListener('click',e=>{if(e.target.id==='eventModalBackdrop')closeEventModal()});document.getElementById('globalSearch').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.value.trim()){e.preventDefault();if(window.SHEMA_RESEARCH?.open)window.SHEMA_RESEARCH.open(e.target.value.trim());else{renderPage('biblioteca');const f=document.getElementById('librarySearch');if(f){f.value=e.target.value;f.dispatchEvent(new Event('input'))}}}});document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();document.getElementById('globalSearch').focus()}if(e.key==='Escape'){closeModal();closeStudyModal();closeStudyDetail();closeEventModal()}});
 renderPage('inicio');
 if(window.SHEMA_DB?.configured){updateConnectionStatus('offline','Conectando...');window.SHEMA_DB.ready.then(({user})=>applyAuthUser(user)).catch(err=>{updateConnectionStatus('offline','Sem conexão');toast(`Não foi possível conectar ao Shema: ${err.message||'erro'}`)});window.SHEMA_DB.onAuthChange(user=>applyAuthUser(user));window.addEventListener('online',()=>{if(activeUser)refreshShemaData({quiet:true})});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&activeUser&&Date.now()-lastShemaSyncAt>120000)refreshShemaData({quiet:true})});}else{updateConnectionStatus('local','Modo local')}
