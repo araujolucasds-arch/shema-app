@@ -183,6 +183,50 @@ ${transcript}
 }
 
 // ---------------------------------------------------------------------------
+// Capa: sugere buscas de pinturas clássicas (domínio público) que retratem a passagem.
+// ---------------------------------------------------------------------------
+const COVER_SCHEMA = {
+  type: 'OBJECT',
+  properties: {
+    queries: {
+      type: 'ARRAY',
+      items: { type: 'STRING' },
+      description: 'De 4 a 6 buscas em inglês para Wikimedia Commons, da mais específica para a mais ampla.',
+    },
+  },
+  required: ['queries'],
+};
+
+async function coverQueries(apiKey: string, body: any) {
+  const clip = (v: unknown, n: number) => String(v || '').replace(/\s+/g, ' ').trim().slice(0, n);
+  const title = clip(body.title, 160), reference = clip(body.reference, 80), theme = clip(body.theme, 300), scene = clip(body.scene, 400);
+  if (!title && !reference) return respond(400, { error: 'Informe o título ou a passagem do sermão.' });
+  const instruction = `Sugira buscas para encontrar, na Wikimedia Commons, uma pintura clássica famosa (domínio público, anterior a 1920) que retrate a cena bíblica central deste sermão.
+
+Sermão: "${title}"
+Passagem: ${reference || 'não informada'}
+Tema: ${theme || 'não informado'}
+${scene ? 'Cena sugerida: ' + scene : ''}
+
+Regras para as buscas (em inglês, 2 a 5 palavras cada, terminando com a palavra "painting"):
+1. Comece pelo nome tradicional da cena como aparece em títulos de pinturas (ex.: "Raising of Lazarus painting", "Moses Mount Nebo painting", "Crossing of the Red Sea painting", "Jacob's Ladder painting").
+2. Depois, nomes de obras ou pintores famosos dessa cena, se houver (ex.: "Rembrandt Return of the Prodigal Son painting").
+3. Termine com buscas mais amplas pelo personagem principal (ex.: "Moses painting") e pelo cenário (ex.: "Sea of Galilee painting").
+Não invente obras inexistentes.`;
+  const requestBody = JSON.stringify({
+    contents: [{ role: 'user', parts: [{ text: instruction }] }],
+    generationConfig: { temperature: 0.3, maxOutputTokens: 1200, responseMimeType: 'application/json', responseSchema: COVER_SCHEMA },
+  });
+  const result = await callGemini(apiKey, requestBody, 'Cover queries');
+  if ('failedStatus' in result) return failure(result.failedStatus, 'Não foi possível sugerir a capa agora.');
+  let queries: string[] = [];
+  try { queries = JSON.parse(answerText(result.payload)).queries || []; } catch { queries = []; }
+  queries = queries.map((q) => clip(q, 80)).filter(Boolean).slice(0, 6);
+  if (!queries.length) return respond(502, { error: 'A IA não sugeriu nenhuma obra.', code: 'NO_QUERIES' });
+  return respond(200, { queries, model: result.model });
+}
+
+// ---------------------------------------------------------------------------
 // Transcrever: lê fotos e PDFs e devolve o texto para revisão.
 // ---------------------------------------------------------------------------
 async function transcribe(apiKey: string, body: any) {
@@ -227,7 +271,9 @@ Deno.serve(async (req: Request) => {
     const body = await req.json().catch(() => ({}));
     const apiKey = (Deno.env.get('GEMINI_API_KEY') || '').trim();
     if (!apiKey) return respond(503, { error: 'A chave do Gemini não está configurada no servidor.' });
-    return body?.mode === 'structure' ? await structureSermon(apiKey, body) : await transcribe(apiKey, body);
+    if (body?.mode === 'structure') return await structureSermon(apiKey, body);
+    if (body?.mode === 'coverQuery') return await coverQueries(apiKey, body);
+    return await transcribe(apiKey, body);
   } catch (error) {
     console.error('shema-sermon-notes error', error);
     const message = error instanceof Error && error.name === 'TimeoutError' ? 'A leitura demorou demais. Tente enviar menos páginas.' : 'Não foi possível processar suas anotações.';

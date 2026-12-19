@@ -1182,6 +1182,16 @@
       return { sermon: data.sermon, model: data.model || 'Gemini' };
     },
 
+    // Buscas sugeridas pela IA para achar uma pintura clássica que retrate a passagem.
+    async suggestCoverQueries({ title, reference, theme, scene }) {
+      const supabase = requireClient();
+      const { data, error } = await supabase.functions.invoke('shema-sermon-notes', {
+        body: { mode: 'coverQuery', title, reference, theme, scene }
+      });
+      if (error) throw await functionFailure(error, 'Não foi possível sugerir a capa.');
+      return Array.isArray(data?.queries) ? data.queries : [];
+    },
+
     async generateImage({ prompt, aspectRatio = '16:9' }) {
       const supabase = requireClient();
       const { data, error } = await supabase.functions.invoke('shema-image', { body: { prompt, aspectRatio } });
@@ -1195,7 +1205,7 @@
       const supabase = requireClient();
       const { data, error } = await supabase
         .from('media_assets')
-        .select('id, storage_path, related_id, created_at')
+        .select('id, storage_path, related_id, file_name, created_at')
         .eq('related_type', 'sermon')
         .like('mime_type', 'image/%')
         .order('created_at', { ascending: false });
@@ -1211,11 +1221,12 @@
       const byPath = {};
       (signed || []).forEach(item => { if (item && item.signedUrl) byPath[item.path] = item.signedUrl; });
       const covers = {};
-      rows.forEach(row => { if (byPath[row.storage_path]) covers[row.related_id] = { url: byPath[row.storage_path], path: row.storage_path, id: row.id }; });
+      rows.forEach(row => { if (byPath[row.storage_path]) covers[row.related_id] = { url: byPath[row.storage_path], path: row.storage_path, id: row.id, credit: /^capa\.[a-z]+$/.test(row.file_name || '') ? '' : (row.file_name || '') }; });
       return covers;
     },
 
-    async uploadSermonCover(sermonId, blob) {
+    // credit: autoria da obra (pinturas clássicas) ou nome do arquivo enviado pelo usuário.
+    async uploadSermonCover(sermonId, blob, credit) {
       const supabase = requireClient();
       const userId = await getUserId();
       if (!sermonId || !blob) throw new Error('Capa inválida.');
@@ -1226,7 +1237,7 @@
       if (uploadError) throw uploadError;
       const { data: asset, error } = await supabase
         .from('media_assets')
-        .insert({ owner_id: userId, storage_path: path, file_name: 'capa.' + ext, mime_type: type, size_bytes: blob.size, related_type: 'sermon', related_id: sermonId })
+        .insert({ owner_id: userId, storage_path: path, file_name: String(credit || '').slice(0, 240) || ('capa.' + ext), mime_type: type, size_bytes: blob.size, related_type: 'sermon', related_id: sermonId })
         .select()
         .single();
       if (error) {
@@ -1235,7 +1246,7 @@
       }
       try { await removeSermonCovers(supabase, sermonId, asset.id); } catch (_) {}
       const { data: signed } = await supabase.storage.from('shema-private').createSignedUrl(path, 60 * 60 * 24);
-      return { id: asset.id, path, url: signed ? signed.signedUrl : '' };
+      return { id: asset.id, path, url: signed ? signed.signedUrl : '', credit: String(credit || '') };
     },
 
     async askAssistant({ prompt, taskType = 'general', history = [], context = {}, persona = '' }) {
