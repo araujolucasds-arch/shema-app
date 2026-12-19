@@ -139,6 +139,41 @@
     })[type] || type || 'Expositiva';
   }
 
+  // Converte o erro de uma Edge Function em Error com a mensagem, o código e se vale tentar de novo.
+  async function functionFailure(error, fallback) {
+    let detail = error.message || fallback;
+    let code = '', retryable = false;
+    try {
+      if (error.context && typeof error.context.json === 'function') {
+        const body = await error.context.clone().json();
+        detail = body.error || body.message || detail;
+        code = body.code || '';
+        retryable = body.retryable === true;
+      }
+    } catch (_) {}
+    const failure = new Error(detail);
+    failure.code = code;
+    failure.retryable = retryable || !!(error.context && [503, 504].includes(error.context.status));
+    return failure;
+  }
+
+  // Capas e PDFs do sermão ficam no bucket privado + registro em media_assets (related_type 'sermon').
+  async function removeSermonCovers(supabase, sermonId, keepId) {
+    const { data, error } = await supabase
+      .from('media_assets')
+      .select('id, storage_path')
+      .eq('related_type', 'sermon')
+      .eq('related_id', sermonId)
+      .like('mime_type', 'image/%');
+    if (error) throw error;
+    const stale = (data || []).filter(row => String(row.id) !== String(keepId || ''));
+    if (!stale.length) return 0;
+    await supabase.storage.from('shema-private').remove(stale.map(row => row.storage_path));
+    const { error: deleteError } = await supabase.from('media_assets').delete().in('id', stale.map(row => row.id));
+    if (deleteError) throw deleteError;
+    return stale.length;
+  }
+
   // PDF original do sermão: arquivo no bucket privado + registro em media_assets (related_type 'sermon').
   async function removeSermonPdfs(supabase, sermonId, keepId) {
     const { data, error } = await supabase
@@ -512,6 +547,7 @@
     async deleteSermon(id) {
       const supabase = requireClient();
       try { await removeSermonPdfs(supabase, id); } catch (_) { /* o sermão é excluído mesmo se a limpeza do PDF falhar */ }
+      try { await removeSermonCovers(supabase, id); } catch (_) {}
 
       const { error } = await supabase
         .from('sermons')
@@ -1129,24 +1165,77 @@
       const supabase = requireClient();
       if (!Array.isArray(files) || !files.length) throw new Error('Selecione ao menos um arquivo.');
       const { data, error } = await supabase.functions.invoke('shema-sermon-notes', { body: { files } });
-      if (error) {
-        let detail = error.message || 'Não foi possível ler suas anotações.';
-        let code = '', retryable = false;
-        try {
-          if (error.context && typeof error.context.json === 'function') {
-            const body = await error.context.clone().json();
-            detail = body.error || body.message || detail;
-            code = body.code || '';
-            retryable = body.retryable === true;
-          }
-        } catch (_) {}
-        const failure = new Error(detail);
-        failure.code = code;
-        failure.retryable = retryable || (error.context && [503, 504].includes(error.context.status));
-        throw failure;
-      }
+      if (error) throw await functionFailure(error, 'Não foi possível ler suas anotações.');
       if (!data?.transcription) throw new Error(data?.error || 'A leitura não retornou texto.');
       return { transcription: data.transcription, model: data.model || 'Gemini Vision' };
+    },
+
+    // Transforma a transcrição inteira (sem cortes) na estrutura do sermão.
+    async structureSermonNotes({ transcript, transform, sermonType, reference }) {
+      const supabase = requireClient();
+      if (!transcript || !String(transcript).trim()) throw new Error('A transcrição está vazia.');
+      const { data, error } = await supabase.functions.invoke('shema-sermon-notes', {
+        body: { mode: 'structure', transcript: String(transcript), transform, sermonType, reference }
+      });
+      if (error) throw await functionFailure(error, 'Não foi possível organizar o material.');
+      if (!data?.sermon) throw new Error(data?.error || 'A organização não retornou o sermão.');
+      return { sermon: data.sermon, model: data.model || 'Gemini' };
+    },
+
+    async generateImage({ prompt, aspectRatio = '16:9' }) {
+      const supabase = requireClient();
+      const { data, error } = await supabase.functions.invoke('shema-image', { body: { prompt, aspectRatio } });
+      if (error) throw await functionFailure(error, 'Não foi possível gerar a imagem.');
+      if (!data?.imageData) throw new Error(data?.error || 'O gerador não retornou uma imagem.');
+      return { imageData: data.imageData, mimeType: data.mimeType || 'image/png' };
+    },
+
+    // Capas: devolve { [sermonId]: { url, path, id } } com links temporários (24 h).
+    async listSermonCovers() {
+      const supabase = requireClient();
+      const { data, error } = await supabase
+        .from('media_assets')
+        .select('id, storage_path, related_id, created_at')
+        .eq('related_type', 'sermon')
+        .like('mime_type', 'image/%')
+        .order('created_at', { ascending: false });
+      if (error) throw error;
+      const latest = {};
+      (data || []).forEach(row => { if (row.related_id && !latest[row.related_id]) latest[row.related_id] = row; });
+      const rows = Object.values(latest);
+      if (!rows.length) return {};
+      const { data: signed, error: signError } = await supabase.storage
+        .from('shema-private')
+        .createSignedUrls(rows.map(row => row.storage_path), 60 * 60 * 24);
+      if (signError) throw signError;
+      const byPath = {};
+      (signed || []).forEach(item => { if (item && item.signedUrl) byPath[item.path] = item.signedUrl; });
+      const covers = {};
+      rows.forEach(row => { if (byPath[row.storage_path]) covers[row.related_id] = { url: byPath[row.storage_path], path: row.storage_path, id: row.id }; });
+      return covers;
+    },
+
+    async uploadSermonCover(sermonId, blob) {
+      const supabase = requireClient();
+      const userId = await getUserId();
+      if (!sermonId || !blob) throw new Error('Capa inválida.');
+      const type = blob.type || 'image/jpeg';
+      const ext = type === 'image/png' ? 'png' : type === 'image/webp' ? 'webp' : 'jpg';
+      const path = userId + '/sermons/' + sermonId + '/cover-' + Date.now() + '.' + ext;
+      const { error: uploadError } = await supabase.storage.from('shema-private').upload(path, blob, { contentType: type, upsert: false });
+      if (uploadError) throw uploadError;
+      const { data: asset, error } = await supabase
+        .from('media_assets')
+        .insert({ owner_id: userId, storage_path: path, file_name: 'capa.' + ext, mime_type: type, size_bytes: blob.size, related_type: 'sermon', related_id: sermonId })
+        .select()
+        .single();
+      if (error) {
+        await supabase.storage.from('shema-private').remove([path]);
+        throw error;
+      }
+      try { await removeSermonCovers(supabase, sermonId, asset.id); } catch (_) {}
+      const { data: signed } = await supabase.storage.from('shema-private').createSignedUrl(path, 60 * 60 * 24);
+      return { id: asset.id, path, url: signed ? signed.signedUrl : '' };
     },
 
     async askAssistant({ prompt, taskType = 'general', history = [], context = {}, persona = '' }) {

@@ -224,7 +224,7 @@ function renderStudy(){
  const content=items.length?'<section class="panel"><div class="card-heading"><div><h3>Suas pesquisas</h3><p class="panel-sub">Estudos bíblicos salvos na sua Biblioteca.</p></div><span class="status-badge">'+items.length+' pesquisa(s)</span></div><div class="sermon-list">'+items.map(st=>'<article class="sermon-card"><div class="sermon-card-top"><span class="sermon-symbol">'+svg('microscope')+'</span><span class="status-badge">'+escapeHTML(st.status==='completed'?'Concluído':st.status==='draft'?'Rascunho':'Em andamento')+'</span></div><h3>'+escapeHTML(st.title||'Estudo sem título')+'</h3><p>'+escapeHTML(st.passage_reference||'Passagem não definida')+'</p><p class="panel-sub">'+escapeHTML(st.summary||st.historical_context||'Pesquisa exegética salva. Abra para consultar e continuar organizando o conteúdo.')+'</p><div class="sermon-meta"><span>'+((st.updated_at||st.created_at)?new Date(st.updated_at||st.created_at).toLocaleDateString('pt-BR'):'')+'</span><div><button class="text-link" data-action="open-study" data-id="'+escapeHTML(st.id)+'">Abrir pesquisa →</button><button class="text-link danger" data-library-delete="study" data-id="'+escapeHTML(st.id)+'">Excluir</button></div></div></article>').join('')+'</div></section>':'<section class="panel"><div class="content-empty"><span>'+svg('microscope')+'</span><strong>Nenhuma pesquisa salva ainda</strong><p>Comece uma pesquisa a partir de uma passagem bíblica. Você poderá organizar contexto histórico e literário, estrutura, idiomas originais, conexões bíblicas, temas teológicos e aplicação pastoral.</p><button class="btn btn-primary" data-action="new-study">'+svg('plus')+' Nova pesquisa</button></div></section>';
  return pageHeading('Laboratório bíblico','Investigue o texto com atenção ao contexto, à estrutura e à teologia.',button('Nova pesquisa','new-study','plus'))+content;
 }
-function renderSermons(){return `${pageHeading('Meus sermões','Organize mensagens, séries e rascunhos em uma biblioteca pessoal.',button('Novo sermão','new-sermon','plus'))}<section class="panel"><div class="toolbar"><div class="input-search">${svg('search')}<input id="sermonFilter" placeholder="Buscar por título ou passagem..."></div><div class="segmented"><button class="active" data-filter="Todos">Todos</button><button data-filter="Em construção">Em construção</button><button data-filter="Concluído">Concluídos</button></div></div><div class="sermon-list" id="sermonList">${sermonCards()}</div></section>`}
+function renderSermons(){if(window.SHEMA_SERMON_GALLERY)return window.SHEMA_SERMON_GALLERY.render();return `${pageHeading('Meus sermões','Organize mensagens, séries e rascunhos em uma biblioteca pessoal.',button('Novo sermão','new-sermon','plus'))}<section class="panel"><div class="toolbar"><div class="input-search">${svg('search')}<input id="sermonFilter" placeholder="Buscar por título ou passagem..."></div><div class="segmented"><button class="active" data-filter="Todos">Todos</button><button data-filter="Em construção">Em construção</button><button data-filter="Concluído">Concluídos</button></div></div><div class="sermon-list" id="sermonList">${sermonCards()}</div></section>`}
 function libraryEntries(){
  const entries=[];
  cloudStudies.forEach(x=>entries.push({kind:'studies',label:((x.research_data||x.researchData||{}).shemaKind==='devotional_entry'?'DEVOCIONAL':'ESTUDO BÍBLICO'),title:x.title,reference:x.passage_reference||'Passagem não definida',summary:x.summary||x.historical_context||'Pesquisa exegética e observações da passagem.',date:x.updated_at,icon:'microscope',action:'open-study',id:x.id}));
@@ -567,7 +567,7 @@ async function deleteDiaryEntry(id){
  }catch(err){toast('Não foi possível excluir: '+(err.message||'erro'))}
 }
 
-function renderPage(page){currentPage=page;if(page==='biblioteca')libraryCategory='all';document.getElementById('currentSection').textContent=pageNames[page]||'Início';document.querySelectorAll('.nav-item,.mobile-tab').forEach(b=>b.classList.toggle('active',b.dataset.page===page));document.getElementById('sidebar').classList.remove('open');const renders={inicio:renderHome,biblia:()=>{const html=window.SHEMA_BIBLE.render();setTimeout(()=>window.SHEMA_BIBLE.initialize(),0);return html},estudo:renderStudy,sermoes:renderSermons,biblioteca:renderLibrary,agenda:renderAgenda,assistente:renderAssistant,conteudo:renderContentStudio,ensino:renderTeaching,diario:renderDiary,configuracoes:renderSettings};view.innerHTML=(renders[page]||renderHome)();bindViewEvents();if(page==='inicio'){initializeHomeModuleCarousel();loadDailyVerse()}}
+function renderPage(page){currentPage=page;if(page==='biblioteca')libraryCategory='all';document.getElementById('currentSection').textContent=pageNames[page]||'Início';document.querySelectorAll('.nav-item,.mobile-tab').forEach(b=>b.classList.toggle('active',b.dataset.page===page));document.getElementById('sidebar').classList.remove('open');const renders={inicio:renderHome,biblia:()=>{const html=window.SHEMA_BIBLE.render();setTimeout(()=>window.SHEMA_BIBLE.initialize(),0);return html},estudo:renderStudy,sermoes:renderSermons,biblioteca:renderLibrary,agenda:renderAgenda,assistente:renderAssistant,conteudo:renderContentStudio,ensino:renderTeaching,diario:renderDiary,configuracoes:renderSettings};view.innerHTML=(renders[page]||renderHome)();bindViewEvents();if(page==='sermoes')window.SHEMA_SERMON_GALLERY?.mount(view);if(page==='inicio'){initializeHomeModuleCarousel();loadDailyVerse()}}
 function bindViewEvents(){
  if(!view.dataset.libraryDelegation){view.dataset.libraryDelegation='1';view.addEventListener('click',event=>{const n=event.target.closest('[data-library-new]');if(n){openLibraryRecord(n.dataset.libraryNew);return;}const edit=event.target.closest('[data-library-edit]');if(edit){openLibraryRecord(edit.dataset.libraryEdit,edit.dataset.id);return;}const del=event.target.closest('[data-library-delete]');if(del){deleteLibraryRecord(del.dataset.libraryDelete,del.dataset.id);return;}const study=event.target.closest('[data-action="open-study"]');if(study){openStudyDetail(study.dataset.id);return;}const sermon=event.target.closest('[data-action="open-sermon"]');if(sermon){(window.openSermonReader||openSermonModal)(sermon.dataset.id);return;}const reference=event.target.closest('[data-action="library-open-reference"]');if(reference){openLibraryReference(reference.dataset.reference);return;}if(event.target.closest('[data-library-close]')){closeLibraryRecord();return;}});view.addEventListener('submit',event=>{if(event.target.id==='libraryRecordForm')saveLibraryRecord(event);});}
  view.querySelector('[data-settings-restore]')?.addEventListener('click',()=>view.querySelector('#settingsBackupFile')?.click());
@@ -947,30 +947,32 @@ async function transformSermonSource(){
  const transcript=document.getElementById('sermonSourceTranscript')?.value.trim(),mode=document.getElementById('sermonTransformMode').value,button=document.getElementById('sermonTransformSource'),status=document.getElementById('sermonImportStatus');
  if(!transcript){toast('A transcrição está vazia. Leia ou cole suas anotações primeiro.');return;}
  if(!activeUser||!window.SHEMA_DB?.configured){toast('Entre na sua conta para organizar o material.');return;}
- const labels={organize:'ORGANIZAR SEM ACRESCENTAR',develop:'ORGANIZAR E DESENVOLVER',expository:'TRANSFORMAR EM SERMÃO EXPOSITIVO'};
- const rules={
-  organize:'Organize e estruture apenas o conteúdo que está presente na transcrição. Corrija somente erros de transcrição evidentes. Não acrescente explicações, argumentos, ilustrações, aplicações ou referências que não estejam nas anotações. Quando faltar informação, deixe o campo vazio ou marque como ponto a confirmar.',
-  develop:'Preserve as ideias, ênfases e intenção do pregador. Organize a progressão, desenvolva explicações e aplicações pastorais que decorram do material e do texto bíblico. Identifique acréscimos da IA em linguagem explícita dentro dos campos, sem atribuí-los ao manuscrito original.',
-  expository:'Use as anotações como ponto de partida para construir um sermão expositivo. Identifique a passagem e a tese quando houver base suficiente; respeite gênero, contexto histórico-literário, estrutura e intenção autoral. Derive divisões da progressão da perícope. Preserve ideias do pregador quando compatíveis com o texto e sinalize tensões, lacunas e informações a confirmar. Não invente referências, dados históricos, palavras originais ou detalhes bíblicos.'
- };
  const reference=document.getElementById('sermonReference').value.trim(),type=document.getElementById('sermonType').value;
- const prompt='Você é um assistente de organização homilética. MODO: '+labels[mode]+'. '+rules[mode]+'\n\nTipo de mensagem selecionado: '+type+'. Referência informada no formulário: '+(reference||'Não informada; só proponha uma se estiver claramente nas anotações.')+'.\n\nRetorne EXCLUSIVAMENTE JSON válido com esta estrutura: {"title":"...","reference":"...","theme":"...","proposition":"...","objective":"...","introduction":"...","points":[{"title":"...","verse":"...","explanation":"...","illustration":"...","application":"..."}],"development":"...","conclusion":"...","appeal":"...","manuscript":"...","reviewNotes":"..."} . O campo reviewNotes deve registrar dúvidas, referências a confirmar e quais partes foram desenvolvidas pela IA. Se o modo for organizar sem acrescentar, não preencha campos com conteúdo inventado. Não invente detalhes do texto bíblico.\n\nTRANSCRIÇÃO ORIGINAL REVISADA PELO USUÁRIO:\n'+transcript.slice(0,4200);
- if(prompt.length>5700)throw new Error('O material ficou extenso demais. Reduza a transcrição para organizar.');
- button.disabled=true;button.textContent='Organizando...';status.textContent='Estruturando o material sem perder a intenção original...';
+ button.disabled=true;button.textContent='Organizando...';
  try{
-  const result=await window.SHEMA_DB.askAssistant({prompt,taskType:'generate',history:[],context:{passageReference:reference,materialText:transcript.slice(0,3900)}});
-  const draft=parseSermonImportJSON(result.answer||'');
+  // O texto vai inteiro para a IA, que devolve a estrutura completa (todas as divisões).
+  const waits=[20,45];let result=null;
+  for(let attempt=0;;attempt++){
+   status.textContent=attempt?'Tentando organizar novamente ('+(attempt+1)+'ª tentativa)...':'Montando o sermão com todas as divisões... isso pode levar até 1 minuto.';
+   try{result=await window.SHEMA_DB.structureSermonNotes({transcript,transform:mode,sermonType:type,reference});break;}
+   catch(err){
+    if(!err?.retryable||attempt>=waits.length)throw err;
+    for(let s=waits[attempt];s>0;s--){status.textContent='O serviço do Google está ocupado. Tentando de novo em '+s+' s...';button.textContent='Aguardando ('+s+' s)';await new Promise(r=>setTimeout(r,1000));}
+    button.textContent='Organizando...';
+   }
+  }
+  const draft=result.sermon||{};
   const fields=[['sermonTitle','title'],['sermonReference','reference'],['sermonTheme','theme'],['sermonProposition','proposition'],['sermonNote','objective'],['sermonIntroduction','introduction'],['sermonDevelopment','development'],['sermonConclusion','conclusion'],['sermonAppeal','appeal'],['sermonManuscript','manuscript']];
-  fields.forEach(([id,key])=>{const el=document.getElementById(id);if(el&&draft[key]&&(!el.value.trim()||['sermonTitle','sermonReference','sermonTheme','sermonProposition','sermonNote','sermonIntroduction','sermonDevelopment','sermonConclusion','sermonAppeal','sermonManuscript'].includes(id)))el.value=draft[key]});
-  renderSermonPoints(Array.isArray(draft.points)?draft.points:[]);
+  fields.forEach(([id,key])=>{const el=document.getElementById(id),value=typeof draft[key]==='string'?draft[key].trim():'';if(el&&value)el.value=value;});
+  const points=(Array.isArray(draft.points)?draft.points:[]).filter(p=>p&&(p.title||p.explanation||p.verse));
+  renderSermonPoints(points);
+  // Cena sugerida para a capa cinematográfica (usada quando o sermão for salvo).
+  window.SHEMA_SERMON_GALLERY?.rememberScene?.(draft.coverScene||'');
   const notes=document.getElementById('sermonPrivateNotes'),sourceNote='\n\n--- TRANSCRIÇÃO ORIGINAL DAS ANOTAÇÕES ---\n'+transcript;
   if(!notes.value.includes('TRANSCRIÇÃO ORIGINAL DAS ANOTAÇÕES'))notes.value=(notes.value.trim()+sourceNote).trim();
-  if(draft.reviewNotes)notes.value+='\n\n--- REVISÃO DA IA ---\n'+draft.reviewNotes;
-  // A IA só recebe os primeiros 4.200 caracteres; material maior não pode se perder.
-  const truncated=transcript.length>4200;
-  if(truncated){const manuscript=document.getElementById('sermonManuscript');if(manuscript&&manuscript.value.trim().length<transcript.length)manuscript.value=transcript;}
-  status.textContent=truncated?'O material é maior do que a IA consegue organizar de uma vez: a estrutura cobre só o começo, e o texto completo foi colocado em Manuscrito. Se o PDF já está pronto, use "Usar o PDF como está".':'Material organizado. Revise cada campo e confirme as observações antes de salvar.';
-  toast(truncated?'Material longo: o texto completo foi guardado em Manuscrito.':'Sermão organizado. Revise a estrutura antes de salvar.');
+  if(draft.reviewNotes&&draft.reviewNotes.trim())notes.value+='\n\n--- REVISÃO DA IA ---\n'+draft.reviewNotes.trim();
+  status.textContent='Sermão montado com '+points.length+(points.length===1?' divisão':' divisões')+'. Revise cada campo e confirme as observações antes de salvar.';
+  toast('Sermão organizado com '+points.length+(points.length===1?' divisão.':' divisões.'));
  }catch(error){status.textContent=error.message||'Não foi possível organizar o material.';toast(status.textContent);}
  finally{button.disabled=false;button.textContent='Organizar e preencher o sermão';}
 }
@@ -1021,6 +1023,7 @@ async function saveSermon(e){
    if(sermonPdfPending){if(submit)submit.textContent='Enviando PDF...';await window.SHEMA_DB.uploadSermonPdf(saved.id,sermonPdfPending);}
    else if(sermonPdfRemove&&sermonPdfExisting){await window.SHEMA_DB.removeSermonPdf(saved.id);}
    sermonPdfPending=null;sermonPdfRemove=false;
+   window.SHEMA_SERMON_GALLERY?.afterSave(saved);
    updateConnectionStatus('','Sincronizado');
   }else{
    const selectedStudy=cloudStudies.find(x=>String(x.id)===String(document.getElementById('sermonSourceStudy').value));const record={...(editingSermonId?sermons.find(x=>String(x.id)===String(editingSermonId))||{}:{}),...payload,sourceStudy:selectedStudy?{id:selectedStudy.id,title:selectedStudy.title,reference:selectedStudy.passage_reference||''}:null,id:editingSermonId||Date.now(),date:new Date().toLocaleDateString('pt-BR',{day:'2-digit',month:'short',year:'numeric'})};
